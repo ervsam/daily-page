@@ -2194,9 +2194,13 @@ function absorb(incoming) {
   for (const key of Object.keys(DEFAULTS)) {
     if (incoming[key] !== undefined) merged[key] = incoming[key];
   }
-  // Migrate old dailyWhy string → per-day whyLog
-  if (incoming.dailyWhy && !Object.keys(merged.whyLog || {}).length) {
-    merged.whyLog = { [TODAY]: incoming.dailyWhy };
+  // Fold a top-level dailyWhy into today's whyLog entry -- covers both the
+  // legacy pre-whyLog format and any external writer (e.g. a digest tool)
+  // that sets dailyWhy directly instead of whyLog[TODAY]. Only skipped when
+  // whyLog[TODAY] itself already holds a value, so this never overwrites a
+  // same-day entry that was already written the correct way.
+  if (incoming.dailyWhy && !merged.whyLog[TODAY]) {
+    merged.whyLog = { ...merged.whyLog, [TODAY]: incoming.dailyWhy };
   }
   // Migrate habits from string[] → object[]
   if (Array.isArray(merged.habits)) {
