@@ -1008,6 +1008,15 @@
     .card.settling   { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
     .card.completing { transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.32s ease; }
 
+    /* Cross-section drop targets — cards <-> todos conversion */
+    #todos-section.cross-drop-hover,
+    #cards-section.cross-drop-hover {
+      outline: 2px dashed var(--accent);
+      outline-offset: 6px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 6%, transparent);
+    }
+
     .card-handle {
       height: 20px;
       display: flex;
@@ -3150,6 +3159,10 @@ function wireDragHandle(handle, startDrag, shouldSkip, onTap) {
 function startCardDrag(startEvent, handleEl, itemEl, id) {
   const grid = document.getElementById('cards-grid');
   const bin  = document.getElementById('todo-complete-bin');
+  const todosSection = document.getElementById('todos-section');
+  // Only today's list is a valid drop target -- past days hide their add-row
+  // the same way, so keep this consistent with that existing restriction.
+  const todoDropEnabled = viewDate === TODAY;
   setBinMode('remove');
   const startRect = itemEl.getBoundingClientRect();
   const startX = startEvent.clientX, startY = startEvent.clientY;
@@ -3167,7 +3180,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
   document.body.appendChild(itemEl);
   bin.classList.add('visible');
 
-  let overBin = false, lastDx = 0, lastDy = 0;
+  let overBin = false, overTodos = false, lastDx = 0, lastDy = 0;
 
   function onMove(e) {
     const dx = e.clientX - startX, dy = e.clientY - startY;
@@ -3178,7 +3191,17 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
     if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
-    if (overBin) return;
+    if (overBin) {
+      if (overTodos) { overTodos = false; todosSection.classList.remove('cross-drop-hover'); }
+      return;
+    }
+
+    if (todoDropEnabled) {
+      const tr = todosSection.getBoundingClientRect();
+      const nowOverTodos = e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom;
+      if (nowOverTodos !== overTodos) { overTodos = nowOverTodos; todosSection.classList.toggle('cross-drop-hover', overTodos); }
+      if (overTodos) return;
+    }
 
     const under  = document.elementFromPoint(e.clientX, e.clientY);
     const target = under?.closest('.card');
@@ -3214,6 +3237,10 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
     document.removeEventListener('pointerup', finish, true);
     document.removeEventListener('pointercancel', finish, true);
     bin.classList.remove('visible', 'hover');
+    todosSection.classList.remove('cross-drop-hover');
+
+    const cardNow  = (state.cards || []).find(x => x.id === id);
+    const cardText = cardNow ? [cardNow.title, cardNow.text].map(s => (s || '').trim()).filter(Boolean).join('\n\n') : '';
 
     if (overBin) {
       const br  = bin.getBoundingClientRect();
@@ -3233,6 +3260,16 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
           () => { state.cards = state.cards || []; state.cards.splice(idx, 0, item); save(); renderCards(); },
           () => {}
         );
+      });
+    } else if (overTodos && cardText) {
+      settleAndCleanup('completing', () => {
+        itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
+        itemEl.style.opacity   = '0';
+      }, () => {
+        state.cards = (state.cards || []).filter(x => x.id !== id);
+        if (!state.todos[viewDate]) state.todos[viewDate] = [];
+        state.todos[viewDate].push({ id: 'u' + Date.now(), text: cardText, done: false });
+        save(); renderCards(); render();
       });
     } else {
       const phRect = placeholder.getBoundingClientRect();
@@ -3268,6 +3305,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
 function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   const list = document.getElementById('todo-list');
   const bin  = document.getElementById('todo-complete-bin');
+  const cardsSection = document.getElementById('cards-section');
   setBinMode('complete');
   const startRect = itemEl.getBoundingClientRect();
   const startX = startEvent.clientX, startY = startEvent.clientY;
@@ -3285,7 +3323,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   document.body.appendChild(itemEl);
   bin.classList.add('visible');
 
-  let overBin = false, lastDx = 0, lastDy = 0;
+  let overBin = false, overCards = false, lastDx = 0, lastDy = 0;
 
   function onMove(e) {
     const dx = e.clientX - startX, dy = e.clientY - startY;
@@ -3296,7 +3334,15 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
     if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
-    if (overBin) return;
+    if (overBin) {
+      if (overCards) { overCards = false; cardsSection.classList.remove('cross-drop-hover'); }
+      return;
+    }
+
+    const cr = cardsSection.getBoundingClientRect();
+    const nowOverCards = e.clientX >= cr.left && e.clientX <= cr.right && e.clientY >= cr.top && e.clientY <= cr.bottom;
+    if (nowOverCards !== overCards) { overCards = nowOverCards; cardsSection.classList.toggle('cross-drop-hover', overCards); }
+    if (overCards) return;
 
     const under  = document.elementFromPoint(e.clientX, e.clientY);
     const target = under?.closest('.todo-item');
@@ -3330,6 +3376,9 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     document.removeEventListener('pointerup', finish, true);
     document.removeEventListener('pointercancel', finish, true);
     bin.classList.remove('visible', 'hover');
+    cardsSection.classList.remove('cross-drop-hover');
+
+    const todoNow = (state.todos[viewDate] || []).find(x => x.id === id);
 
     if (overBin) {
       const br  = bin.getBoundingClientRect();
@@ -3352,6 +3401,16 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
           save();
         }
         render();
+      });
+    } else if (overCards && todoNow && todoNow.text.trim()) {
+      settleAndCleanup('completing', () => {
+        itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
+        itemEl.style.opacity   = '0';
+      }, () => {
+        state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== id);
+        if (!state.cards) state.cards = [];
+        state.cards.push({ id: 'c' + Date.now(), title: todoNow.text.trim(), text: '' });
+        save(); render(); renderCards();
       });
     } else {
       const phRect = placeholder.getBoundingClientRect();
