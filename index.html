@@ -110,8 +110,11 @@
     .check-icon { display: none; }
     .todo-item.done .check-icon { display: block; }
 
+    /* Wraps the task text and its optional "NEXT:" note as one stacked block,
+       so the note aligns under the text rather than under the check circle */
+    .todo-main { flex: 1; min-width: 0; }
     .todo-text {
-      flex: 1;
+      display: block;
       font-size: 16px;
       line-height: 1.4;
       transition: color 0.15s;
@@ -121,6 +124,23 @@
       text-decoration: line-through;
       text-decoration-color: var(--done-text);
     }
+
+    /* "NEXT:" note — the pick-up-here breadcrumb for the next work block */
+    .todo-next {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .todo-next-label {
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .todo-item.done .todo-next,
+    .todo-item.done .todo-next-label { color: var(--done-text); }
 
     /* Inline todo edit input */
     .todo-edit-input {
@@ -141,6 +161,25 @@
       user-select: text;
       -webkit-touch-callout: default;
     }
+    /* Second field in the same edit session — captures the "NEXT:" note */
+    .todo-edit-next {
+      display: block;
+      width: 100%;
+      border: none;
+      background: none;
+      font-size: 12px;
+      font-family: inherit;
+      line-height: 1.35;
+      color: var(--text);
+      outline: none;
+      border-bottom: 1px solid var(--border);
+      padding: 4px 0 2px;
+      margin-top: 5px;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    .todo-edit-next:focus { border-bottom-color: var(--accent); }
+    .todo-edit-next::placeholder { color: var(--faint); }
 
     .btn-del {
       opacity: 0;
@@ -2499,7 +2538,10 @@ function render() {
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
       ${!isPast ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
       <div class="check-circle">${CHECK_SVG}</div>
-      <span class="todo-text">${esc(t.text)}</span>
+      <div class="todo-main">
+        <span class="todo-text">${esc(t.text)}</span>
+        ${t.next && t.next.trim() ? `<div class="todo-next"><span class="todo-next-label">NEXT:</span> ${esc(t.next)}</div>` : ''}
+      </div>
       ${projName ? `<span class="todo-proj-tag">${esc(projName.slice(0, 12))}</span>` : ''}
       ${t.pomoCount ? `<span class="todo-pomo-count">${t.pomoCount}</span>` : ''}
       ${!isPast && !t.done ? `<button class="todo-pomo-btn${POMO.currentTaskId === t.id ? ' active' : ''}" title="${POMO.currentTaskId === t.id ? 'Cancel focus session' : 'Start focus session'}" tabindex="-1">${POMO.currentTaskId === t.id ? POMO_STOP : POMO_PLAY}</button>` : ''}
@@ -2512,7 +2554,9 @@ function render() {
     const id = el.dataset.id;
     const t  = (state.todos[viewDate] || []).find(x => x.id === id);
 
-    // Click circle → toggle done (with pop animation)
+    // Click circle → toggle done (with pop animation). Completing a task also
+    // queues a follow-up task prefilled with "NEXT: " and drops straight into
+    // editing it, so the handoff note gets written while the context is fresh.
     el.querySelector('.check-circle').addEventListener('click', () => {
       if (!t) return;
       t.done = !t.done;
@@ -2523,7 +2567,11 @@ function render() {
         circle.style.background  = 'var(--accent)';
         circle.style.borderColor = 'var(--accent)';
         circle.classList.add('pop');
-        setTimeout(() => render(), 230);
+        setTimeout(() => {
+          const followUpId = isPast ? null : queueNextTask(id);
+          render();
+          if (followUpId) beginTodoEdit(followUpId, { caret: 'end', removeIfBlank: true });
+        }, 230);
       } else {
         render();
       }
@@ -2546,56 +2594,7 @@ function render() {
         if (pos && textEl.contains(pos.offsetNode)) clickOffset = pos.offset;
       }
 
-      const textarea = document.createElement('textarea');
-      textarea.rows = 1;
-      textarea.value = t.text;
-      textarea.className = 'todo-edit-input';
-      textEl.replaceWith(textarea);
-
-      const hint = document.createElement('li');
-      hint.className = 'add-hint todo-edit-hint';
-      hint.innerHTML = '<span class="hint-tag" data-insert="@tomorrow">@tomorrow</span> · <span class="hint-tag" data-insert="[30]">[30]</span> · <span class="hint-tag" data-insert="#project">#project</span>';
-      el.after(hint);
-      wireHintTagClicks(hint, textarea);
-
-      autoGrowTextarea(textarea);
-      textarea.addEventListener('input', () => autoGrowTextarea(textarea));
-      textarea.focus();
-      if (clickOffset !== null) {
-        const pos = Math.max(0, Math.min(clickOffset, textarea.value.length));
-        textarea.setSelectionRange(pos, pos);
-      } else {
-        textarea.select();
-      }
-
-      // Escape sets this so the blur that render() forces on this now-detached
-      // textarea (removing it from the DOM moves focus, which fires blur) doesn't
-      // also run commit() and silently re-save the discarded edit
-      let cancelled = false;
-      const commit = () => {
-        if (cancelled) return;
-        const raw = textarea.value.trim();
-        if (raw) {
-          const parsed = parseTodoTokens(raw, viewDate);
-          if (parsed.text) {
-            t.text = parsed.text;
-            if (parsed.mins)      t.mins      = parsed.mins;
-            if (parsed.projectId) t.projectId = parsed.projectId;
-            if (parsed.targetDate !== viewDate) {
-              state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== id);
-              if (!state.todos[parsed.targetDate]) state.todos[parsed.targetDate] = [];
-              if (!state.todos[parsed.targetDate].find(x => x.id === id)) state.todos[parsed.targetDate].push(t);
-            }
-          }
-        }
-        hint.remove();
-        save(); render();
-      };
-      textarea.addEventListener('blur', commit);
-      textarea.addEventListener('keydown', e2 => {
-        if (e2.key === 'Enter' && !e2.shiftKey) { e2.preventDefault(); textarea.blur(); }
-        if (e2.key === 'Escape') { cancelled = true; hint.remove(); render(); }
-      });
+      beginTodoEdit(id, { caret: clickOffset });
     });
 
     // Delete with undo — tombstone immediately so carryOver excludes it even if the
@@ -2656,6 +2655,156 @@ function render() {
   if (syntaxPanelEl) syntaxPanelEl.style.display = isPast ? 'none' : '';
   renderSparkline();
   updateTabTitle();
+}
+
+// ── "NEXT" follow-up task ─────────────────────────────────────────
+// Completing a task inserts an empty follow-up right below it, prefilled with
+// this prefix, and opens it for editing. Deliberately plain title text -- it is
+// a normal task, unrelated to the per-task `next` note field.
+const NEXT_PREFIX = 'NEXT: ';
+
+// Returns the new task's id, or null if one wasn't inserted. Not saved here:
+// the edit's commit (or its removeIfBlank cleanup) is what persists the result,
+// so an ignored prompt never becomes a stub task.
+function queueNextTask(afterId) {
+  const arr = state.todos[viewDate];
+  if (!arr) return null;
+  const idx = arr.findIndex(x => x.id === afterId);
+  if (idx === -1) return null;
+  const followUp = { id: 'u' + Date.now(), text: NEXT_PREFIX, done: false };
+  arr.splice(idx + 1, 0, followUp);
+  return followUp.id;
+}
+
+// ── Inline todo edit ──────────────────────────────────────────────
+// Opens the task text (and its "NEXT:" note) for editing. Split out of
+// render() so completing a task can drop straight into an edit on the
+// follow-up task it creates -- see the check-circle handler.
+//
+// opts.caret        — character offset for the cursor; 'end' for the end of
+//                     the text, or omitted/null to select the whole thing
+// opts.removeIfBlank — drop the todo entirely if the edit is abandoned with
+//                     nothing meaningful typed (used for the auto-created
+//                     "NEXT: " follow-up, so an ignored prompt leaves no trace)
+function beginTodoEdit(todoId, opts = {}) {
+  if (viewDate < TODAY) return;
+  const el = document.querySelector(`#todo-list .todo-item[data-id="${CSS.escape(todoId)}"]`);
+  const t  = (state.todos[viewDate] || []).find(x => x.id === todoId);
+  if (!el || !t) return;
+  const textEl = el.querySelector('.todo-text');
+  if (!textEl) return;
+
+  const textarea = document.createElement('textarea');
+  textarea.rows = 1;
+  textarea.value = t.text;
+  textarea.className = 'todo-edit-input';
+  textEl.replaceWith(textarea);
+
+  // The rendered "NEXT:" line (if any) is replaced by its own input, so both
+  // fields are editable in one pass and commit together.
+  const nextEl = el.querySelector('.todo-next');
+  const nextInput = document.createElement('input');
+  nextInput.type = 'text';
+  nextInput.className = 'todo-edit-next';
+  nextInput.placeholder = 'NEXT — where you stopped, what to do next…';
+  nextInput.value = t.next || '';
+  if (nextEl) nextEl.replaceWith(nextInput);
+  else el.querySelector('.todo-main').appendChild(nextInput);
+
+  const hint = document.createElement('li');
+  hint.className = 'add-hint todo-edit-hint';
+  hint.innerHTML = '<span class="hint-tag" data-insert="@tomorrow">@tomorrow</span> · <span class="hint-tag" data-insert="[30]">[30]</span> · <span class="hint-tag" data-insert="#project">#project</span>';
+  el.after(hint);
+  wireHintTagClicks(hint, textarea);
+
+  autoGrowTextarea(textarea);
+  textarea.addEventListener('input', () => autoGrowTextarea(textarea));
+  textarea.focus();
+  if (opts.caret === 'end') {
+    const end = textarea.value.length;
+    textarea.setSelectionRange(end, end);
+  } else if (opts.caret !== null && opts.caret !== undefined) {
+    const pos = Math.max(0, Math.min(opts.caret, textarea.value.length));
+    textarea.setSelectionRange(pos, pos);
+  } else {
+    textarea.select();
+  }
+
+  // Escape sets this so the blur that render() forces on the now-detached
+  // fields (removing them from the DOM moves focus, which fires blur) doesn't
+  // also run commit() and silently re-save the discarded edit
+  let cancelled = false;
+  let committed = false;
+
+  const dropTodo = () => {
+    state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
+  };
+
+  const commit = () => {
+    if (cancelled || committed) return;
+    committed = true;
+
+    const raw     = textarea.value.trim();
+    const rawNext = nextInput.value.trim();
+
+    // An untouched auto-created follow-up ("NEXT:" with nothing after it, or
+    // emptied out) is a prompt the user declined -- remove it rather than
+    // leaving a stub task behind.
+    if (opts.removeIfBlank && (!raw || raw === NEXT_PREFIX.trim()) && !rawNext) {
+      dropTodo();
+      hint.remove();
+      save(); render();
+      return;
+    }
+
+    if (raw) {
+      const parsed = parseTodoTokens(raw, viewDate);
+      if (parsed.text) {
+        t.text = parsed.text;
+        if (parsed.mins)      t.mins      = parsed.mins;
+        if (parsed.projectId) t.projectId = parsed.projectId;
+        if (parsed.targetDate !== viewDate) {
+          state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
+          if (!state.todos[parsed.targetDate]) state.todos[parsed.targetDate] = [];
+          if (!state.todos[parsed.targetDate].find(x => x.id === todoId)) state.todos[parsed.targetDate].push(t);
+        }
+      }
+    }
+
+    if (rawNext) t.next = rawNext;
+    else delete t.next; // keep cleared notes out of the synced payload
+
+    hint.remove();
+    save(); render();
+  };
+
+  // Tabbing between the two fields blurs one and focuses the other, which must
+  // not end the edit -- defer past the focus move and check where focus landed.
+  const onBlur = () => {
+    setTimeout(() => {
+      if (cancelled || committed) return;
+      if (document.activeElement === textarea || document.activeElement === nextInput) return;
+      commit();
+    }, 0);
+  };
+
+  const onKeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      commit();
+    }
+    if (e.key === 'Escape') {
+      cancelled = true;
+      hint.remove();
+      if (opts.removeIfBlank) { dropTodo(); save(); }
+      render();
+    }
+  };
+
+  [textarea, nextInput].forEach(f => {
+    f.addEventListener('blur', onBlur);
+    f.addEventListener('keydown', onKeydown);
+  });
 }
 
 // ── Habits — shared render into any container ─────────────────────
