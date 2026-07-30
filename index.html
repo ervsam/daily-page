@@ -2187,8 +2187,20 @@ async function binSave(s) {
 
 let saveTimer = null;
 let stateReady = false; // blocks binSave until remote fetch (or failure) completes on init
+
+// True only while refreshFromRemote() has a fetch in flight. In that window
+// stateReady is false, so a user edit would be dropped by scheduleSave() below
+// and then overwritten by absorb() when the fetch lands -- the same class of
+// silent clobber as the dailyWhy bug. Recording it here lets the refresh keep
+// local state and push it up instead.
+let refreshInFlight = false;
+let localEditDuringRefresh = false;
+
 function scheduleSave() {
-  if (!stateReady) return;
+  if (!stateReady) {
+    if (refreshInFlight) localEditDuringRefresh = true;
+    return;
+  }
   clearTimeout(saveTimer);
   syncStatus('saving');
   saveTimer = setTimeout(async () => {
@@ -2568,7 +2580,11 @@ function render() {
         circle.style.borderColor = 'var(--accent)';
         circle.classList.add('pop');
         setTimeout(() => {
-          const followUpId = isPast ? null : queueNextTask(id);
+          // Re-read from state rather than trusting the `t` captured above: a
+          // remote refresh can land mid-animation and revert the completion, and
+          // a task that is no longer done must not leave a "NEXT: " task behind.
+          const current = (state.todos[viewDate] || []).find(x => x.id === id);
+          const followUpId = (!isPast && current && current.done) ? queueNextTask(id) : null;
           render();
           if (followUpId) beginTodoEdit(followUpId, { caret: 'end', removeIfBlank: true });
         }, 230);
@@ -3692,11 +3708,17 @@ let refreshing = false;
 async function refreshFromRemote() {
   if (refreshing) return;
   refreshing = true;
+  refreshInFlight = true;
+  localEditDuringRefresh = false;
   stateReady = false;
   syncStatus('saving');
   try {
     const remote = await binFetch();
-    if (Array.isArray(remote.habits) || remote.todos) absorb(remote);
+    refreshInFlight = false;
+    // Skip the merge if the user changed something while the fetch was in
+    // flight: that edit exists only in local state, so absorb() would discard
+    // it. Local wins and gets pushed up in the finally below.
+    if (!localEditDuringRefresh && (Array.isArray(remote.habits) || remote.todos)) absorb(remote);
     updateCache();
     render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
     syncStatus('synced');
@@ -3705,8 +3727,11 @@ async function refreshFromRemote() {
     console.warn('Refresh failed:', e);
     syncStatus('error');
   } finally {
+    refreshInFlight = false;
     stateReady = true;
     carryOver();
+    // Runs on the failure path too -- a dropped save still needs persisting
+    if (localEditDuringRefresh) { localEditDuringRefresh = false; save(); }
     refreshing = false;
   }
 }
