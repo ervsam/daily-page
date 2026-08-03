@@ -2566,24 +2566,31 @@ function render() {
     const id = el.dataset.id;
     const t  = (state.todos[viewDate] || []).find(x => x.id === id);
 
+    // Re-resolve by id before mutating anything. A remote refresh can run
+    // absorb() between this render and the click, which rebuilds every todo
+    // object -- the `t` captured above is then an orphan, and writes to it
+    // vanish silently because save() serializes state, not that object.
+    const live = () => (state.todos[viewDate] || []).find(x => x.id === id);
+
     // Click circle → toggle done (with pop animation). Completing a task also
     // queues a follow-up task prefilled with "NEXT: " and drops straight into
     // editing it, so the handoff note gets written while the context is fresh.
     el.querySelector('.check-circle').addEventListener('click', () => {
-      if (!t) return;
-      t.done = !t.done;
+      const cur = live();
+      if (!cur) return;
+      cur.done = !cur.done;
       save();
-      if (t.done) {
+      if (cur.done) {
         el.classList.add('done');
         const circle = el.querySelector('.check-circle');
         circle.style.background  = 'var(--accent)';
         circle.style.borderColor = 'var(--accent)';
         circle.classList.add('pop');
         setTimeout(() => {
-          // Re-read from state rather than trusting the `t` captured above: a
-          // remote refresh can land mid-animation and revert the completion, and
-          // a task that is no longer done must not leave a "NEXT: " task behind.
-          const current = (state.todos[viewDate] || []).find(x => x.id === id);
+          // Re-read again: a refresh can land mid-animation and revert the
+          // completion, and a task that is no longer done must not leave a
+          // "NEXT: " task behind.
+          const current = live();
           const followUpId = (!isPast && current && current.done) ? queueNextTask(id) : null;
           render();
           if (followUpId) beginTodoEdit(followUpId, { caret: 'end', removeIfBlank: true });
@@ -2633,21 +2640,22 @@ function render() {
       );
     });
 
-    // Carry to tomorrow
+    // Carry to tomorrow — spreads the whole task, so the NEXT note moves with it
     el.querySelector('.btn-tomorrow')?.addEventListener('click', () => {
-      if (!t) return;
+      const cur = live();
+      if (!cur) return;
       const todos = state.todos[viewDate] || [];
       const idx   = todos.findIndex(x => x.id === id);
       state.todos[viewDate] = todos.filter(x => x.id !== id);
       const tom = shiftDate(TODAY, 1);
       if (!state.todos[tom]) state.todos[tom] = [];
-      if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...t, done: false });
+      if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...cur, done: false });
       save(); render();
       showUndo('Moved to tomorrow',
         () => {
           state.todos[tom] = (state.todos[tom] || []).filter(x => x.id !== id);
           if (!state.todos[viewDate]) state.todos[viewDate] = [];
-          state.todos[viewDate].splice(idx, 0, t);
+          state.todos[viewDate].splice(idx, 0, cur);
           save(); render();
         },
         () => {}
@@ -2656,7 +2664,8 @@ function render() {
 
     // Focus pomo on this task
     el.querySelector('.todo-pomo-btn')?.addEventListener('click', () => {
-      if (t) toggleFocusPomo(id, t.text);
+      const cur = live();
+      if (cur) toggleFocusPomo(id, cur.text);
     });
 
     // Drag to reorder, or drop on the completion bin — only initiates from the handle
@@ -2763,6 +2772,14 @@ function beginTodoEdit(todoId, opts = {}) {
     const raw     = textarea.value.trim();
     const rawNext = nextInput.value.trim();
 
+    // Re-resolve the todo from state instead of writing to the `t` captured
+    // when the edit opened. A remote refresh can run absorb() mid-edit, which
+    // rebuilds every todo object -- the captured one is then an orphan, and
+    // everything written to it (the text edit and the NEXT note alike) goes
+    // nowhere, silently, because save() serializes state and not that object.
+    const todo = (state.todos[viewDate] || []).find(x => x.id === todoId);
+    if (!todo) { hint.remove(); render(); return; }
+
     // An untouched auto-created follow-up ("NEXT:" with nothing after it, or
     // emptied out) is a prompt the user declined -- remove it rather than
     // leaving a stub task behind.
@@ -2776,19 +2793,19 @@ function beginTodoEdit(todoId, opts = {}) {
     if (raw) {
       const parsed = parseTodoTokens(raw, viewDate);
       if (parsed.text) {
-        t.text = parsed.text;
-        if (parsed.mins)      t.mins      = parsed.mins;
-        if (parsed.projectId) t.projectId = parsed.projectId;
+        todo.text = parsed.text;
+        if (parsed.mins)      todo.mins      = parsed.mins;
+        if (parsed.projectId) todo.projectId = parsed.projectId;
         if (parsed.targetDate !== viewDate) {
           state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
           if (!state.todos[parsed.targetDate]) state.todos[parsed.targetDate] = [];
-          if (!state.todos[parsed.targetDate].find(x => x.id === todoId)) state.todos[parsed.targetDate].push(t);
+          if (!state.todos[parsed.targetDate].find(x => x.id === todoId)) state.todos[parsed.targetDate].push(todo);
         }
       }
     }
 
-    if (rawNext) t.next = rawNext;
-    else delete t.next; // keep cleared notes out of the synced payload
+    if (rawNext) todo.next = rawNext;
+    else delete todo.next; // keep cleared notes out of the synced payload
 
     hint.remove();
     save(); render();
