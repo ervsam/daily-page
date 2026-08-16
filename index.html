@@ -118,6 +118,9 @@
       font-size: 16px;
       line-height: 1.4;
       transition: color 0.15s;
+      /* Task text can hold newlines (Return in the editor on a phone) */
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
     .todo-item.done .todo-text {
       color: var(--done-text);
@@ -486,6 +489,93 @@
       padding-top: 14px;
       border-top: 1px solid var(--border);
     }
+    /* Tomorrow — collapsible preview of what's already queued for the next
+       day (read-only; things get here via "→" or @tomorrow) */
+    .tomorrow-panel {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+    }
+    .tomorrow-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color 0.15s;
+    }
+    .tomorrow-toggle:hover { color: var(--text); }
+    .tomorrow-caret {
+      display: inline-block;
+      font-size: 12px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .tomorrow-panel.open .tomorrow-caret { transform: rotate(90deg); }
+    .tomorrow-title { flex: 1; }
+    .tomorrow-count { color: var(--faint); font-variant-numeric: tabular-nums; }
+    .tomorrow-body {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.25s ease, opacity 0.2s ease;
+    }
+    .tomorrow-panel.open .tomorrow-body {
+      max-height: 320px;
+      opacity: 1;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .tomorrow-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text);
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tomorrow-item:last-child { border-bottom: none; }
+    /* Small ring, echoing the todo list's check circle, so each entry reads as
+       its own item rather than another line in a paragraph */
+    .tomorrow-bullet {
+      flex-shrink: 0;
+      width: 7px;
+      height: 7px;
+      margin-top: 4px;
+      border: 1px solid var(--faint);
+      border-radius: 50%;
+    }
+    .tomorrow-item.done .tomorrow-bullet { background: var(--faint); }
+    .tomorrow-item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .tomorrow-item.done .tomorrow-item-text { color: var(--done-text); text-decoration: line-through; }
+    .tomorrow-back {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      padding: 0 1px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--faint);
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s;
+    }
+    .tomorrow-item:hover .tomorrow-back { opacity: 1; }
+    .tomorrow-back:hover { color: var(--accent); }
+    .tomorrow-empty { font-size: 11px; color: var(--faint); padding: 3px 0; }
+
     .pomo-setting-row {
       display: flex;
       flex-direction: column;
@@ -939,6 +1029,25 @@
       flex-shrink: 0;
     }
     .sidebar-streak.active { color: var(--accent); font-weight: 600; }
+
+    /* Weekly progress bar — only for "X per week" habits, where the dots
+       alone don't show how close the week's target is */
+    .habit-progress {
+      flex: 1;
+      height: 3px;
+      min-width: 24px;
+      border-radius: 2px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .habit-progress-fill {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--muted);
+      transition: width 0.25s ease;
+    }
+    .habit-progress-fill.complete { background: var(--accent); }
 
     .sidebar-add-habit {
       width: 100%;
@@ -1981,6 +2090,15 @@
       <div class="pomo-setting-val"><input type="number" id="set-focus" value="25" min="1" max="120"> min</div>
     </div>
   </div>
+
+  <div class="tomorrow-panel" id="tomorrow-panel">
+    <button class="tomorrow-toggle" id="tomorrow-toggle" aria-expanded="false" aria-controls="tomorrow-body">
+      <span class="tomorrow-caret">›</span>
+      <span class="tomorrow-title">Tomorrow</span>
+      <span class="tomorrow-count" id="tomorrow-count"></span>
+    </button>
+    <div class="tomorrow-body" id="tomorrow-body"></div>
+  </div>
 </div>
 
 <div class="page">
@@ -2319,7 +2437,11 @@ function carryOver() {
     if (!past) continue;
     for (const t of past) {
       if (!t.done && !doneIds.has(t.id) && !homedIds.has(t.id) && !deleted.has(t.id)) {
-        state.todos[TODAY].push({ ...t, done: false });
+        // pomoCount is a record of focus time spent on a given day, so it
+        // stays with the past day's copy rather than following the task
+        // forward -- today's count starts at zero.
+        const { pomoCount, ...rest } = t;
+        state.todos[TODAY].push({ ...rest, done: false });
         homedIds.add(t.id);
         carried = true;
       }
@@ -2507,8 +2629,57 @@ function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+// ── Tomorrow panel ────────────────────────────────────────────────
+// Mirrors whatever already sits on tomorrow's list. The only write it makes is
+// pullTomorrowItem(), which moves one task back to today. Its open/closed state
+// is a UI preference and lives in localStorage, not the synced document.
+
+const TOMORROW_OPEN_KEY = 'daily-tomorrow-open';
+
+// Moves a task off tomorrow's list and onto today's, carrying the whole object
+// (note, estimate, project) so nothing is dropped in the hop.
+function pullTomorrowItem(id) {
+  const T   = dateStr(-1);
+  const arr = state.todos[T] || [];
+  const idx = arr.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  const [item] = arr.splice(idx, 1);
+  if (!state.todos[TODAY]) state.todos[TODAY] = [];
+  // Guard against a duplicate id already living on today's list -- the move
+  // should still remove it from tomorrow, but must not create a second copy.
+  if (!state.todos[TODAY].some(x => x.id === id)) state.todos[TODAY].push(item);
+  save();
+  render();
+}
+
+function renderTomorrowPanel() {
+  const panel = document.getElementById('tomorrow-panel');
+  if (!panel) return;
+  const items = state.todos[dateStr(-1)] || [];
+  const open  = localStorage.getItem(TOMORROW_OPEN_KEY) === '1';
+
+  panel.classList.toggle('open', open);
+  document.getElementById('tomorrow-toggle').setAttribute('aria-expanded', String(open));
+  document.getElementById('tomorrow-count').textContent = items.length || '';
+
+  const body = document.getElementById('tomorrow-body');
+  body.innerHTML = items.length
+    ? items.map(t => `
+        <div class="tomorrow-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
+          <span class="tomorrow-bullet"></span>
+          <span class="tomorrow-item-text">${esc(t.text)}</span>
+          <button class="tomorrow-back" title="Move back to today" tabindex="-1">←</button>
+        </div>`).join('')
+    : '<div class="tomorrow-empty">Nothing queued</div>';
+
+  body.querySelectorAll('.tomorrow-back').forEach(btn => {
+    btn.addEventListener('click', () => pullTomorrowItem(btn.closest('.tomorrow-item').dataset.id));
+  });
+}
+
 function render() {
   const isPast = viewDate < TODAY;
+  renderTomorrowPanel();
 
   const dateLabelEl = document.getElementById('date-label');
   dateLabelEl.textContent = formatLabel(viewDate);
@@ -2823,6 +2994,10 @@ function beginTodoEdit(todoId, opts = {}) {
 
   const onKeydown = e => {
     if (e.key === 'Enter' && !e.shiftKey) {
+      // A phone keyboard has no Shift+Enter, so on a small viewport Return in
+      // the task text means "new line". The edit commits on tap-away instead.
+      // The NEXT field is a single-line <input>, so Return still commits there.
+      if (e.target === textarea && isMobileViewport()) return;
       e.preventDefault();
       commit();
     }
@@ -2866,7 +3041,10 @@ function renderHabitsInto(el) {
     if (isPerWeek) {
       const { done, target } = calcWeeklyCount(h);
       wr = done; wt = target;
-      streakBadge = '';
+      // A per-week habit has no streak to show, so that slot carries a
+      // progress bar toward this week's target instead.
+      const pct = target > 0 ? Math.min(100, Math.round((done / target) * 100)) : 0;
+      streakBadge = `<div class="habit-progress" title="${done} of ${target} this week"><span class="habit-progress-fill${done >= target ? ' complete' : ''}" style="width:${pct}%"></span></div>`;
     } else {
       const s = calcStreak(h);
       ({ done: wr, total: wt } = calcWeekRate(h));
@@ -4026,6 +4204,12 @@ document.getElementById('pomo-settings-btn').addEventListener('click', () => {
   document.getElementById('pomo-settings').classList.toggle('open');
 });
 document.getElementById('set-focus').addEventListener('change', pomoApplySettings);
+
+document.getElementById('tomorrow-toggle').addEventListener('click', () => {
+  const open = document.getElementById('tomorrow-panel').classList.contains('open');
+  localStorage.setItem(TOMORROW_OPEN_KEY, open ? '0' : '1');
+  renderTomorrowPanel();
+});
 
 // Durations must be loaded before restoring state so fallback values are correct
 pomoLoadSettings();
