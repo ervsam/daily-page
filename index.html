@@ -357,6 +357,24 @@
     #btn-prev { justify-self: start; }
     #btn-next { justify-self: end; }
 
+    .past-edit-btn {
+      margin-left: 10px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--faint);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .past-edit-btn:hover { color: var(--muted); border-color: var(--muted); }
+    .past-edit-btn.on { color: var(--accent); border-color: var(--accent); }
+
     .past-badge {
       font-size: 10px;
       font-weight: 600;
@@ -1008,6 +1026,15 @@
     }
     .sidebar-habit-dots { display: flex; gap: 3px; }
     .sidebar-habit-dots .dot { width: 8px; height: 8px; }
+    /* The dots are small, so each toggleable one carries an invisible padded
+       hit area -- an overlay rather than real padding, which would shift the row */
+    .sidebar-habit-dots .dot-toggle { position: relative; cursor: pointer; }
+    .sidebar-habit-dots .dot-toggle::after {
+      content: '';
+      position: absolute;
+      inset: -5px -2px;
+    }
+    .sidebar-habit-dots .dot-toggle:hover { box-shadow: 0 0 0 1.5px var(--accent); }
     .habits-day-header {
       display: flex;
       gap: 3px;
@@ -2116,7 +2143,7 @@
   <div id="week-sparkline" class="week-sparkline"></div>
 
   <div id="todos-section">
-    <div class="past-badge" id="past-badge" style="display:none">viewing past</div>
+    <div class="past-badge" id="past-badge" style="display:none">viewing past<button class="past-edit-btn" id="past-edit-btn" type="button">Edit history</button></div>
     <div class="section-label" id="todos-label">Today</div>
     <div class="progress-wrap" id="progress-wrap" style="display:none">
       <div class="progress-bar" id="progress-bar" style="width:0%"></div>
@@ -2248,6 +2275,12 @@ function shiftDate(ds, delta) {
 const TODAY    = dateStr(0);
 const MIN_DATE = dateStr(90);   // Fix 6: 90-day navigation floor
 let viewDate   = TODAY;
+
+// Editing a past day is opt-in and scoped to that one day: the unlock records
+// which date it was granted for, so any navigation away silently re-locks.
+// This guards against fat-fingering history, not against other people -- the
+// bin credentials sit in this file, so a password here would be theatre.
+let editingPastDate = null;
 
 function formatLabel(ds) {
   const [y,m,d] = ds.split('-').map(Number);
@@ -2679,6 +2712,9 @@ function renderTomorrowPanel() {
 
 function render() {
   const isPast = viewDate < TODAY;
+  // Unlock is per-day, so navigating anywhere else re-locks on the next render
+  if (!isPast || editingPastDate !== viewDate) editingPastDate = null;
+  const locked = isPast && !editingPastDate;   // past day, editing not unlocked
   renderTomorrowPanel();
 
   const dateLabelEl = document.getElementById('date-label');
@@ -2687,6 +2723,9 @@ function render() {
   document.getElementById('btn-prev').disabled = viewDate <= MIN_DATE;
   document.getElementById('btn-next').disabled = viewDate >= TODAY;
   document.getElementById('past-badge').style.display = isPast ? 'block' : 'none';
+  const pastEditBtn = document.getElementById('past-edit-btn');
+  pastEditBtn.textContent = editingPastDate ? 'Done editing' : 'Edit history';
+  pastEditBtn.classList.toggle('on', !!editingPastDate);
 
   const todos     = state.todos[viewDate] || [];
   const doneCount = todos.filter(t => t.done).length;
@@ -2719,7 +2758,7 @@ function render() {
     const projName = t.projectId ? getProjectName(t.projectId) : '';
     return `
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
-      ${!isPast ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
+      ${!locked ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
       <div class="check-circle">${CHECK_SVG}</div>
       <div class="todo-main">
         <span class="todo-text">${esc(t.text)}</span>
@@ -2729,7 +2768,7 @@ function render() {
       ${t.pomoCount ? `<span class="todo-pomo-count">${t.pomoCount}</span>` : ''}
       ${!isPast && !t.done ? `<button class="todo-pomo-btn${POMO.currentTaskId === t.id ? ' active' : ''}" title="${POMO.currentTaskId === t.id ? 'Cancel focus session' : 'Start focus session'}" tabindex="-1">${POMO.currentTaskId === t.id ? POMO_STOP : POMO_PLAY}</button>` : ''}
       ${!isPast && !t.done ? `<button class="btn-tomorrow" title="Move to tomorrow" tabindex="-1">→</button>` : ''}
-      ${!isPast ? `<button class="btn-del" title="Remove" tabindex="-1">×</button>` : ''}
+      ${!locked ? `<button class="btn-del" title="Remove" tabindex="-1">×</button>` : ''}
     </li>
   `;}).join('');
 
@@ -2773,7 +2812,7 @@ function render() {
 
     // Click text → edit in place (multi-line, with clickable @tomorrow/[N]/#project hints)
     el.querySelector('.todo-text')?.addEventListener('click', (e) => {
-      if (isPast || !t) return;
+      if (locked || !t) return;
       const textEl = el.querySelector('.todo-text');
       if (!textEl) return;
 
@@ -2840,7 +2879,7 @@ function render() {
     });
 
     // Drag to reorder, or drop on the completion bin — only initiates from the handle
-    if (!isPast) {
+    if (!locked) {
       const handle = el.querySelector('.todo-drag-handle');
       if (handle) wireDragHandle(handle, e => startTodoCardDrag(e, handle, el, id, viewDate));
     }
@@ -2883,7 +2922,7 @@ function queueNextTask(afterId) {
 //                     nothing meaningful typed (used for the auto-created
 //                     "NEXT: " follow-up, so an ignored prompt leaves no trace)
 function beginTodoEdit(todoId, opts = {}) {
-  if (viewDate < TODAY) return;
+  if (viewDate < TODAY && editingPastDate !== viewDate) return;
   const el = document.querySelector(`#todo-list .todo-item[data-id="${CSS.escape(todoId)}"]`);
   const t  = (state.todos[viewDate] || []).find(x => x.id === todoId);
   if (!el || !t) return;
@@ -3057,7 +3096,9 @@ function renderHabitsInto(el) {
       const done    = target && (state.habitLog[d]?.[name] || false);
       const isToday = (i === HISTORY_DAYS - 1);
       if (!target) return `<div class="dot non-target"></div>`;
-      return `<div class="dot${done ? ' done' : ''}${isToday ? ' habit-today' : ''}"></div>`;
+      // data-date makes the dot clickable, so a habit forgotten on an earlier
+      // day can be ticked from the strip itself rather than needing an edit mode
+      return `<div class="dot dot-toggle${done ? ' done' : ''}${isToday ? ' habit-today' : ''}" data-date="${d}" title="${esc(name)} · ${d}"></div>`;
     }).join('');
     return `
       <div class="habit-item" data-habit="${esc(name)}">
@@ -3075,6 +3116,27 @@ function renderHabitsInto(el) {
       </div>
     `;
   }).join('') + `<input class="sidebar-add-habit" type="text" placeholder="Add a habit…" autocomplete="off" />`;
+
+  // Any target dot in the 7-day strip toggles that day's log, so a habit you
+  // forgot to tick on Tuesday can be fixed on Thursday. Today's dot stays in
+  // sync with the check-square beside it, since both write the same entry.
+  el.querySelectorAll('.sidebar-habit-dots .dot-toggle').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const name = dot.closest('.habit-item')?.dataset.habit;
+      const d    = dot.dataset.date;
+      if (!name || !d) return;
+      if (!state.habitLog[d]) state.habitLog[d] = {};
+      if (state.habitLog[d][name]) {
+        // Unticking removes the entry rather than storing false -- absent and
+        // false read identically everywhere, and this keeps the payload lean
+        delete state.habitLog[d][name];
+        if (!Object.keys(state.habitLog[d]).length) delete state.habitLog[d];
+      } else {
+        state.habitLog[d][name] = true;
+      }
+      save(); renderAllHabits();
+    });
+  });
 
   el.querySelectorAll('.check-square').forEach(sq => {
     sq.addEventListener('click', () => {
@@ -4204,6 +4266,11 @@ document.getElementById('pomo-settings-btn').addEventListener('click', () => {
   document.getElementById('pomo-settings').classList.toggle('open');
 });
 document.getElementById('set-focus').addEventListener('change', pomoApplySettings);
+
+document.getElementById('past-edit-btn').addEventListener('click', () => {
+  editingPastDate = editingPastDate ? null : viewDate;
+  render();
+});
 
 document.getElementById('tomorrow-toggle').addEventListener('click', () => {
   const open = document.getElementById('tomorrow-panel').classList.contains('open');
