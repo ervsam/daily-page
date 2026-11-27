@@ -17,8 +17,12 @@
       --border: #e5e5ea;
       --done-text: #aeaeb2;
     }
+    /* Dark palette lives in one place and is applied two ways: by the system
+       preference when the theme is left on "system", and by an explicit
+       data-theme="dark" when it has been chosen. data-theme="light" opts out of
+       the media query, so a chosen light theme survives a dark OS. */
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg: #111110;
         --surface: #1c1c1e;
         --text: #f0efec;
@@ -28,6 +32,16 @@
         --border: #2c2c2e;
         --done-text: #48484a;
       }
+    }
+    :root[data-theme="dark"] {
+      --bg: #111110;
+      --surface: #1c1c1e;
+      --text: #f0efec;
+      --muted: #636366;
+      --faint: #3a3a3c;
+      --accent: #6aaa7a;
+      --border: #2c2c2e;
+      --done-text: #48484a;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1297,6 +1311,28 @@
     .daily-why-wrap:hover .daily-why-pencil { display: block; }
     .daily-why-pencil:hover { color: var(--muted); }
 
+    /* Theme toggle — sits beside the sync dot, cycles system → light → dark */
+    .theme-btn {
+      position: fixed;
+      top: 12px;
+      right: 40px;
+      width: 24px;
+      height: 24px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--faint);
+      transition: color 0.15s;
+    }
+    .theme-btn:hover { color: var(--muted); }
+
     /* Sync dot */
     .sync-dot {
       position: fixed;
@@ -2021,9 +2057,21 @@
     .sync-error-banner.show { display: flex; }
     .sync-error-retry { font-size: 11px; font-weight: 600; color: var(--accent); cursor: pointer; background: none; border: none; padding: 0; }
   </style>
+  <script>
+    // Applied before first paint so a chosen theme doesn't flash the other one.
+    // The choice is a per-device UI preference, so it stays in localStorage and
+    // never enters the synced document.
+    (function () {
+      try {
+        var t = localStorage.getItem('daily-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
+<button class="theme-btn" id="theme-btn" type="button" aria-label="Change theme"></button>
 <div class="sync-dot saving" id="sync-dot" title="Tap to refresh" role="button" aria-label="Refresh sync status"></div>
 <div class="sync-error-banner" id="sync-error-banner">
   <span>Save failed — changes may not persist</span>
@@ -4005,6 +4053,38 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Fallback: tap the sync dot to force a refresh without reopening the app
+// ── Theme toggle ──────────────────────────────────────────────────────
+// Three states: system (follow the OS), light, dark. "system" is stored as the
+// absence of a key, matching the head script that reads it.
+const THEME_KEY    = 'daily-theme';
+const THEME_CYCLE  = ['system', 'light', 'dark'];
+const THEME_GLYPH  = { system: '\u25D0', light: '\u25CB', dark: '\u25CF' };
+
+function currentTheme() {
+  const t = localStorage.getItem(THEME_KEY);
+  return t === 'light' || t === 'dark' ? t : 'system';
+}
+
+function applyTheme(t) {
+  if (t === 'system') {
+    delete document.documentElement.dataset.theme;
+    localStorage.removeItem(THEME_KEY);
+  } else {
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem(THEME_KEY, t);
+  }
+  const btn = document.getElementById('theme-btn');
+  btn.textContent = THEME_GLYPH[t];
+  btn.title = `Theme: ${t} (tap to change)`;
+}
+
+applyTheme(currentTheme());
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  const next = THEME_CYCLE[(THEME_CYCLE.indexOf(currentTheme()) + 1) % THEME_CYCLE.length];
+  applyTheme(next);
+});
+
 document.getElementById('sync-dot').addEventListener('click', refreshFromRemote);
 
 // ── Pomodoro ──────────────────────────────────────────────────────
