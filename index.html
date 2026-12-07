@@ -1255,6 +1255,65 @@
     .card-text::-webkit-scrollbar { display: none; }
     .card-text::placeholder { color: var(--faint); }
 
+    /* A card shows a formatted read-only view of its notes and swaps in the
+       raw textarea only while it is being edited, so "- " lines can render as
+       real bullets with a hanging indent instead of wrapping into a blob. */
+    .card-render {
+      height: 80px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      cursor: text;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .card-render::-webkit-scrollbar { display: none; }
+    .card .card-text { display: none; }
+    .card.editing .card-text   { display: block; }
+    .card.editing .card-render { display: none; }
+    .card-render-empty { color: var(--faint); }
+    .card-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .card-line.is-blank { height: 0.6em; }
+    /* Hanging indent: the marker sits in the gutter and wrapped text lines up
+       with the item's first character rather than the bullet. */
+    .card-line.is-item { display: flex; gap: 5px; }
+    .card-line-marker {
+      flex-shrink: 0;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-line-text { flex: 1; min-width: 0; }
+
+    .card-expand {
+      position: absolute;
+      top: 3px; right: 5px;
+      z-index: 2;
+      background: none;
+      border: none;
+      padding: 3px 6px;
+      line-height: 1;
+      font-size: 12px;
+      color: var(--faint);
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+    .card-expand:hover { color: var(--accent); }
+    /* A tap on the card body already opens the modal on a phone */
+    @media (max-width: 960px) { .card-expand { display: none; } }
+
+    /* The handle, its color dots and the expand button are chrome, not
+       content -- on a pointer device they stay out of the way until the card
+       is hovered. Touch devices have no hover, so they stay visible there. */
+    @media (hover: hover) and (pointer: fine) {
+      .card-handle, .card-expand {
+        opacity: 0;
+        transition: opacity 0.15s, color 0.15s;
+      }
+      .card:hover .card-handle,
+      .card:hover .card-expand { opacity: 1; }
+    }
+
     .card-placeholder {
       border: 2px dashed var(--faint);
       border-radius: 8px;
@@ -1514,11 +1573,12 @@
       transition: opacity 0.2s ease;
     }
     .card-modal-backdrop.open { opacity: 1; pointer-events: all; }
-    @media (min-width: 961px) { .card-modal-backdrop { display: none !important; } }
     .card-modal {
       position: relative;
       width: 100%;
       max-width: 420px;
+      /* Roomier on a desktop, where the modal is opened deliberately from the
+         expand button rather than standing in for a cramped tap target */
       max-height: 80vh;
       background: var(--bg);
       border-radius: 20px;
@@ -1529,6 +1589,7 @@
       transform: scale(0.92);
       transition: transform 0.2s ease;
     }
+    @media (min-width: 961px) { .card-modal { max-width: 560px; max-height: 76vh; } }
     .card-modal-backdrop.open .card-modal { transform: scale(1); }
     .card-modal-close {
       position: absolute;
@@ -2018,7 +2079,7 @@
       transition: opacity 0.12s;
       pointer-events: none;
     }
-    .card-handle:hover .card-colors { opacity: 1; pointer-events: auto; }
+    .card:hover .card-colors { opacity: 1; pointer-events: auto; }
     /* :hover doesn't reliably work on touch, so reveal color picker + delete on tap instead (see .card.controls-open below) */
     @media (max-width: 960px) {
       .card-colors { transition: none; }
@@ -2403,6 +2464,9 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   syncStatus('saving');
   saveTimer = setTimeout(async () => {
+    // Cleared as the save begins so "is a save pending?" stays answerable --
+    // the stale-tab poll reads it to keep a refresh off an unsaved edit.
+    saveTimer = null;
     try {
       await binSave(state);
       updateCache();
@@ -3401,6 +3465,72 @@ function renderAllHabits() {
 
 // ── Cards ─────────────────────────────────────────────────────────
 
+// A line is a list item when it opens with a bullet or a number marker.
+// Groups: 1 leading indent, 2 whole marker, 3 the digits of a numbered
+// marker (absent for bullets), 4 the text after it.
+const CARD_LIST_RE = /^(\s*)([-*\u2022]|(\d+)[.)])\s+(.*)$/;
+
+// Turns the raw note text into the card's read-only view. Every piece of the
+// text is escaped; the markers are the only markup added. data-line carries
+// the raw line index so a click can put the caret on the line that was
+// clicked rather than at the end of the note.
+function renderCardText(raw) {
+  const text = raw || '';
+  if (!text.trim()) return '<span class="card-render-empty">Notes…</span>';
+  return text.split('\n').map((line, i) => {
+    const m = line.match(CARD_LIST_RE);
+    if (m) {
+      const marker = m[3] ? m[2] : '\u2022';
+      const pad    = Math.min(m[1].replace(/\t/g, '  ').length, 8) * 6;
+      return `<div class="card-line is-item" data-line="${i}"${pad ? ` style="padding-left:${pad}px"` : ''}>`
+           + `<span class="card-line-marker">${esc(marker)}</span>`
+           + `<span class="card-line-text">${esc(m[4])}</span></div>`;
+    }
+    if (!line.trim()) return `<div class="card-line is-blank" data-line="${i}"></div>`;
+    return `<div class="card-line" data-line="${i}">${esc(line)}</div>`;
+  }).join('');
+}
+
+// Return inside a list item continues the list: same indent, same bullet, or
+// the next number. Return on an item that is still empty ends the list
+// instead, which is the usual way out of one.
+function continueCardList(e) {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  const ta = e.target;
+  if (ta.selectionStart !== ta.selectionEnd) return;
+  const pos    = ta.selectionStart;
+  const before = ta.value.slice(0, pos);
+  const line   = before.slice(before.lastIndexOf('\n') + 1);
+  const m      = line.match(CARD_LIST_RE);
+  if (!m) return;
+  e.preventDefault();
+  if (!m[4].trim()) {
+    // Empty item: drop the marker and leave a plain blank line
+    ta.setRangeText('', pos - line.length, pos, 'end');
+  } else {
+    const marker = m[3] ? `${Number(m[3]) + 1}${m[2].slice(-1)}` : m[2];
+    ta.setRangeText(`\n${m[1]}${marker} `, pos, pos, 'end');
+  }
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// Swaps a card from its formatted view to the raw textarea. lineIdx, when
+// given, puts the caret at the end of that same line so editing starts where
+// the click landed.
+function beginCardTextEdit(card, lineIdx) {
+  const ta = card.querySelector('.card-text');
+  card.classList.add('editing');
+  ta.focus();
+  if (lineIdx != null) {
+    const lines = ta.value.split('\n');
+    let pos = 0;
+    for (let i = 0; i < lineIdx && i < lines.length; i++) pos += lines[i].length + 1;
+    pos += (lines[Math.min(lineIdx, lines.length - 1)] || '').length;
+    ta.setSelectionRange(pos, pos);
+  }
+  ta.scrollTop = 0;
+}
+
 function renderCards() {
   const grid  = document.getElementById('cards-grid');
   const cards = state.cards || [];
@@ -3414,8 +3544,10 @@ function renderCards() {
         </div>
         ${DRAG_SVG}
       </div>
+      <button class="card-expand" type="button" title="Expand card" aria-label="Expand card">\u2922</button>
       <input class="card-title${c.title ? '' : ' empty'}" placeholder="Title…" value="${esc(c.title || '')}">
       <textarea class="card-text" placeholder="Notes…">${esc(c.text)}</textarea>
+      <div class="card-render">${renderCardText(c.text)}</div>
     </div>
   `).join('');
 
@@ -3439,10 +3571,30 @@ function renderCards() {
       }
     });
 
-    const ta = card.querySelector('.card-text');
+    const ta       = card.querySelector('.card-text');
+    const renderEl = card.querySelector('.card-render');
     ta.addEventListener('input', () => {
       const c = (state.cards || []).find(x => x.id === id);
       if (c) { c.text = ta.value; scheduleSave(); }
+    });
+    ta.addEventListener('keydown', continueCardList);
+    // Leaving the field returns the card to its formatted view. Only this one
+    // card is redrawn -- a full renderCards() here would tear down whatever
+    // else has focus.
+    ta.addEventListener('blur', () => {
+      card.classList.remove('editing');
+      renderEl.innerHTML = renderCardText(ta.value);
+    });
+    // Clicking the formatted view edits the line that was clicked
+    renderEl.addEventListener('click', e => {
+      if (isMobileViewport()) return;
+      const lineEl = e.target.closest('.card-line');
+      beginCardTextEdit(card, lineEl ? Number(lineEl.dataset.line) : null);
+    });
+
+    card.querySelector('.card-expand').addEventListener('click', e => {
+      e.stopPropagation();
+      openCardModal(id);
     });
 
     // On mobile, editing a small card in place is cramped -- open a focused
@@ -3451,7 +3603,7 @@ function renderCards() {
     // actual tap: a swipe that starts on the field (e.g. scrolling the page)
     // must not trigger it, so the decision is deferred to pointerup and
     // cancelled if the pointer moves past the tap tolerance first.
-    [titleEl, ta].forEach(field => {
+    [titleEl, ta, renderEl].forEach(field => {
       field.addEventListener('pointerdown', e => {
         if (!isMobileViewport()) return;
         e.preventDefault();
@@ -3539,6 +3691,10 @@ document.getElementById('card-modal-text').addEventListener('input', () => {
   if (!c) return;
   c.text = document.getElementById('card-modal-text').value;
   scheduleSave();
+});
+document.getElementById('card-modal-text').addEventListener('keydown', continueCardList);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && cardModalId) closeCardModal();
 });
 document.getElementById('card-modal-close').addEventListener('click', closeCardModal);
 document.getElementById('card-modal-backdrop').addEventListener('click', e => {
@@ -4051,6 +4207,29 @@ window.addEventListener('pageshow', e => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshFromRemote();
 });
+
+// A tab left open and visible -- a second monitor, a pinned tab -- never fired
+// visibilitychange, so it could sit on hours-old data. Poll quietly while the
+// page is visible instead. Skipped while a save is pending or the user is
+// typing, so a poll can never land on top of an edit in progress.
+const STALE_POLL_MS = 5 * 60 * 1000;
+
+const TYPING_QUIET_MS = 30 * 1000;
+// Focus alone is a poor signal -- a field keeps focus long after the last
+// keystroke, which would park the poll forever. Go by when something was
+// actually typed instead.
+let lastTypedAt = 0;
+document.addEventListener('input', () => { lastTypedAt = Date.now(); }, true);
+
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (refreshing || saveTimer) return;
+  if (Date.now() - lastTypedAt < TYPING_QUIET_MS) return;
+  // Past midnight TODAY is wrong, and it is a const read by every render and
+  // by carryOver, so the honest fix is a reload rather than a re-fetch.
+  if (dateStr(0) !== TODAY) { location.reload(); return; }
+  refreshFromRemote();
+}, STALE_POLL_MS);
 
 // Fallback: tap the sync dot to force a refresh without reopening the app
 // ── Theme toggle ──────────────────────────────────────────────────────
