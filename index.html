@@ -981,16 +981,10 @@
       flex: 1;
       width: 100%;
       min-height: 240px;
-      border: none;
-      background: none;
       font-size: 14px;
-      font-family: inherit;
       line-height: 1.6;
       color: var(--text);
-      outline: none;
-      resize: none;
     }
-    .recipe-detail-notes::placeholder { color: var(--faint); }
     .recipe-delete-btn {
       display: block;
       margin-top: 16px;
@@ -1234,31 +1228,50 @@
        right on the icon; routing every touch to the parent div sidesteps it. */
     .card-handle svg { pointer-events: none; -webkit-user-drag: none; }
 
-    .card-text {
-      width: 100%;
-      border: none;
-      background: none;
-      font-family: inherit;
-      font-size: 13px;
-      color: var(--text);
-      resize: none;
+    /* Notes are edited in a contenteditable that draws list markers itself, so
+       "- " lines read as real bullets with a hanging indent while they are
+       being typed rather than only after the field loses focus. See
+       attachRichNotes(). */
+    .rnotes {
+      position: relative;
       outline: none;
-      line-height: 1.6;
-      height: 80px;
-      cursor: text;
-      overflow-y: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      -webkit-user-select: text;
       user-select: text;
       -webkit-touch-callout: default;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
     }
-    .card-text::-webkit-scrollbar { display: none; }
-    .card-text::placeholder { color: var(--faint); }
+    .rnotes.rn-empty::before {
+      content: attr(data-placeholder);
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--faint);
+      pointer-events: none;
+    }
+    /* Hanging indent: the marker sits in the gutter and wrapped text lines up
+       with the item's first character rather than the bullet. */
+    .rn-line {
+      position: relative;
+      min-height: 1.3em;
+      padding-left: calc(var(--rn-indent, 0) * 18px);
+    }
+    .rn-line[data-list="bullet"] { padding-left: calc(var(--rn-indent, 0) * 18px + 16px); }
+    .rn-line[data-list="number"] { padding-left: calc(var(--rn-indent, 0) * 18px + 26px); }
+    .rn-line[data-marker]::before {
+      content: attr(data-marker);
+      position: absolute;
+      left: calc(var(--rn-indent, 0) * 18px);
+      top: 0;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .rn-line[data-list="number"]::before { width: 22px; }
 
-    /* A card shows a formatted read-only view of its notes and swaps in the
-       raw textarea only while it is being edited, so "- " lines can render as
-       real bullets with a hanging indent instead of wrapping into a blob. */
-    .card-render {
+    .card-notes {
       height: 80px;
       overflow-y: auto;
       font-size: 13px;
@@ -1268,22 +1281,7 @@
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
-    .card-render::-webkit-scrollbar { display: none; }
-    .card .card-text { display: none; }
-    .card.editing .card-text   { display: block; }
-    .card.editing .card-render { display: none; }
-    .card-render-empty { color: var(--faint); }
-    .card-line { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .card-line.is-blank { height: 0.6em; }
-    /* Hanging indent: the marker sits in the gutter and wrapped text lines up
-       with the item's first character rather than the bullet. */
-    .card-line.is-item { display: flex; gap: 5px; }
-    .card-line-marker {
-      flex-shrink: 0;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .card-line-text { flex: 1; min-width: 0; }
+    .card-notes::-webkit-scrollbar { display: none; }
 
     .card-expand {
       position: absolute;
@@ -1621,16 +1619,10 @@
     .card-modal-text {
       width: 100%;
       min-height: 220px;
-      border: none;
-      background: none;
-      font-family: inherit;
       font-size: 16px;
       color: var(--text);
-      resize: none;
-      outline: none;
       line-height: 1.6;
     }
-    .card-modal-text::placeholder { color: var(--faint); }
 
     .pomo-fs-time {
       font-size: 64px;
@@ -1917,6 +1909,17 @@
     }
     .check-circle.pop { animation: checkPop 0.22s ease; }
 
+    /* Firework burst thrown when a task is checked off. Fixed, pointer-events
+       free and below the modals, so it never intercepts a click or covers a
+       dialog. See burstFrom(). */
+    .particle-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 950;
+    }
+    .particle { position: absolute; border-radius: 50%; will-change: transform, opacity; }
+
     /* ── All-done message ────────────────────────────────────────────── */
     .all-done-msg {
       display: none;
@@ -2200,7 +2203,7 @@
     <div class="projects-list" id="recipes-list"></div>
   </div>
   <div id="recipes-detail-view">
-    <textarea class="recipe-detail-notes" id="recipe-detail-notes" placeholder="Write the recipe, prep steps, or tips…"></textarea>
+    <div class="recipe-detail-notes rnotes" id="recipe-detail-notes" contenteditable="true" data-placeholder="Write the recipe, prep steps, or tips…"></div>
     <button class="recipe-delete-btn" id="recipe-delete-btn" tabindex="-1">Delete dish</button>
   </div>
 </div>
@@ -2346,7 +2349,7 @@
   <div class="card-modal" id="card-modal">
     <button class="card-modal-close" id="card-modal-close" aria-label="Close card">×</button>
     <input class="card-modal-title" id="card-modal-title" placeholder="Title…" autocomplete="off" />
-    <textarea class="card-modal-text" id="card-modal-text" placeholder="Notes…"></textarea>
+    <div class="card-modal-text rnotes" id="card-modal-text" contenteditable="true" data-placeholder="Notes…"></div>
   </div>
 </div>
 
@@ -2770,6 +2773,57 @@ function setBinMode(mode) {
 }
 setBinMode('complete');
 
+// Firework-style burst of particles thrown from an element -- pure Web
+// Animations API (transform + opacity only, so every particle stays on the
+// compositor) and skipped outright under prefers-reduced-motion. Particles
+// start under the element and only emerge as they clear its edges, so the
+// burst reads as coming out from behind it.
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
+function burstFrom(el) {
+  if (REDUCED_MOTION.matches || !el || !el.animate) return;
+  const rect    = el.getBoundingClientRect();
+  const originX = rect.left + rect.width  / 2;
+  const originY = rect.top  + rect.height / 2;
+  const layer   = document.createElement('div');
+  layer.className = 'particle-layer';
+  document.body.append(layer);
+
+  const COUNT   = 28;
+  const colors  = ['var(--accent)', 'var(--accent)', 'var(--card-yellow)', 'var(--card-blue)'];
+  let   pending = COUNT;
+
+  for (let i = 0; i < COUNT; i++) {
+    const size = 4 + Math.random() * 4;
+    const p = document.createElement('span');
+    p.className = 'particle';
+    p.style.width = p.style.height = `${size}px`;
+    // Jitter the start point so the burst doesn't read as mechanically radial
+    p.style.left = `${originX - size / 2 + (Math.random() - 0.5) * 8}px`;
+    p.style.top  = `${originY - size / 2 + (Math.random() - 0.5) * 8}px`;
+    p.style.background = colors[i % colors.length];
+    layer.append(p);
+
+    const angle    = (Math.PI * 2 * i) / COUNT + (Math.random() - 0.5) * 0.4;
+    const distance = 34 + Math.random() * 46;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance - 12; // upward bias, like confetti
+    const anim = p.animate([
+      { transform: 'translate(0, 0) scale(0.6)', opacity: 1, offset: 0 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(1)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${dx}px, ${dy + 12}px) scale(0.3)`, opacity: 0, offset: 1 },
+    ], {
+      duration: 620 + Math.random() * 280,
+      delay: Math.random() * 60, // tiny stagger so it isn't one flat pulse
+      easing: 'cubic-bezier(0.16, 0.7, 0.3, 1)',
+      fill: 'forwards',
+    });
+    anim.onfinish = () => {
+      p.remove();
+      if (--pending <= 0) layer.remove();
+    };
+  }
+}
+
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -2908,6 +2962,7 @@ function render() {
         circle.style.background  = 'var(--accent)';
         circle.style.borderColor = 'var(--accent)';
         circle.classList.add('pop');
+        burstFrom(circle);
         setTimeout(() => {
           // Re-read again: a refresh can land mid-animation and revert the
           // completion, and a task that is no longer done must not leave a
@@ -3463,73 +3518,388 @@ function renderAllHabits() {
   renderHabitsInto(document.getElementById('mob-habits-content'));
 }
 
-// ── Cards ─────────────────────────────────────────────────────────
+// ── Rich notes editor ─────────────────────────────────────────────
+//
+// Notes are stored as plain text ("- item", "1. item", two spaces per nesting
+// level) but edited in a contenteditable that draws the markers itself, so a
+// list reads as a list while it is being typed instead of only after the field
+// loses focus. The markers are CSS ::before content keyed off data attributes,
+// never real text nodes -- that keeps the browser's own caret, selection and
+// IME handling working on the text, and means a character offset in the DOM is
+// the same offset in the stored line.
+//
+// Every edit that changes structure (Enter, Tab, Backspace at a line head,
+// paste) is handled here rather than by the browser: the DOM is read back into
+// line models, the models are transformed, and the field is repainted with the
+// caret restored by line + character offset.
 
-// A line is a list item when it opens with a bullet or a number marker.
-// Groups: 1 leading indent, 2 whole marker, 3 the digits of a numbered
-// marker (absent for bullets), 4 the text after it.
-const CARD_LIST_RE = /^(\s*)([-*\u2022]|(\d+)[.)])\s+(.*)$/;
+// 1 leading indent, 2 whole marker, 3 digits of a numbered marker (absent for
+// bullets), 4 the text after it.
+const CARD_LIST_RE  = /^([ \t]*)([-*•]|(\d+)[.)])[ \t]+(.*)$/;
+const RN_MAX_INDENT = 6;
+const RN_STEP       = 18;                             // px per nesting level
+const RN_BULLETS    = ['•', '◦', '▪']; // • ◦ ▪ by depth
 
-// Turns the raw note text into the card's read-only view. Every piece of the
-// text is escaped; the markers are the only markup added. data-line carries
-// the raw line index so a click can put the caret on the line that was
-// clicked rather than at the end of the note.
-function renderCardText(raw) {
-  const text = raw || '';
-  if (!text.trim()) return '<span class="card-render-empty">Notes…</span>';
-  return text.split('\n').map((line, i) => {
+const rnLine = (indent, list, text) => ({ indent, list, text });
+
+function rnIndentOf(ws) {
+  return Math.min(Math.round(ws.replace(/\t/g, '  ').length / 2), RN_MAX_INDENT);
+}
+
+// plain text -> line models
+function rnParse(raw) {
+  const lines = String(raw == null ? '' : raw).split('\n').map(line => {
     const m = line.match(CARD_LIST_RE);
-    if (m) {
-      const marker = m[3] ? m[2] : '\u2022';
-      const pad    = Math.min(m[1].replace(/\t/g, '  ').length, 8) * 6;
-      return `<div class="card-line is-item" data-line="${i}"${pad ? ` style="padding-left:${pad}px"` : ''}>`
-           + `<span class="card-line-marker">${esc(marker)}</span>`
-           + `<span class="card-line-text">${esc(m[4])}</span></div>`;
+    if (m) return rnLine(rnIndentOf(m[1]), m[3] ? 'number' : 'bullet', m[4]);
+    const p = line.match(/^([ \t]*)([\s\S]*)$/);
+    return rnLine(rnIndentOf(p[1]), null, p[2]);
+  });
+  return lines.length ? lines : [rnLine(0, null, '')];
+}
+
+// Numbers the ordered items. A run is broken by anything that is not a
+// numbered item at the same depth, and nesting restarts at 1.
+function rnNumber(lines) {
+  const counters = [];
+  lines.forEach(l => {
+    if (l.list === 'number') {
+      counters.length  = l.indent + 1;
+      counters[l.indent] = (counters[l.indent] || 0) + 1;
+      l.num = counters[l.indent];
+    } else {
+      counters.length = l.indent;
     }
-    if (!line.trim()) return `<div class="card-line is-blank" data-line="${i}"></div>`;
-    return `<div class="card-line" data-line="${i}">${esc(line)}</div>`;
+  });
+  return lines;
+}
+
+// line models -> plain text (the stored form)
+function rnStringify(lines) {
+  return rnNumber(lines).map(l => {
+    const pad = '  '.repeat(l.indent);
+    if (l.list === 'bullet') return `${pad}- ${l.text}`;
+    if (l.list === 'number') return `${pad}${l.num || 1}. ${l.text}`;
+    return l.text ? pad + l.text : '';
+  }).join('\n');
+}
+
+function rnRender(lines) {
+  return rnNumber(lines).map(l => {
+    const marker = l.list === 'number' ? `${l.num}.`
+                 : l.list === 'bullet' ? RN_BULLETS[Math.min(l.indent, RN_BULLETS.length - 1)]
+                 : null;
+    return `<div class="rn-line" data-indent="${l.indent}" style="--rn-indent:${l.indent}"`
+         + (l.list ? ` data-list="${l.list}" data-marker="${esc(marker)}"` : '')
+         + `>${l.text ? esc(l.text) : '<br>'}</div>`;
   }).join('');
 }
 
-// Return inside a list item continues the list: same indent, same bullet, or
-// the next number. Return on an item that is still empty ends the list
-// instead, which is the usual way out of one.
-function continueCardList(e) {
-  if (e.key !== 'Enter' || e.shiftKey) return;
-  const ta = e.target;
-  if (ta.selectionStart !== ta.selectionEnd) return;
-  const pos    = ta.selectionStart;
-  const before = ta.value.slice(0, pos);
-  const line   = before.slice(before.lastIndexOf('\n') + 1);
-  const m      = line.match(CARD_LIST_RE);
-  if (!m) return;
-  e.preventDefault();
-  if (!m[4].trim()) {
-    // Empty item: drop the marker and leave a plain blank line
-    ta.setRangeText('', pos - line.length, pos, 'end');
-  } else {
-    const marker = m[3] ? `${Number(m[3]) + 1}${m[2].slice(-1)}` : m[2];
-    ta.setRangeText(`\n${m[1]}${marker} `, pos, pos, 'end');
-  }
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
+// Reads the DOM back into line models. Anything the browser left behind that is
+// not one of our line divs (a stray text node, a bare <br>) is taken as a plain
+// line, so no text is ever dropped.
+function rnDom(root) {
+  const lines = [];
+  root.childNodes.forEach(node => {
+    if (node.nodeType === 3) {
+      node.nodeValue.split('\n').forEach(t => lines.push(rnLine(0, null, t)));
+      return;
+    }
+    if (node.nodeName === 'BR') { lines.push(rnLine(0, null, '')); return; }
+    if (node.nodeType !== 1) return;
+    lines.push(rnLine(
+      Math.min(Number(node.dataset.indent || 0), RN_MAX_INDENT),
+      node.dataset.list || null,
+      node.textContent.replace(/\n/g, ''),
+    ));
+  });
+  return lines.length ? lines : [rnLine(0, null, '')];
 }
 
-// Swaps a card from its formatted view to the raw textarea. lineIdx, when
-// given, puts the caret at the end of that same line so editing starts where
-// the click landed.
-function beginCardTextEdit(card, lineIdx) {
-  const ta = card.querySelector('.card-text');
-  card.classList.add('editing');
-  ta.focus();
-  if (lineIdx != null) {
-    const lines = ta.value.split('\n');
-    let pos = 0;
-    for (let i = 0; i < lineIdx && i < lines.length; i++) pos += lines[i].length + 1;
-    pos += (lines[Math.min(lineIdx, lines.length - 1)] || '').length;
-    ta.setSelectionRange(pos, pos);
-  }
-  ta.scrollTop = 0;
+// A DOM position -> { line, ch }. ch counts characters inside the line's text,
+// which the CSS markers never contribute to.
+function rnPoint(root, container, offset) {
+  const lines = [...root.children];
+  if (container === root) return { line: Math.max(0, Math.min(offset, lines.length - 1)), ch: 0 };
+  let lineEl = container.nodeType === 1 ? container : container.parentElement;
+  while (lineEl && lineEl.parentElement !== root) lineEl = lineEl.parentElement;
+  const idx = lines.indexOf(lineEl);
+  if (idx < 0) return { line: 0, ch: 0 };
+  const pre = document.createRange();
+  pre.selectNodeContents(lineEl);
+  pre.setEnd(container, offset);
+  return { line: idx, ch: pre.toString().length };
 }
+
+function rnCaret(root) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0);
+  if (!root.contains(r.startContainer)) return null;
+  return rnPoint(root, r.startContainer, r.startOffset);
+}
+
+function rnSelection(root) {
+  const sel = window.getSelection();
+  const r   = sel.getRangeAt(0);
+  return {
+    start: rnPoint(root, r.startContainer, r.startOffset),
+    end:   rnPoint(root, r.endContainer,   r.endOffset),
+  };
+}
+
+function rnSetCaret(root, { line, ch }) {
+  const lines = [...root.children];
+  const el    = lines[Math.max(0, Math.min(line, lines.length - 1))];
+  if (!el) return;
+  const r = document.createRange();
+  let rem = ch, placed = false;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (rem <= n.nodeValue.length) { r.setStart(n, rem); placed = true; break; }
+    rem -= n.nodeValue.length;
+  }
+  if (!placed) r.setStart(el, 0); // empty line: the div holds only a <br>
+  r.collapse(true);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+}
+
+// Removes everything between two points, joining the two lines. A collapsed
+// selection leaves the text untouched.
+function rnCut(lines, s, e) {
+  const head = lines[s.line].text.slice(0, s.ch);
+  const tail = lines[e.line].text.slice(e.ch);
+  lines[s.line].text = head + tail;
+  lines.splice(s.line + 1, e.line - s.line);
+  return { line: s.line, ch: head.length };
+}
+
+// "- ", "* " or "1. " typed at the head of a plain line turns it into a list
+// item: the marker leaves the text and becomes the line's own marker.
+function rnPromote(lines, caret) {
+  const l = lines[caret.line];
+  if (!l || l.list) return null;
+  const m = l.text.match(/^([-*•]|(\d+)[.)])[ \t]+/);
+  if (!m || caret.ch < m[0].length) return null;
+  l.list = m[2] ? 'number' : 'bullet';
+  l.text = l.text.slice(m[0].length);
+  return { line: caret.line, ch: caret.ch - m[0].length };
+}
+
+// Turns an element into a notes editor. onChange(text) fires on every edit;
+// the returned handle sets the value and parks the caret on a given line.
+function attachRichNotes(root, onChange) {
+  let composing = false;
+
+  // Repainting the field replaces its innerHTML, which throws away the
+  // browser's own undo stack -- so keep one here. Typing is coalesced into a
+  // single entry by a short idle timer; a structural edit (Enter, Tab, a
+  // paste) is its own entry, recorded immediately.
+  const hist = { stack: [], idx: -1, timer: null, pending: null };
+
+  const histFlush = () => {
+    clearTimeout(hist.timer);
+    hist.timer = null;
+    const snap = hist.pending;
+    hist.pending = null;
+    if (!snap || (hist.stack[hist.idx] && hist.stack[hist.idx].text === snap.text)) return;
+    hist.stack.length = hist.idx + 1; // a fresh edit drops anything redoable
+    hist.stack.push(snap);
+    if (hist.stack.length > 200) hist.stack.shift();
+    hist.idx = hist.stack.length - 1;
+  };
+
+  const histRecord = (text, caret, immediate) => {
+    if (immediate) histFlush(); // typing that led up to this edit is its own step
+    hist.pending = { text, caret };
+    clearTimeout(hist.timer);
+    if (immediate) histFlush();
+    else hist.timer = setTimeout(histFlush, 400);
+  };
+
+  const histReset = text => {
+    clearTimeout(hist.timer);
+    Object.assign(hist, { stack: [{ text, caret: { line: 0, ch: 0 } }], idx: 0, timer: null, pending: null });
+  };
+
+  const histStep = dir => {
+    histFlush();
+    const next = hist.idx + dir;
+    if (next < 0 || next >= hist.stack.length) return;
+    hist.idx = next;
+    const snap  = hist.stack[next];
+    const lines = rnParse(snap.text);
+    paint(lines, snap.caret);
+    onChange(snap.text);
+  };
+
+  const paint = (lines, caret) => {
+    const top  = root.scrollTop;
+    const html = rnRender(lines);
+    if (root.innerHTML !== html) root.innerHTML = html;
+    root.classList.toggle('rn-empty', lines.length === 1 && !lines[0].list && !lines[0].text);
+    if (caret && document.activeElement === root) rnSetCaret(root, caret);
+    root.scrollTop = top;
+  };
+
+  const commit = (lines, caret, structural) => {
+    paint(lines, caret);
+    const text = rnStringify(lines);
+    histRecord(text, caret, !!structural);
+    onChange(text);
+  };
+
+  root.addEventListener('compositionstart', () => { composing = true; });
+  root.addEventListener('compositionend',   () => {
+    composing = false;
+    root.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  root.addEventListener('input', () => {
+    if (composing) return;
+    const caret = rnCaret(root) || { line: 0, ch: 0 };
+    const lines = rnDom(root);
+    commit(lines, rnPromote(lines, caret) || caret);
+  });
+
+  root.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { root.blur(); return; }
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      histStep(e.shiftKey ? 1 : -1);
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      histStep(1);
+      return;
+    }
+    const caret = rnCaret(root);
+    if (!caret) return;
+    const sel       = window.getSelection();
+    const collapsed = !sel.rangeCount || sel.getRangeAt(0).collapsed;
+
+    // Tab nests the selected lines one level, Shift+Tab lifts them. A line can
+    // never sit deeper than one level below the line above it, so the first
+    // line of a note (and the first child of any item) cannot be indented.
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const lines = rnDom(root);
+      const { start, end } = collapsed ? { start: caret, end: caret } : rnSelection(root);
+      const dir  = e.shiftKey ? -1 : 1;
+      const prev = lines[start.line - 1];
+      const cap  = prev ? Math.min(prev.indent + 1, RN_MAX_INDENT) : 0;
+      if (dir > 0 && lines[start.line].indent >= cap) return;
+      for (let i = start.line; i <= end.line; i++) {
+        lines[i].indent = Math.max(0, Math.min(lines[i].indent + dir, RN_MAX_INDENT));
+      }
+      commit(lines, caret, true);
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const lines = rnDom(root);
+      const { start, end } = collapsed ? { start: caret, end: caret } : rnSelection(root);
+      const at  = rnCut(lines, start, end);
+      const cur = lines[at.line];
+      // Enter on an item that is still empty leaves the list rather than
+      // adding another empty one -- the usual way back to plain text.
+      if (cur.list && !cur.text && !e.shiftKey) {
+        if (cur.indent > 0) cur.indent--;
+        else cur.list = null;
+        commit(lines, { line: at.line, ch: 0 }, true);
+        return;
+      }
+      const rest = cur.text.slice(at.ch);
+      cur.text   = cur.text.slice(0, at.ch);
+      // Shift+Enter breaks the line without carrying the list on
+      lines.splice(at.line + 1, 0, rnLine(cur.indent, e.shiftKey ? null : cur.list, rest));
+      commit(lines, { line: at.line + 1, ch: 0 }, true);
+      return;
+    }
+
+    if (e.key === 'Backspace' && collapsed && caret.ch === 0) {
+      const lines = rnDom(root);
+      const cur   = lines[caret.line];
+      e.preventDefault();
+      if (cur.list)         { if (cur.indent > 0) cur.indent--; else cur.list = null; }
+      else if (cur.indent)  { cur.indent--; }
+      else if (caret.line)  {
+        const prev = lines[caret.line - 1];
+        const ch   = prev.text.length;
+        prev.text += cur.text;
+        lines.splice(caret.line, 1);
+        commit(lines, { line: caret.line - 1, ch }, true);
+        return;
+      } else { return; }
+      commit(lines, { line: caret.line, ch: 0 }, true);
+      return;
+    }
+
+    if (e.key === 'Delete' && collapsed) {
+      const lines = rnDom(root);
+      const cur   = lines[caret.line];
+      if (caret.ch === cur.text.length && caret.line < lines.length - 1) {
+        e.preventDefault();
+        cur.text += lines[caret.line + 1].text;
+        lines.splice(caret.line + 1, 1);
+        commit(lines, caret, true);
+      }
+      return;
+    }
+  });
+
+  // Paste arrives as plain text and is parsed for markers, so a list copied
+  // from anywhere lands as a list.
+  root.addEventListener('paste', e => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+    if (!text) return;
+    const lines = rnDom(root);
+    const { start, end } = rnSelection(root);
+    const at   = rnCut(lines, start, end);
+    const ins  = rnParse(text.replace(/\r\n?/g, '\n'));
+    const cur  = lines[at.line];
+    const tail = cur.text.slice(at.ch);
+    let caret;
+    if (!cur.text && !cur.list) {
+      lines.splice(at.line, 1, ...ins);
+      const last = lines[at.line + ins.length - 1];
+      caret = { line: at.line + ins.length - 1, ch: last.text.length };
+      last.text += tail;
+    } else if (ins.length > 1) {
+      cur.text = cur.text.slice(0, at.ch) + ins[0].text;
+      lines.splice(at.line + 1, 0, ...ins.slice(1));
+      const last = lines[at.line + ins.length - 1];
+      caret = { line: at.line + ins.length - 1, ch: last.text.length };
+      last.text += tail;
+    } else {
+      cur.text = cur.text.slice(0, at.ch) + ins[0].text;
+      caret = { line: at.line, ch: cur.text.length };
+      cur.text += tail;
+    }
+    commit(lines, caret, true);
+  });
+
+  paint(rnDom(root), null); // normalize whatever markup it was rendered with
+  histReset(rnStringify(rnDom(root)));
+
+  return {
+    el: root,
+    get value() { return rnStringify(rnDom(root)); },
+    set(text) { paint(rnParse(text), null); histReset(rnStringify(rnParse(text))); },
+    focusLine(idx) {
+      root.focus();
+      const lines = rnDom(root);
+      const i = idx == null ? lines.length - 1 : Math.max(0, Math.min(idx, lines.length - 1));
+      rnSetCaret(root, { line: i, ch: lines[i].text.length });
+    },
+  };
+}
+
+// ── Cards ─────────────────────────────────────────────────────────
 
 function renderCards() {
   const grid  = document.getElementById('cards-grid');
@@ -3546,8 +3916,7 @@ function renderCards() {
       </div>
       <button class="card-expand" type="button" title="Expand card" aria-label="Expand card">\u2922</button>
       <input class="card-title${c.title ? '' : ' empty'}" placeholder="Title…" value="${esc(c.title || '')}">
-      <textarea class="card-text" placeholder="Notes…">${esc(c.text)}</textarea>
-      <div class="card-render">${renderCardText(c.text)}</div>
+      <div class="card-notes rnotes" contenteditable="true" data-placeholder="Notes…">${rnRender(rnParse(c.text))}</div>
     </div>
   `).join('');
 
@@ -3571,25 +3940,10 @@ function renderCards() {
       }
     });
 
-    const ta       = card.querySelector('.card-text');
-    const renderEl = card.querySelector('.card-render');
-    ta.addEventListener('input', () => {
+    const notesEl = card.querySelector('.card-notes');
+    attachRichNotes(notesEl, text => {
       const c = (state.cards || []).find(x => x.id === id);
-      if (c) { c.text = ta.value; scheduleSave(); }
-    });
-    ta.addEventListener('keydown', continueCardList);
-    // Leaving the field returns the card to its formatted view. Only this one
-    // card is redrawn -- a full renderCards() here would tear down whatever
-    // else has focus.
-    ta.addEventListener('blur', () => {
-      card.classList.remove('editing');
-      renderEl.innerHTML = renderCardText(ta.value);
-    });
-    // Clicking the formatted view edits the line that was clicked
-    renderEl.addEventListener('click', e => {
-      if (isMobileViewport()) return;
-      const lineEl = e.target.closest('.card-line');
-      beginCardTextEdit(card, lineEl ? Number(lineEl.dataset.line) : null);
+      if (c) { c.text = text; scheduleSave(); }
     });
 
     card.querySelector('.card-expand').addEventListener('click', e => {
@@ -3603,7 +3957,7 @@ function renderCards() {
     // actual tap: a swipe that starts on the field (e.g. scrolling the page)
     // must not trigger it, so the decision is deferred to pointerup and
     // cancelled if the pointer moves past the tap tolerance first.
-    [titleEl, ta, renderEl].forEach(field => {
+    [titleEl, notesEl].forEach(field => {
       field.addEventListener('pointerdown', e => {
         if (!isMobileViewport()) return;
         e.preventDefault();
@@ -3667,11 +4021,10 @@ function openCardModal(id) {
   if (!c) return;
   cardModalId = id;
   const titleEl = document.getElementById('card-modal-title');
-  const textEl  = document.getElementById('card-modal-text');
   titleEl.value = c.title || '';
-  textEl.value  = c.text  || '';
+  cardModalNotes.set(c.text || '');
   document.getElementById('card-modal-backdrop').classList.add('open');
-  requestAnimationFrame(() => (c.title ? textEl : titleEl).focus());
+  requestAnimationFrame(() => (c.title ? cardModalNotes.focusLine() : titleEl.focus()));
 }
 
 function closeCardModal() {
@@ -3686,13 +4039,12 @@ document.getElementById('card-modal-title').addEventListener('input', () => {
   c.title = document.getElementById('card-modal-title').value;
   scheduleSave();
 });
-document.getElementById('card-modal-text').addEventListener('input', () => {
+const cardModalNotes = attachRichNotes(document.getElementById('card-modal-text'), text => {
   const c = (state.cards || []).find(x => x.id === cardModalId);
   if (!c) return;
-  c.text = document.getElementById('card-modal-text').value;
+  c.text = text;
   scheduleSave();
 });
-document.getElementById('card-modal-text').addEventListener('keydown', continueCardList);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && cardModalId) closeCardModal();
 });
@@ -4141,7 +4493,7 @@ let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries()
     // Re-render only if data actually changed; defer if user is actively typing
     if (remoteJson !== localJson) {
       const active = document.activeElement;
-      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
       const doRender = () => {
         render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
       };
@@ -4926,10 +5278,9 @@ function openRecipeDetail(id) {
   document.getElementById('recipes-list-view').style.display = 'none';
   const detailView = document.getElementById('recipes-detail-view');
   detailView.style.display = 'flex';
-  const notesEl = document.getElementById('recipe-detail-notes');
-  notesEl.value = r.note || '';
-  void notesEl.offsetHeight; // force style/layout flush so iOS reads the real font-size before focusing
-  notesEl.focus();
+  recipeNotes.set(r.note || '');
+  void recipeNotes.el.offsetHeight; // force style/layout flush so iOS reads the real font-size before focusing
+  recipeNotes.focusLine();
 }
 
 function closeRecipeDetail() {
@@ -4956,9 +5307,9 @@ document.getElementById('recipe-delete-btn').addEventListener('click', () => {
     () => {}
   );
 });
-document.getElementById('recipe-detail-notes').addEventListener('input', () => {
+const recipeNotes = attachRichNotes(document.getElementById('recipe-detail-notes'), text => {
   const r = (state.recipes || []).find(x => x.id === recipeDetailId);
-  if (r) { r.note = document.getElementById('recipe-detail-notes').value; scheduleSave(); }
+  if (r) { r.note = text; scheduleSave(); }
 });
 
 function openRecipes() {
