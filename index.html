@@ -252,7 +252,10 @@
       border-top: none;
       border-radius: 0 0 8px 8px;
       padding: 10px 14px 12px;
-      margin: 0 0 2px;
+      margin: 0;
+      position: absolute;
+      left: 0; right: 0; top: 100%;
+      z-index: 20;
     }
     .syntax-panel.visible { display: block; }
     .syntax-panel-label {
@@ -626,6 +629,8 @@
       color: var(--muted);
       margin-bottom: 5px;
     }
+    .sound-row { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 12px; cursor: pointer; }
+    .sound-row input { accent-color: var(--accent); }
     .pomo-setting-val {
       display: flex;
       align-items: center;
@@ -2028,6 +2033,59 @@
     .todo-item:hover .todo-pomo-btn { opacity: 1; }
     .todo-pomo-btn.active { color: var(--accent); opacity: 1 !important; }
 
+    .pomo-cal { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .pomo-cal:empty { display: none; }
+
+    .next-tag { display: none; font-size: 16px; color: var(--accent); font-weight: 500; margin-right: -8px; }
+    .add-row.next-mode .next-tag { display: inline; }
+    .add-row { transition: border-color 0.2s; scroll-margin-bottom: 24px; }
+    @media (max-width: 960px) { .add-row { scroll-margin-bottom: 84px; } }
+    .add-row.next-mode { border-bottom-color: var(--accent); }
+    .add-input { min-width: 0; }
+    @media (max-width: 960px) {
+      .quiet-btn { font-size: 13px; padding: 11px 4px; }
+      .stale-row { gap: 0 18px; }
+      .dc-opts span { padding: 10px 15px; }
+      .later-main .tomorrow-toggle { padding: 10px 0; font-size: 11px; }
+      .later-main .tomorrow-item { font-size: 14px; align-items: center; }
+      .later-main .tomorrow-bullet { margin-top: 0; }
+      .later-main .tomorrow-back { font-size: 16px; padding: 10px 12px; color: var(--muted); }
+      .later-main { padding-top: 6px; margin-top: 10px; }
+      .later-main.open .tomorrow-body { max-height: none; }
+    }
+
+    /* ── Later, evening close, still-want-this ──────────────────────── */
+    .upcoming-day { font-size: 10px; font-weight: 600; color: var(--muted); padding: 8px 0 2px; }
+    .date-preview { font-size: 12px; color: var(--accent); white-space: nowrap; }
+    .date-preview:empty { display: none; }
+    .later-main { display: none; margin-top: 20px; }
+    @media (max-width: 960px) { .later-main { display: block; } }
+    .quiet-btn { font: inherit; font-size: 12px; background: none; border: none; padding: 6px 0; color: var(--text); cursor: pointer; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+    .quiet-btn:hover { text-decoration-color: currentColor; }
+    .stale-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .close-row { text-align: center; margin: -8px 0 28px; font-size: 12px; color: var(--muted); }
+    .close-row button { font: inherit; font-size: 13px; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--faint); background: none; color: var(--text); cursor: pointer; }
+    .close-row button:hover { border-color: var(--text); }
+    .day-close { margin: auto; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 28px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font-family: inherit; }
+    .day-close::backdrop { background: rgba(0,0,0,0.25); }
+    .day-close h2 { font-size: 19px; font-weight: 500; }
+    .day-close h3 { font-size: 13px; font-weight: 600; margin: 24px 0 6px; }
+    .dc-done { list-style: none; font-size: 14px; line-height: 1.8; color: var(--muted); }
+    .dc-done li::before { content: '\2713'; color: var(--accent); margin-right: 8px; }
+    .dc-item { border: none; border-top: 1px solid var(--border); padding: 12px 0; min-width: 0; }
+    .dc-item legend { float: left; width: 100%; font-size: 15px; line-height: 1.4; margin-bottom: 8px; overflow-wrap: anywhere; }
+    .dc-opts { clear: both; display: flex; gap: 6px; }
+    .dc-opts label { position: relative; }
+    .dc-opts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .dc-opts span { display: block; font-size: 13px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .dc-opts input:checked + span { border-color: var(--text); color: var(--text); }
+    .dc-opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dc-first { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+    .dc-first:disabled { color: var(--muted); opacity: 1; }
+    .dc-actions { display: flex; align-items: center; gap: 16px; margin-top: 26px; }
+    .solid-btn { font: inherit; font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--text); background: var(--text); color: var(--bg); cursor: pointer; }
+    .solid-btn:hover { opacity: 0.85; }
+
     /* ── Carry to tomorrow button ────────────────────────────────────── */
     .btn-tomorrow {
       opacity: 0;
@@ -2230,8 +2288,10 @@
       <span class="pomo-setting-label">Focus</span>
       <div class="pomo-setting-val"><input type="number" id="set-focus" value="25" min="1" max="120"> min</div>
     </div>
+    <label class="sound-row"><input type="checkbox" class="check-sound" id="set-check-sound"> Check-off sound</label>
   </div>
   <div class="pomo-task" id="pomo-task"></div>
+  <div class="pomo-cal" id="pomo-cal" role="status"></div>
   <div class="pomo-log" id="pomo-log"></div>
   <div class="move-timer" id="move-timer">
     <span class="move-timer-label">Move</span>
@@ -2240,14 +2300,8 @@
     <button class="move-timer-btn" id="move-timer-reset" title="Reset move timer">↺</button>
   </div>
 
-  <div class="tomorrow-panel" id="tomorrow-panel">
-    <button class="tomorrow-toggle" id="tomorrow-toggle" aria-expanded="false" aria-controls="tomorrow-body">
-      <span class="tomorrow-caret">›</span>
-      <span class="tomorrow-title">Tomorrow</span>
-      <span class="tomorrow-count" id="tomorrow-count"></span>
-    </button>
-    <div class="tomorrow-body" id="tomorrow-body"></div>
-  </div>
+  <div class="tomorrow-panel upcoming-host"></div>
+  <div class="tomorrow-panel later-host"></div>
 </div>
 
 <div class="page">
@@ -2265,6 +2319,8 @@
     <button class="daily-why-pencil" id="daily-why-pencil" title="Edit intention" aria-label="Edit daily intention">✎</button>
   </div>
 
+  <div class="close-row" id="close-row" hidden></div>
+
   <div id="todos-section">
     <div class="past-badge" id="past-badge" style="display:none">viewing past<button class="past-edit-btn" id="past-edit-btn" type="button">Edit history</button></div>
     <div class="section-label" id="todos-label">Today</div>
@@ -2276,14 +2332,16 @@
     <div class="add-row" id="add-row">
       <div class="add-row-spacer"></div>
       <div class="add-icon"><svg width="6" height="6" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0V10M0 5H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <span class="next-tag">NEXT:</span>
       <input class="add-input" id="add-input" type="text" placeholder="Add a task…" autocomplete="off" />
+      <span class="date-preview" id="date-preview" role="status"></span>
     </div>
-    <div class="syntax-panel" id="syntax-panel">
+    <div style="position:relative"><div class="syntax-panel" id="syntax-panel">
       <div class="syntax-panel-label">Shortcuts — click to insert</div>
       <div class="syntax-panel-chips">
-        <div class="syntax-chip" data-insert="@tomorrow">
-          <div class="syntax-chip-key">@tomorrow</div>
-          <div class="syntax-chip-desc">Schedule for tomorrow</div>
+        <div class="syntax-chip" data-insert="tomorrow">
+          <div class="syntax-chip-key">friday</div>
+          <div class="syntax-chip-desc">End with a day: tomorrow, friday, jan 5</div>
         </div>
         <div class="syntax-chip" data-insert="[30]">
           <div class="syntax-chip-key">[30]</div>
@@ -2294,9 +2352,11 @@
           <div class="syntax-chip-desc">Tag to a project</div>
         </div>
       </div>
-    </div>
+    </div></div>
   </div>
 
+  <div class="tomorrow-panel upcoming-host later-main"></div>
+  <div class="tomorrow-panel later-host later-main"></div>
   <div class="sep"></div>
 
   <div id="cards-section">
@@ -2341,6 +2401,7 @@
     <button class="pomo-modal-close" id="pomo-modal-close" aria-label="Close focus view">×</button>
     <div class="pomo-fs-time" id="pomo-fs-time">25:00</div>
     <div class="pomo-fs-task" id="pomo-fs-task"></div>
+    <div class="pomo-cal" id="pomo-fs-cal"></div>
     <div class="pomo-fs-controls">
       <button class="pomo-fs-btn primary" id="pomo-fs-toggle"></button>
       <button class="pomo-fs-btn" id="pomo-fs-reset">↺</button>
@@ -2352,6 +2413,7 @@
       <button class="move-timer-btn" id="move-timer-fs-toggle" title="Start move timer">▶</button>
       <button class="move-timer-btn" id="move-timer-fs-reset" title="Reset move timer">↺</button>
     </div>
+    <label class="sound-row" style="padding:10px"><input type="checkbox" class="check-sound"> Check-off sound</label>
   </div>
 </div>
 
@@ -2369,15 +2431,25 @@
   <button id="undo-btn">Undo</button>
 </div>
 
+<dialog class="day-close" id="sign-in" aria-labelledby="sign-in-title">
+  <form id="sign-in-form">
+    <h2 id="sign-in-title">Sign in</h2>
+    <h3><label for="sign-in-pass">Passphrase</label></h3>
+    <input type="text" name="username" value="daily" autocomplete="username" hidden>
+    <input class="dc-first" type="password" id="sign-in-pass" autocomplete="current-password" required autofocus>
+    <p id="sign-in-error" role="alert" style="font-size:13px;color:#c0392b;min-height:20px;margin-top:8px"></p>
+    <div class="dc-actions" style="margin-top:10px"><button class="solid-btn" type="submit">Sign in</button></div>
+  </form>
+</dialog>
+
+<dialog class="day-close" id="day-close" aria-labelledby="dc-title"></dialog>
+
 <div class="todo-complete-bin" id="todo-complete-bin">
   <span class="bin-icon" id="bin-icon"></span>
   <span id="bin-label"></span>
 </div>
 
 <script>
-const BIN_ID    = '69f4cb4936566621a8139b36';
-const API_KEY   = '$2a$10$rC9h5aCfZpw8uTK74VBwWO52r5ELWEXauUOsHkltH/ICJs5gbxWeO';
-const BIN_URL   = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 const CACHE_KEY = 'daily-cache-v1';
 
 // ── Date helpers ──────────────────────────────────────────────────
@@ -2402,7 +2474,7 @@ let viewDate   = TODAY;
 // Editing a past day is opt-in and scoped to that one day: the unlock records
 // which date it was granted for, so any navigation away silently re-locks.
 // This guards against fat-fingering history, not against other people -- the
-// bin credentials sit in this file, so a password here would be theatre.
+// sign-in already covers those.
 let editingPastDate = null;
 
 function formatLabel(ds) {
@@ -2424,7 +2496,7 @@ function showSyncError() {
   document.getElementById('sync-error-banner').classList.add('show');
   document.getElementById('sync-error-retry').onclick = () => {
     hideSyncError();
-    scheduleSave();
+    if (loadedOnce) scheduleSave(); else refreshFromRemote();
   };
 }
 function hideSyncError() {
@@ -2442,21 +2514,86 @@ function renderSkeleton() {
   ).join('');
 }
 
-// ── JSONBin API ───────────────────────────────────────────────────
+// ── Server API ────────────────────────────────────────────────────
+// The storage and calendar credentials live in Netlify, never in this page. The
+// site's own functions (netlify/functions) hold them, behind a passphrase.
 
-async function binFetch() {
-  const res = await fetch(`${BIN_URL}/latest`, { headers: { 'X-Access-Key': API_KEY } });
+async function api(path, method = 'GET', body) {
+  const res = await fetch(`/api/${path}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body && JSON.stringify(body)
+  });
+  if (res.status === 401) { showSignIn(); throw new Error('signed out'); }
   if (!res.ok) throw new Error(res.status);
-  return (await res.json()).record || {};
+  return res.json();
 }
 
+async function binFetch() { return (await api('list')).record || {}; }
+
+let saveNeedsSignIn = false; // a save was turned away, so local edits must go up after signing in
 async function binSave(s) {
-  const res = await fetch(BIN_URL, {
-    method: 'PUT',
-    headers: { 'X-Access-Key': API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(s)
-  });
-  if (!res.ok) throw new Error(res.status);
+  try { await api('list', 'PUT', s); saveNeedsSignIn = false; }
+  catch (e) { if (e.message === 'signed out') saveNeedsSignIn = true; throw e; }
+}
+
+function showSignIn() {
+  const dlg = document.getElementById('sign-in');
+  if (!dlg.open) dlg.showModal();
+}
+document.getElementById('sign-in').addEventListener('cancel', e => e.preventDefault());
+document.getElementById('sign-in-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const input = document.getElementById('sign-in-pass'), err = document.getElementById('sign-in-error');
+  err.textContent = '';
+  let status = 0;
+  try {
+    status = (await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passphrase: input.value })
+    })).status;
+  } catch (_) {}
+  if (status !== 200) {
+    err.textContent = status === 401 ? "That's not it. Try again."
+      : status === 429 ? 'Too many tries. Wait a minute.' : "Can't sign in right now. Try again soon.";
+    return;
+  }
+  input.value = '';
+  document.getElementById('sign-in').close();
+  hideSyncError();
+  if (saveNeedsSignIn) scheduleSave(); else refreshFromRemote();
+});
+
+// True once real data has been seen (cached or fetched). Until then the page holds
+// placeholder defaults, and saving those would overwrite the real list.
+let loadedOnce = false;
+
+// ── Google Calendar (one way) ─────────────────────────────────────
+// Tasks with a typed date appear as all-day events. state.calSynced remembers what
+// was sent, so only changes go out and edits made in Google Calendar are left alone.
+let calBusy = false, calOff = false;
+async function syncCalendar() {
+  if (calBusy || calOff || !loadedOnce) return;
+  const want = {};
+  for (const d of Object.keys(state.todos).sort()) for (const t of state.todos[d]) {
+    if (t.due && t.due >= TODAY) want[t.id] = { id: t.id, title: t.text, date: t.due };
+  }
+  const have   = state.calSynced || {};
+  const mark   = t => `${t.date}|${t.title}`;
+  const upsert = Object.values(want).filter(t => have[t.id] !== mark(t)).slice(0, 12);
+  const remove = Object.keys(have).filter(id => !want[id] && have[id].slice(0, 10) >= TODAY).slice(0, 12);
+  if (!upsert.length && !remove.length) return;
+  calBusy = true;
+  try {
+    const { connected, done = [] } = await api('calendar', 'POST', { upsert, remove });
+    if (!connected) { calOff = true; return; }
+    // Past entries are history: their events stay, there is nothing left to track
+    const next = Object.fromEntries(Object.entries(state.calSynced || {}).filter(([, v]) => v.slice(0, 10) >= TODAY));
+    for (const t of upsert) if (done.includes(t.id)) next[t.id] = mark(t);
+    for (const id of remove) if (done.includes(id)) delete next[id];
+    state.calSynced = next;
+    if (done.length) scheduleSave();
+  } catch (e) { console.warn('Calendar sync failed:', e); }
+  finally { calBusy = false; }
 }
 
 let saveTimer = null;
@@ -2486,6 +2623,7 @@ function scheduleSave() {
       updateCache();
       syncStatus('synced');
       hideSyncError();
+      syncCalendar();
     } catch (e) {
       console.error('Save failed:', e);
       syncStatus('error');
@@ -2522,7 +2660,7 @@ const DEFAULTS = { todos: {}, habitLog: {}, habits: [
   { id: 'h-exercise', name: 'Exercise', freq: 'daily' },
   { id: 'h-read',     name: 'Read',     freq: 'daily' },
   { id: 'h-meditate', name: 'Meditate', freq: 'daily' },
-], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [] };
+], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {} };
 const state = { ...DEFAULTS, deletedIds: [] };
 
 function absorb(incoming) {
@@ -2728,9 +2866,10 @@ function renderSparkline() {
 }
 
 function focusPomo(taskId, taskText) {
+  if (POMO.currentTaskId !== taskId) calEnd();
   POMO.currentTaskId = taskId;
   POMO.currentTask   = taskText;
-  if (!POMO.running) pomoToggle();
+  if (!POMO.running) pomoToggle(); else calStart();
   pomoSaveState();
   pomoRender();
   render();
@@ -2738,6 +2877,7 @@ function focusPomo(taskId, taskText) {
 }
 
 function unfocusPomo() {
+  calEnd();
   POMO.currentTaskId = null;
   POMO.currentTask   = null;
   if (POMO.running) {
@@ -2753,6 +2893,151 @@ function unfocusPomo() {
 function toggleFocusPomo(taskId, taskText) {
   if (POMO.currentTaskId === taskId) unfocusPomo();
   else focusPomo(taskId, taskText);
+}
+
+// ── Focus blocks on the calendar ──────────────────────────────────
+// Playing a task books the block; stopping early trims it, resuming extends it.
+function calStart() {
+  if (calOff || !POMO.currentTaskId) return;
+  const until = Date.now() + pomoCalcRemaining() * 1000;
+  if (POMO.cal) {
+    const c = POMO.cal;
+    c.until = until;
+    c.ready.then(() => c.id && api('focus', 'PATCH', { id: c.id, start: c.start, end: until })).catch(() => {});
+    return;
+  }
+  const c = POMO.cal = { id: null, start: Date.now(), until };
+  c.ready = api('focus', 'POST', { title: POMO.currentTask, minutes: Math.max(1, Math.round(pomoCalcRemaining() / 60)) })
+    .then(r => { if (!r.connected) calOff = true; c.id = r.id || null; pomoSaveState(); pomoRender(); })
+    .catch(e => console.warn('Calendar block failed:', e));
+}
+function calEnd() {
+  const c = POMO.cal, now = Date.now();
+  POMO.cal = null;
+  if (!c || Math.abs(now - c.until) < 60000) return; // ran its full length
+  c.ready.then(() => c.id && api('focus', 'PATCH', { id: c.id, start: c.start, end: now })).catch(() => {});
+}
+function calLabel() {
+  if (!POMO.cal?.id) return '';
+  return `On calendar until ${new Date(POMO.cal.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+// ── Later, evening close, still-want-this ─────────────────────────
+const STALE_DAYS = 3;
+const CLOSE_HOUR = 21; // the evening close appears from 9 pm
+let laterOpen = false;
+
+// Full days this task has sat unfinished since it was added or last kept
+function daysCarried(t) {
+  let n = 0;
+  for (let i = 1; i <= 30; i++) {
+    const d = dateStr(i);
+    if (t.keptOn && d < t.keptOn) break;
+    if (!(state.todos[d] || []).some(x => x.id === t.id && !x.done)) break;
+    n++;
+  }
+  return n;
+}
+
+// Leaving today also tombstones the id, or carryOver would bring it back from
+// an earlier day's unfinished copy.
+function leaveToday(t) {
+  state.todos[TODAY] = (state.todos[TODAY] || []).filter(x => x.id !== t.id);
+  if (POMO.currentTaskId === t.id) unfocusPomo();
+}
+function dropTask(t) {
+  leaveToday(t);
+  state.deletedIds = [...(state.deletedIds || []).filter(x => x !== t.id), t.id];
+}
+function sendToLater(t) {
+  dropTask(t);
+  const { keptOn, pomoCount, due, ...rest } = t;
+  state.later = [...(state.later || []), rest];
+}
+function bringBack(id) {
+  const t = (state.later || []).find(x => x.id === id);
+  if (!t) return;
+  state.later = state.later.filter(x => x.id !== id);
+  state.deletedIds = (state.deletedIds || []).filter(x => x !== id);
+  state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...t, done: false, keptOn: TODAY }];
+  save(); render();
+}
+function snapshotDay() {
+  const keys = ['todos', 'later', 'deletedIds', 'closed'];
+  const snap = JSON.stringify(Object.fromEntries(keys.map(k => [k, state[k] ?? null])));
+  return () => { Object.assign(state, JSON.parse(snap)); save(); render(); };
+}
+
+function renderLater() {
+  const items = state.later || [];
+  document.querySelectorAll('.later-host').forEach(host => {
+    host.classList.toggle('open', laterOpen);
+    host.innerHTML = `
+      <button class="tomorrow-toggle" type="button" aria-expanded="${laterOpen}">
+        <span class="tomorrow-caret">\u203A</span><span class="tomorrow-title">Later</span>
+        <span class="tomorrow-count">${items.length || ''}</span>
+      </button>
+      <div class="tomorrow-body"${laterOpen ? '' : ' inert'}>${items.length ? items.map(t => `
+        <div class="tomorrow-item"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}</span>
+        <button class="tomorrow-back" style="opacity:1" data-id="${esc(t.id)}" title="Bring back to today" aria-label="Bring back to today">\u2190</button></div>`).join('')
+        : '<div class="tomorrow-empty">Nothing here</div>'}</div>`;
+    host.querySelector('.tomorrow-toggle').addEventListener('click', () => { laterOpen = !laterOpen; renderLater(); });
+    host.querySelectorAll('.tomorrow-back').forEach(b => b.addEventListener('click', () => bringBack(b.dataset.id)));
+  });
+}
+
+function renderCloseRow() {
+  const row = document.getElementById('close-row');
+  const closed = !!state.closed?.[TODAY];
+  row.hidden = viewDate !== TODAY || (!closed && new Date().getHours() < CLOSE_HOUR);
+  if (closed) { row.textContent = "That's enough for today."; return; }
+  row.innerHTML = '<button type="button">Close the day</button>';
+  row.firstChild.addEventListener('click', openDayClose);
+}
+
+function openDayClose() {
+  const dlg   = document.getElementById('day-close');
+  const today = state.todos[TODAY] || [];
+  const done  = today.filter(t => t.done), left = today.filter(t => !t.done);
+  const tom   = shiftDate(TODAY, 1);
+  dlg.innerHTML = `
+    <h2 id="dc-title">${done.length ? `You finished ${done.length} thing${done.length === 1 ? '' : 's'} today` : 'Wrapping up today'}</h2>
+    ${done.length ? `<ul class="dc-done" style="margin-top:10px">${done.map(t => `<li>${esc(t.text)}</li>`).join('')}</ul>` : ''}
+    ${left.length ? `<h3>What about the rest?</h3>${left.map((t, i) => `
+      <fieldset class="dc-item"><legend>${esc(t.text)}</legend><div class="dc-opts">
+        ${[['tomorrow', 'Tomorrow'], ['later', 'Later'], ['drop', 'Drop']].map(([v, l]) =>
+          `<label><input type="radio" name="dc-${i}" value="${v}"${v === 'tomorrow' ? ' checked' : ''}><span>${l}</span></label>`).join('')}
+      </div></fieldset>`).join('')}` : ''}
+    <div${left.length || (state.todos[tom] || []).some(t => !t.done) ? '' : ' hidden'}><h3><label for="dc-first">First thing tomorrow</label></h3><select class="dc-first" id="dc-first"></select></div>
+    <div class="dc-actions"><button class="solid-btn" id="dc-go" type="button">Close the day</button><button class="quiet-btn" id="dc-cancel" type="button">Not yet</button></div>`;
+  const choice = i => dlg.querySelector(`input[name="dc-${i}"]:checked`).value;
+  const sel = dlg.querySelector('#dc-first');
+  const fill = () => {
+    const prev = sel.value;
+    const opts = [...left.filter((_, i) => choice(i) === 'tomorrow'), ...(state.todos[tom] || []).filter(t => !t.done)];
+    sel.innerHTML = opts.map(t => `<option value="${esc(t.id)}">${esc(t.text)}</option>`).join('');
+    if (opts.some(t => t.id === prev)) sel.value = prev;
+    // Stays in place when nothing is left for tomorrow, so the box never resizes
+    sel.disabled = !opts.length;
+    if (!opts.length) sel.innerHTML = '<option value="">Nothing for tomorrow</option>';
+  };
+  fill();
+  dlg.onchange = e => { if (e.target.type === 'radio') fill(); };
+  dlg.querySelector('#dc-cancel').onclick = () => dlg.close();
+  dlg.querySelector('#dc-go').onclick = () => {
+    const undo = snapshotDay(), first = sel.value, picks = left.map((_, i) => choice(i));
+    left.forEach((t, i) => {
+      if (picks[i] === 'later') sendToLater(t);
+      else if (picks[i] === 'drop') dropTask(t);
+      else { leaveToday(t); const { pomoCount, ...rest } = t; if (rest.due) rest.due = tom; state.todos[tom] = [...(state.todos[tom] || []), rest]; }
+    });
+    // The chosen task simply leads tomorrow's list
+    if (first) state.todos[tom].sort((a, b) => Number(b.id === first) - Number(a.id === first));
+    state.closed = { [TODAY]: true };
+    save(); render(); dlg.close();
+    showUndo('Day closed', undo, () => {});
+  };
+  dlg.showModal();
 }
 
 // ── Rendering ─────────────────────────────────────────────────────
@@ -2846,45 +3131,72 @@ function esc(s) {
 
 const TOMORROW_OPEN_KEY = 'daily-tomorrow-open';
 
-// Moves a task off tomorrow's list and onto today's, carrying the whole object
-// (note, estimate, project) so nothing is dropped in the hop.
-function pullTomorrowItem(id) {
-  const T   = dateStr(-1);
-  const arr = state.todos[T] || [];
-  const idx = arr.findIndex(x => x.id === id);
-  if (idx === -1) return;
-  const [item] = arr.splice(idx, 1);
+// Moves an upcoming task onto today's list, carrying the whole object (note,
+// estimate, project) so nothing is dropped in the hop.
+function pullToToday(id) {
+  let item = null;
+  for (const d of Object.keys(state.todos)) {
+    if (d <= TODAY) continue;
+    const hit = state.todos[d].find(x => x.id === id);
+    if (!hit) continue;
+    item = hit;
+    state.todos[d] = state.todos[d].filter(x => x.id !== id);
+  }
+  if (!item) return;
+  if (item.due) item.due = TODAY;
   if (!state.todos[TODAY]) state.todos[TODAY] = [];
   // Guard against a duplicate id already living on today's list -- the move
-  // should still remove it from tomorrow, but must not create a second copy.
+  // should still remove it from the future, but must not create a second copy.
   if (!state.todos[TODAY].some(x => x.id === id)) state.todos[TODAY].push(item);
   save();
   render();
 }
 
+function shortDay(ds) {
+  if (ds === shiftDate(TODAY, 1)) return 'Tomorrow';
+  const [y, m, d] = ds.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 function renderTomorrowPanel() {
-  const panel = document.getElementById('tomorrow-panel');
-  if (!panel) return;
-  const items = state.todos[dateStr(-1)] || [];
   const open  = localStorage.getItem(TOMORROW_OPEN_KEY) === '1';
-
-  panel.classList.toggle('open', open);
-  document.getElementById('tomorrow-toggle').setAttribute('aria-expanded', String(open));
-  document.getElementById('tomorrow-count').textContent = items.length || '';
-
-  const body = document.getElementById('tomorrow-body');
-  body.innerHTML = items.length
-    ? items.map(t => `
-        <div class="tomorrow-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
-          <span class="tomorrow-bullet"></span>
-          <span class="tomorrow-item-text">${esc(t.text)}</span>
-          <button class="tomorrow-back" title="Move back to today" tabindex="-1">←</button>
-        </div>`).join('')
-    : '<div class="tomorrow-empty">Nothing queued</div>';
-
-  body.querySelectorAll('.tomorrow-back').forEach(btn => {
-    btn.addEventListener('click', () => pullTomorrowItem(btn.closest('.tomorrow-item').dataset.id));
+  const days  = Object.keys(state.todos).filter(d => d > TODAY && state.todos[d].length).sort();
+  const count = days.reduce((n, d) => n + state.todos[d].length, 0);
+  document.querySelectorAll('.upcoming-host').forEach(host => {
+    host.classList.toggle('open', open);
+    host.innerHTML = `
+      <button class="tomorrow-toggle" type="button" aria-expanded="${open}">
+        <span class="tomorrow-caret">\u203A</span><span class="tomorrow-title">Coming up</span>
+        <span class="tomorrow-count">${count || ''}</span>
+      </button>
+      <div class="tomorrow-body"${open ? '' : ' inert'}>${count ? days.map(d => `
+        <div class="upcoming-day">${shortDay(d)}</div>${state.todos[d].map(t => `
+        <div class="tomorrow-item${t.done ? ' done' : ''}"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}</span>
+        <button class="tomorrow-back" style="opacity:1" data-id="${esc(t.id)}" title="Move to today" aria-label="Move to today">\u2190</button></div>`).join('')}`).join('')
+        : '<div class="tomorrow-empty">Nothing planned</div>'}</div>`;
+    host.querySelector('.tomorrow-toggle').addEventListener('click', () => {
+      localStorage.setItem(TOMORROW_OPEN_KEY, open ? '0' : '1');
+      renderTomorrowPanel();
+    });
+    host.querySelectorAll('.tomorrow-back').forEach(b => b.addEventListener('click', () => pullToToday(b.dataset.id)));
   });
+}
+
+// Rows glide to their new place when a redraw moves them, instead of jumping.
+// Call with the redraw; positions are read before and after it.
+function gliding(redraw) {
+  const rows = () => [...document.querySelectorAll('#todo-list .todo-item, #add-row, .later-main, #cards-section')];
+  const key  = el => el.dataset.id || el.id || el.className.replace(' open', '');
+  const was  = new Map(rows().map(el => [key(el), el.getBoundingClientRect().top]));
+  redraw();
+  if (REDUCED_MOTION.matches) return;
+  for (const el of rows()) {
+    const from = was.get(key(el)), to = el.getBoundingClientRect().top;
+    if (from === undefined) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    else if (Math.abs(from - to) > 1) el.animate(
+      [{ transform: `translateY(${from - to}px)` }, { transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
 }
 
 function render() {
@@ -2893,6 +3205,8 @@ function render() {
   if (!isPast || editingPastDate !== viewDate) editingPastDate = null;
   const locked = isPast && !editingPastDate;   // past day, editing not unlocked
   renderTomorrowPanel();
+  renderLater();
+  renderCloseRow();
 
   const dateLabelEl = document.getElementById('date-label');
   dateLabelEl.textContent = formatLabel(viewDate);
@@ -2922,7 +3236,7 @@ function render() {
 
   const allDoneEl = document.getElementById('all-done-msg');
   if (allDoneEl) {
-    if (total > 0 && doneCount === total) {
+    if (total > 0 && doneCount === total && !(viewDate === TODAY && state.closed?.[TODAY])) {
       allDoneEl.textContent = `✓ All clear for ${isPast ? 'that day' : 'today'}.`;
       allDoneEl.style.display = 'block';
     } else {
@@ -2942,6 +3256,7 @@ function render() {
       <div class="check-circle">${CHECK_SVG}</div>
       <div class="todo-main">
         <span class="todo-text">${esc(t.text)}</span>
+        ${viewDate === TODAY && !t.done && daysCarried(t) >= STALE_DAYS ? `<div class="stale-row"><span>${daysCarried(t)} days on the list. Still want this?</span><button class="quiet-btn" data-stale="keep" type="button">Keep</button><button class="quiet-btn" data-stale="later" type="button">Later</button><button class="quiet-btn" data-stale="drop" type="button">Drop</button></div>` : ''}
         ${t.next && t.next.trim() ? `<div class="todo-next"><span class="todo-next-label">NEXT:</span> ${esc(t.next)}</div>` : ''}
       </div>
       ${projName ? `<span class="todo-proj-tag">${esc(projName.slice(0, 12))}</span>` : ''}
@@ -2971,6 +3286,7 @@ function render() {
       cur.done = !cur.done;
       save();
       if (cur.done) {
+        playCheck();
         el.classList.add('done');
         const circle = el.querySelector('.check-circle');
         circle.style.background  = 'var(--accent)';
@@ -2979,18 +3295,26 @@ function render() {
         burstFrom(circle);
         setTimeout(() => {
           // Re-read again: a refresh can land mid-animation and revert the
-          // completion, and a task that is no longer done must not leave a
-          // "NEXT: " task behind.
+          // completion, and a task that is no longer done has no next step.
           const current = live();
-          const followUpId = (!isPast && current && current.done) ? queueNextTask(id) : null;
-          render();
-          if (followUpId) beginTodoEdit(followUpId, { caret: 'end', removeIfBlank: true });
+          gliding(render);
+          if (!isPast && current && current.done) promptNext(current);
         }, 230);
       } else {
-        render();
+        if (nextAfter === id) endNext();
+        gliding(render);
       }
     });
 
+    el.querySelectorAll('[data-stale]').forEach(b => b.addEventListener('click', () => {
+      const cur = live();
+      if (!cur) return;
+      if (b.dataset.stale === 'keep') { cur.keptOn = TODAY; save(); gliding(render); return; }
+      const undo = snapshotDay();
+      if (b.dataset.stale === 'later') sendToLater(cur); else dropTask(cur);
+      save(); gliding(render);
+      showUndo(b.dataset.stale === 'later' ? 'Moved to Later' : 'Task dropped', undo, () => {});
+    }));
     // Click text → edit in place (multi-line, with clickable @tomorrow/[N]/#project hints)
     el.querySelector('.todo-text')?.addEventListener('click', (e) => {
       if (locked || !t) return;
@@ -3040,7 +3364,7 @@ function render() {
       state.todos[viewDate] = todos.filter(x => x.id !== id);
       const tom = shiftDate(TODAY, 1);
       if (!state.todos[tom]) state.todos[tom] = [];
-      if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...cur, done: false });
+      if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...cur, done: false, ...(cur.due ? { due: tom } : {}) });
       save(); render();
       showUndo('Moved to tomorrow',
         () => {
@@ -3079,17 +3403,31 @@ function render() {
 // a normal task, unrelated to the per-task `next` note field.
 const NEXT_PREFIX = 'NEXT: ';
 
-// Returns the new task's id, or null if one wasn't inserted. Not saved here:
-// the edit's commit (or its removeIfBlank cleanup) is what persists the result,
-// so an ignored prompt never becomes a stub task.
-function queueNextTask(afterId) {
-  const arr = state.todos[viewDate];
-  if (!arr) return null;
-  const idx = arr.findIndex(x => x.id === afterId);
-  if (idx === -1) return null;
-  const followUp = { id: 'u' + Date.now(), text: NEXT_PREFIX, done: false };
-  arr.splice(idx + 1, 0, followUp);
-  return followUp.id;
+// Checking off a task offers a follow-up. The prompt borrows the add row at the
+// bottom of the list instead of inserting a new one, so declining it (click away,
+// Escape) changes nothing on the page. Typing something files it as "NEXT: ..."
+// where the finished task was.
+let nextAfter = null;
+
+function promptNext(task) {
+  nextAfter = task.id;
+  const row = document.getElementById('add-row'), input = document.getElementById('add-input');
+  row.classList.add('next-mode');
+  input.placeholder = "What's next?";
+  input.setAttribute('aria-label', `Next step after ${task.text}`);
+  input.focus({ preventScroll: true });
+  const r = row.getBoundingClientRect();
+  const bar = isMobileViewport() ? 72 : 0; // the phone's bottom bar covers the page
+  if (r.bottom > innerHeight - bar || r.top < 0) row.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
+}
+
+function endNext() {
+  if (!nextAfter) return;
+  nextAfter = null;
+  const input = document.getElementById('add-input');
+  document.getElementById('add-row').classList.remove('next-mode');
+  input.placeholder = 'Add a task\u2026';
+  input.removeAttribute('aria-label');
 }
 
 // ── Inline todo edit ──────────────────────────────────────────────
@@ -3099,9 +3437,6 @@ function queueNextTask(afterId) {
 //
 // opts.caret        — character offset for the cursor; 'end' for the end of
 //                     the text, or omitted/null to select the whole thing
-// opts.removeIfBlank — drop the todo entirely if the edit is abandoned with
-//                     nothing meaningful typed (used for the auto-created
-//                     "NEXT: " follow-up, so an ignored prompt leaves no trace)
 function beginTodoEdit(todoId, opts = {}) {
   if (viewDate < TODAY && editingPastDate !== viewDate) return;
   const el = document.querySelector(`#todo-list .todo-item[data-id="${CSS.escape(todoId)}"]`);
@@ -3152,10 +3487,6 @@ function beginTodoEdit(todoId, opts = {}) {
   let cancelled = false;
   let committed = false;
 
-  const dropTodo = () => {
-    state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
-  };
-
   const commit = () => {
     if (cancelled || committed) return;
     committed = true;
@@ -3171,22 +3502,13 @@ function beginTodoEdit(todoId, opts = {}) {
     const todo = (state.todos[viewDate] || []).find(x => x.id === todoId);
     if (!todo) { hint.remove(); render(); return; }
 
-    // An untouched auto-created follow-up ("NEXT:" with nothing after it, or
-    // emptied out) is a prompt the user declined -- remove it rather than
-    // leaving a stub task behind.
-    if (opts.removeIfBlank && (!raw || raw === NEXT_PREFIX.trim()) && !rawNext) {
-      dropTodo();
-      hint.remove();
-      save(); render();
-      return;
-    }
-
     if (raw) {
       const parsed = parseTodoTokens(raw, viewDate);
       if (parsed.text) {
         todo.text = parsed.text;
         if (parsed.mins)      todo.mins      = parsed.mins;
         if (parsed.projectId) todo.projectId = parsed.projectId;
+        if (parsed.dated) todo.due = parsed.targetDate;
         if (parsed.targetDate !== viewDate) {
           state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
           if (!state.todos[parsed.targetDate]) state.todos[parsed.targetDate] = [];
@@ -3223,9 +3545,7 @@ function beginTodoEdit(todoId, opts = {}) {
     }
     if (e.key === 'Escape') {
       cancelled = true;
-      hint.remove();
-      if (opts.removeIfBlank) { dropTodo(); save(); }
-      render();
+      gliding(() => { hint.remove(); render(); });
     }
   };
 
@@ -4384,6 +4704,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         const t = (state.todos[viewDate] || []).find(x => x.id === id);
         if (t) {
           t.done = true;
+          playCheck();
           // Keep every duplicate of this id (from earlier carryovers) in sync —
           // see carryOver()'s doneIds check for why this matters
           for (const date of Object.keys(state.todos)) {
@@ -4460,7 +4781,8 @@ const POMO = {
   startedAt: null,
   startRemaining: 0,
   currentTask: null,
-  currentTaskId: null
+  currentTaskId: null,
+  cal: null
 };
 
 const MOVE_TIMER = {
@@ -4480,7 +4802,7 @@ let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries()
   // Cache-first: render immediately from localStorage if available
   const cached = localStorage.getItem(CACHE_KEY);
   if (cached) {
-    try { absorb(JSON.parse(cached)); } catch {}
+    try { absorb(JSON.parse(cached)); loadedOnce = true; } catch {}
     render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderHabitsSidebar(); renderCards();
     syncStatus('synced');
   } else {
@@ -4499,10 +4821,12 @@ let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries()
       stateReady = true; // no remote data — JSONBin is blank, safe to push local
       await binSave(state);
     }
+    loadedOnce = true;
     stateReady = true;
     carryOver();
     updateCache();
     syncStatus('synced');
+    syncCalendar();
 
     // Re-render only if data actually changed; defer if user is actively typing
     if (remoteJson !== localJson) {
@@ -4520,10 +4844,10 @@ let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries()
       render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
     }
   } catch (e) {
-    console.warn('JSONBin fetch failed:', e);
-    stateReady = true; // fetch failed — fall back to local cache, allow writes
+    console.warn('Load failed:', e);
+    stateReady = loadedOnce; // fetch failed — fall back to local cache if there is one
     syncStatus('error');
-    if (!cached) showSyncError();
+    if (!cached && e.message !== 'signed out') showSyncError();
   }
 })();
 
@@ -4542,6 +4866,7 @@ async function refreshFromRemote() {
   try {
     const remote = await binFetch();
     refreshInFlight = false;
+    loadedOnce = true;
     // Skip the merge if the user changed something while the fetch was in
     // flight: that edit exists only in local state, so absorb() would discard
     // it. Local wins and gets pushed up in the finally below.
@@ -4555,8 +4880,8 @@ async function refreshFromRemote() {
     syncStatus('error');
   } finally {
     refreshInFlight = false;
-    stateReady = true;
-    carryOver();
+    stateReady = loadedOnce;
+    if (loadedOnce) { carryOver(); syncCalendar(); }
     // Runs on the failure path too -- a dropped save still needs persisting
     if (localEditDuringRefresh) { localEditDuringRefresh = false; save(); }
     refreshing = false;
@@ -4683,6 +5008,36 @@ function playAlarm() {
   } catch (e) { console.warn('Alarm sound failed:', e); }
 }
 
+// A soft two-note tick for checking off a task
+const CHECK_SOUND_KEY = 'daily-check-sound';
+function playCheck() {
+  if (localStorage.getItem(CHECK_SOUND_KEY) === 'off') return;
+  try {
+    unlockAudio();
+    const now = audioCtx.currentTime + 0.01;
+    [[659.25, 0], [987.77, 0.07]].forEach(([freq, at]) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + at);
+      gain.gain.linearRampToValueAtTime(0.07, now + at + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + at);
+      osc.stop(now + at + 0.24);
+    });
+  } catch (_) {}
+}
+document.querySelectorAll('.check-sound').forEach((box, _, all) => {
+  box.checked = localStorage.getItem(CHECK_SOUND_KEY) !== 'off';
+  box.addEventListener('change', () => {
+    localStorage.setItem(CHECK_SOUND_KEY, box.checked ? 'on' : 'off');
+    all.forEach(b => { b.checked = box.checked; });
+    if (box.checked) playCheck();
+  });
+});
+
 function pomoRender() {
   const timeEl = document.getElementById('pomo-time');
   const display = pomoFmt(Math.ceil(pomoCalcRemaining()));
@@ -4693,6 +5048,8 @@ function pomoRender() {
   // Current task
   const taskEl = document.getElementById('pomo-task');
   if (taskEl) taskEl.textContent = POMO.currentTask || '';
+  const calText = POMO.running && POMO.currentTaskId ? calLabel() : '';
+  document.getElementById('pomo-cal').textContent = document.getElementById('pomo-fs-cal').textContent = calText;
 
   // Session log
   const logEl = document.getElementById('pomo-log');
@@ -4736,6 +5093,7 @@ function pomoTick() {
 
 function pomoAdvance() {
   clearInterval(POMO.interval);
+  calEnd();
   POMO.running = false;
   // Log completed focus session
   if (!state.pomoLog) state.pomoLog = {};
@@ -4769,12 +5127,14 @@ function pomoToggle() {
     POMO.startRemaining = POMO.remaining;
     POMO.running = true;
     POMO.interval = setInterval(pomoTick, 500);
+    calStart();
   }
   pomoSaveState();
   pomoRender();
 }
 
 function pomoReset() {
+  calEnd();
   clearInterval(POMO.interval);
   POMO.running   = false;
   POMO.startedAt = null;
@@ -4790,8 +5150,18 @@ function pomoSaveState() {
     running: POMO.running,
     startedAt: POMO.startedAt,
     startRemaining: POMO.startRemaining,
+    task: POMO.currentTask,
+    taskId: POMO.currentTaskId,
+    cal: POMO.cal?.id ? { id: POMO.cal.id, start: POMO.cal.start, until: POMO.cal.until } : null,
     savedDate: TODAY
   }));
+}
+
+// A reload mid-block keeps the task and its calendar event attached
+function pomoRestoreTask(s) {
+  POMO.currentTask   = s.task || null;
+  POMO.currentTaskId = s.taskId || null;
+  POMO.cal = s.cal ? { ...s.cal, ready: Promise.resolve() } : null;
 }
 
 function pomoRestoreState() {
@@ -4804,6 +5174,7 @@ function pomoRestoreState() {
       const rem     = (s.startRemaining || 0) - elapsed;
       if (rem > 0) {
         // Timer is still running — resume
+        pomoRestoreTask(s);
         POMO.startedAt      = s.startedAt;
         POMO.startRemaining = s.startRemaining;
         POMO.remaining      = rem;
@@ -4815,6 +5186,7 @@ function pomoRestoreState() {
       }
     } else {
       POMO.remaining = s.remaining || POMO.duration;
+      if (POMO.remaining < POMO.duration) pomoRestoreTask(s);
     }
   } catch (_) {}
 }
@@ -4902,12 +5274,6 @@ document.getElementById('set-focus').addEventListener('change', pomoApplySetting
 document.getElementById('past-edit-btn').addEventListener('click', () => {
   editingPastDate = editingPastDate ? null : viewDate;
   render();
-});
-
-document.getElementById('tomorrow-toggle').addEventListener('click', () => {
-  const open = document.getElementById('tomorrow-panel').classList.contains('open');
-  localStorage.setItem(TOMORROW_OPEN_KEY, open ? '0' : '1');
-  renderTomorrowPanel();
 });
 
 // Durations must be loaded before restoring state so fallback values are correct
@@ -5474,7 +5840,52 @@ function parseTodoTokens(rawText, baseDate) {
     if (matched) { projectId = matched.id; val = val.replace(projMatch[0], '').trim(); }
   }
 
-  return { text: val, targetDate, mins, projectId };
+  // "laundry friday", "call mom jan 5", "renew card in 3 days"
+  let dated = targetDate !== baseDate;
+  if (!dated && baseDate === TODAY) {
+    const hit = parseNaturalDate(val);
+    if (hit) { val = hit.text; targetDate = hit.date; dated = true; }
+  }
+
+  return { text: val, targetDate, mins, projectId, dated };
+}
+
+// Reads a date only at the very end of the text, so "prep sunday lunch" is left
+// alone. A weekday means the next one after today; "next friday" means Friday of
+// next week. Returns null when there is no date, or nothing but a date.
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MONTHS3  = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAY_RE   = 'sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?';
+const MON_RE   = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const DATE_RE  = new RegExp(`^([\\s\\S]*?\\S)\\s+(?:(?:on|by)\\s+)?(?:(today)|(tomorrow|tmrw?)|in\\s+(\\d{1,3})\\s+(days?|weeks?)|(next\\s+week)|(?:(this|next)\\s+)?(${DAY_RE})|(${MON_RE})\\s+(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON_RE}))$`, 'i');
+
+function parseNaturalDate(text) {
+  const m = text.match(DATE_RE);
+  if (!m) return null;
+  const [, rest, today, tomorrow, n, unit, nextWeek, which, day, monA, dayA, dayB, monB] = m;
+  // "lie in the sun", "yoga every friday", "last monday" are not dates
+  if (day && /\b(the|a|an|in|every|each|last)$/i.test(rest)) return null;
+  const [y, mo, d] = TODAY.split('-').map(Number);
+  const dow = new Date(y, mo - 1, d).getDay();
+  let date;
+  if (today) date = TODAY;
+  else if (tomorrow) date = shiftDate(TODAY, 1);
+  else if (n) date = shiftDate(TODAY, Number(n) * (/^w/i.test(unit) ? 7 : 1));
+  else if (nextWeek) date = shiftDate(TODAY, 8 - (dow || 7));          // Monday
+  else if (day) {
+    const want = WEEKDAYS.indexOf(day.slice(0, 3).toLowerCase());
+    date = /next/i.test(which || '')
+      ? shiftDate(TODAY, 8 - (dow || 7) + (want + 6) % 7)
+      : shiftDate(TODAY, (want - dow + 6) % 7 + 1);
+  } else {
+    const mi = MONTHS3.indexOf((monA || monB).slice(0, 3).toLowerCase()), dd = Number(dayA || dayB);
+    const make = yr => new Date(yr, mi, dd);
+    let dt = make(y);
+    if (dt < new Date(y, mo - 1, d)) dt = make(y + 1);
+    if (dt.getMonth() !== mi) return null;                             // feb 30
+    date = [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, '0'), String(dt.getDate()).padStart(2, '0')].join('-');
+  }
+  return { text: rest.replace(/[\s,]+$/, ''), date };
 }
 
 function autoGrowTextarea(textarea) {
@@ -5520,7 +5931,7 @@ function wireHintTagClicks(hintEl, targetInput) {
   const input = document.getElementById('add-input');
   const panel = document.getElementById('syntax-panel');
   if (!input || !panel) return;
-  input.addEventListener('focus', () => panel.classList.add('visible'));
+  input.addEventListener('focus', () => { if (!nextAfter) panel.classList.add('visible'); });
   input.addEventListener('blur',  () => setTimeout(() => panel.classList.remove('visible'), 160));
   panel.querySelectorAll('.syntax-chip').forEach(chip => {
     chip.addEventListener('mousedown', e => e.preventDefault());
@@ -5534,33 +5945,52 @@ function wireHintTagClicks(hintEl, targetInput) {
 function commitAddInput() {
   const inputEl = document.getElementById('add-input');
   const raw = inputEl.value.trim();
+  const after = nextAfter;
+  endNext();
   if (!raw) return;
 
-  const { text: val, targetDate, mins, projectId } = parseTodoTokens(raw, TODAY);
+  const { text: val, targetDate, mins, projectId, dated } = parseTodoTokens(raw, TODAY);
   if (!val) return;
 
   if (!state.todos[targetDate]) state.todos[targetDate] = [];
-  const todo = { id: 'u' + Date.now(), text: val, done: false };
+  const text = after && !/^next:/i.test(val) ? NEXT_PREFIX + val : val;
+  const todo = { id: 'u' + Date.now(), text, done: false };
   if (mins)      todo.mins      = mins;
   if (projectId) todo.projectId = projectId;
-  state.todos[targetDate].push(todo);
+  if (dated)     todo.due       = targetDate;
+  // A next step takes the finished task's place in the order
+  const at = after ? state.todos[targetDate].findIndex(t => t.id === after) : -1;
+  if (at === -1) state.todos[targetDate].push(todo);
+  else state.todos[targetDate].splice(at + 1, 0, todo);
   save();
-  if (targetDate === viewDate) render();
+  gliding(render);
   inputEl.value = '';
+  showDatePreview();
 
   if (targetDate !== TODAY) {
-    showUndo('Scheduled for tomorrow',
-      () => { state.todos[targetDate] = (state.todos[targetDate] || []).filter(t => t.id !== todo.id); save(); },
+    showUndo(`Added to ${shortDay(targetDate)}`,
+      () => { state.todos[targetDate] = (state.todos[targetDate] || []).filter(t => t.id !== todo.id); save(); render(); },
       () => {}
     );
   }
 }
 
 document.getElementById('add-input').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && nextAfter) { e.target.value = ''; e.target.blur(); return; }
   if (e.key !== 'Enter') return;
+  // A next step is a one-off, so Enter finishes; a normal add stays ready for more
+  if (nextAfter) { e.target.blur(); return; }
   commitAddInput();
-  document.getElementById('add-input').focus();
+  e.target.focus();
 });
+
+// Shows where a typed date will land before the task is added
+function showDatePreview() {
+  const raw = document.getElementById('add-input').value.trim();
+  const { targetDate, dated } = raw ? parseTodoTokens(raw, TODAY) : {};
+  document.getElementById('date-preview').textContent = dated ? `\u2192 ${targetDate === TODAY ? 'Today' : shortDay(targetDate)}` : '';
+}
+document.getElementById('add-input').addEventListener('input', showDatePreview);
 
 // Clicking away with text typed commits it too, rather than discarding it
 document.getElementById('add-input').addEventListener('blur', commitAddInput);
