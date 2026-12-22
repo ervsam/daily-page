@@ -4549,15 +4549,22 @@ async function refreshFromRemote() {
   }
 }
 
-// On bfcache tab restore, re-fetch remote before allowing any writes
+// On bfcache tab restore, re-fetch remote before allowing any writes. A tab
+// that comes back on a later day reloads instead, on the same terms as the
+// stale-tab poll below: TODAY is a const, so a re-fetch would still show
+// yesterday. With a save pending it re-fetches, and a later poll reloads.
 window.addEventListener('pageshow', e => {
-  if (e.persisted) refreshFromRemote();
+  if (!e.persisted) return;
+  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { location.reload(); return; }
+  refreshFromRemote();
 });
 
 // PWA resumed from the background (iOS app switcher, etc.) -- the standard
 // way to detect this for a home-screen web app, per Page Visibility API
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refreshFromRemote();
+  if (document.visibilityState !== 'visible') return;
+  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { location.reload(); return; }
+  refreshFromRemote();
 });
 
 // A tab left open and visible -- a second monitor, a pinned tab -- never fired
