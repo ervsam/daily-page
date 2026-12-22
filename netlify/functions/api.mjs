@@ -87,4 +87,5 @@ export default async req => {
   }
 };
 
-export const config = { path: Object.keys(routes) };
+// Netlify reads this without running the file, so the paths must be spelled out
+export const config = { path: ['/api/list', '/api/calendar', '/api/focus'] };
