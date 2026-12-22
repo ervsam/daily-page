@@ -60,6 +60,7 @@
       padding: 64px 28px 96px;
     }
     @media (max-width: 960px) { .page { padding-bottom: 80px; } }
+    @media (min-width: 961px) { .page { max-width: min(720px, calc(100vw - 460px)); } }
 
     .date-label {
       font-size: 12px;
@@ -295,9 +296,8 @@
     .todo-edit-hint { list-style: none; }
 
     .sep {
-      height: 1px;
-      background: var(--border);
-      margin: 28px 0;
+      height: 0;
+      margin: 44px 0 0;
     }
 
     .dot {
@@ -311,7 +311,7 @@
     .check-square {
       width: 18px;
       height: 18px;
-      border-radius: 4px;
+      border-radius: 50%;
       border: 1.5px solid var(--faint);
       flex-shrink: 0;
       cursor: pointer;
@@ -329,9 +329,10 @@
       display: grid;
       grid-template-columns: 40px 1fr 40px;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 32px;
     }
-    .date-nav .date-label { margin-bottom: 0; cursor: default; text-align: center; }
+    .date-nav .date-label { margin-bottom: 0; cursor: default; text-align: center; font-size: 19px; font-weight: 400; letter-spacing: 0.06em; color: var(--text); }
+    @media (max-width: 480px) { .date-nav .date-label { font-size: 15px; } }
     .date-nav .date-label:not(.is-today) { cursor: pointer; }
     .date-nav .date-label:not(.is-today):hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
     .focus-btn {
@@ -353,6 +354,8 @@
     }
     .focus-btn:hover { color: var(--text); background: var(--border); }
     body.focus-mode .focus-btn { color: var(--accent); }
+    .focus-btn .fb-show, body.focus-mode .focus-btn .fb-hide { display: none; }
+    body.focus-mode .focus-btn .fb-show { display: inline; }
     @media (max-width: 960px) { .focus-btn { display: none; } }
 
     .nav-btn {
@@ -420,7 +423,7 @@
       margin-bottom: 18px;
     }
     .pomo-time.running { color: var(--accent); }
-    .pomo-controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+    .pomo-controls { position: relative; display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
     .pomo-btn {
       background: none;
       border: 1.5px solid var(--border);
@@ -497,13 +500,14 @@
       border: none;
       color: var(--faint);
       cursor: pointer;
-      font-size: 11px;
-      margin-top: 16px;
-      padding: 2px;
+      font-size: 12px;
+      line-height: 1;
+      padding: 6px;
       transition: color 0.15s;
-      display: block;
-      margin-left: auto;
-      margin-right: auto;
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
     }
     .pomo-settings-btn:hover { color: var(--muted); }
     .pomo-settings {
@@ -554,7 +558,7 @@
       transition: transform 0.2s ease;
     }
     .tomorrow-panel.open .tomorrow-caret { transform: rotate(90deg); }
-    .tomorrow-title { flex: 1; }
+    .tomorrow-title { flex: 1; text-align: left; }
     .tomorrow-count { color: var(--faint); font-variant-numeric: tabular-nums; }
     .tomorrow-body {
       overflow: hidden;
@@ -841,7 +845,11 @@
     .grocery-sidebar-item.done { text-decoration: line-through; opacity: 0.35; }
 
     /* Grocery panel */
-    #groceries-trigger { margin-top: 22px; }
+    #groceries-trigger { margin-top: 28px; }
+    .projects-sidebar > .sidebar-section-label:first-child { margin-top: 0; }
+    .sidebar-more { display: flex; gap: 14px; margin-top: 28px; }
+    .sidebar-more-btn { background: none; border: none; padding: 4px 0; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; transition: color 0.15s; }
+    .sidebar-more-btn:hover { color: var(--text); }
 
     .grocery-tabs {
       display: flex;
@@ -924,7 +932,6 @@
     .grocery-item.done .grocery-item-text { color: var(--done-text); text-decoration: line-through; }
 
     /* Can Cook panel */
-    #recipes-trigger { margin-top: 22px; }
 
     .recipes-header-left { display: flex; align-items: center; gap: 6px; }
     .recipe-back-btn {
@@ -1282,6 +1289,7 @@
       -ms-overflow-style: none;
     }
     .card-notes::-webkit-scrollbar { display: none; }
+    .card-notes.has-more:not(:focus) { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
 
     .card-expand {
       position: absolute;
@@ -1341,12 +1349,12 @@
     .daily-why-wrap {
       position: relative;
       text-align: center;
-      margin-bottom: 36px;
+      margin: 0 0 36px;
     }
     .daily-why {
       text-align: center;
       font-style: italic;
-      font-size: 0.9rem;
+      font-size: 0.8rem;
       color: var(--muted);
       line-height: 1.5;
       cursor: text;
@@ -1899,7 +1907,7 @@
     body.focus-mode .pomo             { display: none !important; }
     body.focus-mode #cards-section    { display: none !important; }
     body.focus-mode .sep              { display: none !important; }
-    body.focus-mode .focus-exit-btn   { display: block; }
+    @media (max-width: 960px) { body.focus-mode .focus-exit-btn { display: block; } }
 
     /* ── Check-off animation ─────────────────────────────────────────── */
     @keyframes checkPop {
@@ -2141,18 +2149,20 @@
   <span>Save failed — changes may not persist</span>
   <button class="sync-error-retry" id="sync-error-retry">Retry</button>
 </div>
-<button class="focus-exit-btn" id="focus-exit-btn">✕ Focus</button>
+<button class="focus-exit-btn" id="focus-exit-btn" title="Show sidebars (F)" aria-label="Show sidebars">Show</button>
 
 <!-- Left sidebar: Projects + Habits -->
 <div class="projects-sidebar">
-  <button class="projects-trigger" id="projects-trigger">Projects</button>
-  <div id="projects-sidebar-list"></div>
-  <button class="projects-trigger" id="groceries-trigger">Groceries</button>
-  <div id="groceries-sidebar-list"></div>
-  <button class="projects-trigger" id="recipes-trigger">Can Cook</button>
-  <div id="recipes-sidebar-list"></div>
   <div class="sidebar-section-label">Habits</div>
   <div id="sidebar-habits"></div>
+  <button class="projects-trigger" id="groceries-trigger">Groceries</button>
+  <div id="groceries-sidebar-list"></div>
+  <div class="sidebar-more">
+    <button class="sidebar-more-btn" id="projects-trigger">Projects</button>
+    <button class="sidebar-more-btn" id="recipes-trigger">Can cook</button>
+  </div>
+  <div id="projects-sidebar-list" hidden></div>
+  <div id="recipes-sidebar-list" hidden></div>
 </div>
 
 <div class="projects-backdrop" id="projects-backdrop"></div>
@@ -2213,6 +2223,13 @@
   <div class="pomo-controls">
     <button class="pomo-btn primary" id="pomo-toggle">▶</button>
     <button class="pomo-btn" id="pomo-reset">↺</button>
+    <button class="pomo-settings-btn" id="pomo-settings-btn" title="Edit duration" aria-label="Edit duration">⚙</button>
+  </div>
+  <div class="pomo-settings" id="pomo-settings">
+    <div class="pomo-setting-row" style="margin-bottom:0">
+      <span class="pomo-setting-label">Focus</span>
+      <div class="pomo-setting-val"><input type="number" id="set-focus" value="25" min="1" max="120"> min</div>
+    </div>
   </div>
   <div class="pomo-task" id="pomo-task"></div>
   <div class="pomo-log" id="pomo-log"></div>
@@ -2221,13 +2238,6 @@
     <span class="move-timer-time" id="move-timer-time">25:00</span>
     <button class="move-timer-btn" id="move-timer-toggle" title="Start move timer">▶</button>
     <button class="move-timer-btn" id="move-timer-reset" title="Reset move timer">↺</button>
-  </div>
-  <button class="pomo-settings-btn" id="pomo-settings-btn" title="Edit duration">⚙</button>
-  <div class="pomo-settings" id="pomo-settings">
-    <div class="pomo-setting-row" style="margin-bottom:0">
-      <span class="pomo-setting-label">Focus</span>
-      <div class="pomo-setting-val"><input type="number" id="set-focus" value="25" min="1" max="120"> min</div>
-    </div>
   </div>
 
   <div class="tomorrow-panel" id="tomorrow-panel">
@@ -2241,18 +2251,19 @@
 </div>
 
 <div class="page">
-  <div class="daily-why-wrap">
-    <p class="daily-why" id="daily-why"></p>
-    <button class="daily-why-pencil" id="daily-why-pencil" title="Edit intention" aria-label="Edit daily intention">✎</button>
-  </div>
   <div class="date-nav">
     <button class="nav-btn" id="btn-prev">‹</button>
     <div class="date-label" id="date-label" title="Go to today"></div>
     <button class="nav-btn" id="btn-next">›</button>
-    <button class="focus-btn" id="focus-btn" title="Toggle focus mode (F)">Focus</button>
+    <button class="focus-btn" id="focus-btn" title="Hide sidebars (F)" aria-label="Hide or show sidebars"><span class="fb-hide">Hide</span><span class="fb-show">Show</span></button>
   </div>
 
   <div id="week-sparkline" class="week-sparkline"></div>
+
+  <div class="daily-why-wrap">
+    <p class="daily-why" id="daily-why"></p>
+    <button class="daily-why-pencil" id="daily-why-pencil" title="Edit intention" aria-label="Edit daily intention">✎</button>
+  </div>
 
   <div id="todos-section">
     <div class="past-badge" id="past-badge" style="display:none">viewing past<button class="past-edit-btn" id="past-edit-btn" type="button">Edit history</button></div>
@@ -2920,7 +2931,10 @@ function render() {
   }
 
   const list = document.getElementById('todo-list');
-  list.innerHTML = todos.map(t => {
+  // Finished tasks sink below open ones. Display only: the saved order is kept,
+  // so unticking a task puts it back where it was.
+  const ordered = [...todos].sort((a, b) => Number(!!a.done) - Number(!!b.done));
+  list.innerHTML = ordered.map(t => {
     const projName = t.projectId ? getProjectName(t.projectId) : '';
     return `
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
@@ -5550,6 +5564,17 @@ document.getElementById('add-input').addEventListener('keydown', e => {
 
 // Clicking away with text typed commits it too, rather than discarding it
 document.getElementById('add-input').addEventListener('blur', commitAddInput);
+
+// Fade the bottom of a card only while there is more text below the fold
+(() => {
+  const grid = document.getElementById('cards-grid');
+  const mark = () => grid.querySelectorAll('.card-notes').forEach(n =>
+    n.classList.toggle('has-more', n.scrollHeight - n.scrollTop - n.clientHeight > 4));
+  new MutationObserver(mark).observe(grid, { childList: true, subtree: true, characterData: true });
+  grid.addEventListener('scroll', mark, true);
+  window.addEventListener('resize', mark);
+  mark();
+})();
 </script>
 
 </body>
