@@ -2931,16 +2931,17 @@ const STALE_DAYS = 3;
 const CLOSE_HOUR = 21; // the evening close appears from 9 pm
 let laterOpen = false;
 
-// Full days this task has sat unfinished since it was added or last kept
+// Days since this task was added, came due, or was last kept -- whichever is
+// latest. Counted from its first day, not from an unbroken run of daily copies:
+// a day the page was never opened leaves no copy, and must not reset the count.
 function daysCarried(t) {
-  let n = 0;
-  for (let i = 1; i <= 30; i++) {
-    const d = dateStr(i);
-    if (t.keptOn && d < t.keptOn) break;
-    if (!(state.todos[d] || []).some(x => x.id === t.id && !x.done)) break;
-    n++;
-  }
-  return n;
+  const first = Object.keys(state.todos).filter(d => d <= TODAY && state.todos[d].some(x => x.id === t.id)).sort()[0];
+  const ms = Number((String(t.id).match(/\d{13}/) || [])[0]); // ids carry their creation time
+  const made = ms ? new Date(ms) : null;
+  const created = made && [made.getFullYear(), String(made.getMonth() + 1).padStart(2, '0'), String(made.getDate()).padStart(2, '0')].join('-');
+  const added = [first, created].filter(Boolean).sort()[0] || TODAY;
+  const since = [added, t.due, t.keptOn].filter(Boolean).sort().pop();
+  return Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(since)) / 86400000));
 }
 
 // Leaving today also tombstones the id, or carryOver would bring it back from
