@@ -6,20 +6,23 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 const COOKIE = 'daily_session';
 const YEAR = 365 * 24 * 60 * 60;
 
+// Pasted values pick up stray spaces and line breaks, so those never count
+const clean = s => String(s ?? '').normalize('NFC').trim();
 const digest = s => createHash('sha256').update(String(s)).digest();
 
 function secret() {
-  const { APP_PASSPHRASE, JSONBIN_KEY } = process.env;
-  if (!APP_PASSPHRASE || APP_PASSPHRASE.length < 12) throw new Error('APP_PASSPHRASE is missing or shorter than 12 characters');
+  const { JSONBIN_KEY } = process.env;
+  const passphrase = clean(process.env.APP_PASSPHRASE);
+  if (passphrase.length < 12) throw new Error('APP_PASSPHRASE is missing or shorter than 12 characters');
   if (!JSONBIN_KEY) throw new Error('JSONBIN_KEY is missing');
-  return digest(`${APP_PASSPHRASE}\n${JSONBIN_KEY}`);
+  return digest(`${passphrase}\n${JSONBIN_KEY}`);
 }
 
 const sign = value => createHmac('sha256', secret()).update(value).digest('base64url');
 
 export const passphraseMatches = given => {
   secret(); // fail loudly on a half-configured site
-  return timingSafeEqual(digest(given), digest(process.env.APP_PASSPHRASE));
+  return timingSafeEqual(digest(clean(given)), digest(clean(process.env.APP_PASSPHRASE)));
 };
 
 export function sessionCookie() {

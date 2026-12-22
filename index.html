@@ -2437,6 +2437,7 @@
     <h3><label for="sign-in-pass">Passphrase</label></h3>
     <input type="text" name="username" value="daily" autocomplete="username" hidden>
     <input class="dc-first" type="password" id="sign-in-pass" autocomplete="current-password" required autofocus>
+    <label class="sound-row" style="justify-content:flex-start;font-size:13px"><input type="checkbox" id="sign-in-show"> Show passphrase</label>
     <p id="sign-in-error" role="alert" style="font-size:13px;color:#c0392b;min-height:20px;margin-top:8px"></p>
     <div class="dc-actions" style="margin-top:10px"><button class="solid-btn" type="submit">Sign in</button></div>
   </form>
@@ -2542,6 +2543,9 @@ function showSignIn() {
   if (!dlg.open) dlg.showModal();
 }
 document.getElementById('sign-in').addEventListener('cancel', e => e.preventDefault());
+document.getElementById('sign-in-show').addEventListener('change', e => {
+  document.getElementById('sign-in-pass').type = e.target.checked ? 'text' : 'password';
+});
 document.getElementById('sign-in-form').addEventListener('submit', async e => {
   e.preventDefault();
   const input = document.getElementById('sign-in-pass'), err = document.getElementById('sign-in-error');

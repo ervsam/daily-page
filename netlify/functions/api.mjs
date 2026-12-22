@@ -8,8 +8,8 @@ const nextDay = d => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOStri
 const eventId = taskId => 'dt' + Buffer.from(taskId).toString('hex');
 
 async function list(req) {
-  const url = `https://api.jsonbin.io/v3/b/${process.env.JSONBIN_ID}`;
-  const headers = { 'X-Access-Key': process.env.JSONBIN_KEY };
+  const url = `https://api.jsonbin.io/v3/b/${process.env.JSONBIN_ID.trim()}`;
+  const headers = { 'X-Access-Key': process.env.JSONBIN_KEY.trim() };
   let res;
   if (req.method === 'GET') res = await fetch(`${url}/latest`, { headers });
   else if (req.method === 'PUT') {
