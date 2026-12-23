@@ -982,6 +982,10 @@
       flex-shrink: 0;
     }
 
+    /* Without this the dishes ran past the bottom of the panel and could not be scrolled to */
+    #recipes-list-view { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .projects-list, .sheet-content, #recipes-detail-view { overscroll-behavior: contain; }
+
     #recipes-detail-view {
       display: none;
       flex-direction: column;
@@ -1635,7 +1639,17 @@
       font-size: 16px;
       color: var(--text);
       line-height: 1.6;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
+    .note-tools { display: none; gap: 6px; flex-shrink: 0; padding-top: 12px; }
+    .note-tools button {
+      flex: 1; height: 40px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface); color: var(--text); font: 500 16px/1 system-ui, sans-serif; cursor: pointer;
+    }
+    .note-tools button:active { background: var(--border); }
+    @media (max-width: 960px) { .note-tools { display: flex; } }
 
     .pomo-fs-time {
       font-size: 64px;
@@ -1741,7 +1755,20 @@
       flex: 1;
     }
     /* Habit rows inside the sheet use same classes but slightly larger dots */
-    .sheet-content .sidebar-habit-dots .dot { width: 9px; height: 9px; }
+    .sheet-content .sidebar-habit-dots, .sheet-content .habits-day-header { gap: 8px; }
+    .sheet-content .sidebar-habit-dots .dot { width: 14px; height: 14px; }
+    .sheet-content .sidebar-habit-dots .dot.non-target { height: 2px; margin-top: 6px; }
+    .sheet-content .sidebar-habit-dots .dot-toggle::after { inset: -8px -4px; }
+    .sheet-content .habits-day-header span { width: 14px; font-size: 9px; }
+    .sheet-content .sidebar-habit-row { padding: 12px 0 6px; }
+    .sheet-content .sidebar-habit-meta { padding-bottom: 12px; }
+    .sheet-content .habit-drag-handle { padding: 8px 4px; margin: -8px -4px; }
+    .sheet-content .habit-freq-editor { gap: 10px; }
+    .sheet-content .habit-freq-pills { gap: 6px; }
+    .sheet-content .freq-pill, .sheet-content .freq-step-btn { width: 30px; height: 30px; font-size: 12px; }
+    .sheet-content .habit-freq-stepper { gap: 10px; }
+    .sheet-content .freq-mode-btn { padding: 7px 12px; font-size: 12px; }
+    .sheet-content .freq-step-value, .sheet-content .freq-step-label { font-size: 13px; }
     .sheet-content .sidebar-habit-name { font-size: 13px; }
     .sheet-content .sidebar-add-habit { font-size: 13px; }
 
@@ -1752,7 +1779,9 @@
       .grocery-item-text,
       .sheet-content .sidebar-add-habit,
       .sidebar-habit-name-edit,
-      .recipe-detail-notes {
+      .recipe-detail-notes,
+      .todo-edit-next,
+      .daily-why.editing {
         font-size: 16px;
       }
     }
@@ -2186,6 +2215,46 @@
     }
     .sync-error-banner.show { display: flex; }
     .sync-error-retry { font-size: 11px; font-weight: 600; color: var(--accent); cursor: pointer; background: none; border: none; padding: 0; }
+
+    /* A near miss on a 20px circle should still count */
+    .check-circle, .check-square { position: relative; }
+    .check-circle::after, .check-square::after { content: ''; position: absolute; inset: -8px -6px; }
+
+    /* ── Phone: touch targets and the keyboard ───────────────────────
+       Last in the sheet so it settles over the rules above. */
+    @media (max-width: 960px) {
+      /* These showed on hover only, so on a touch screen they were invisible
+         and still tappable: a tap beside a task could delete it. */
+      .todo-item .todo-pomo-btn, .todo-item .btn-tomorrow, .todo-item .btn-del,
+      .habit-item .btn-del, .project-item .btn-del { opacity: 0.75; }
+      .todo-item, .add-row { gap: 10px; }
+      .todo-item > button { min-width: 32px; min-height: 40px; margin: -8px -5px; padding: 0; display: flex; align-items: center; justify-content: center; }
+      .habit-item .btn-del, .project-item .btn-del { min-width: 36px; min-height: 36px; margin: -8px; }
+
+      .check-circle::after, .check-square::after { inset: -12px -8px; }
+      .todo-drag-handle { padding: 10px 6px; margin: -10px -4px; }
+      .nav-btn { padding: 12px 16px; margin: -8px 0; }
+      .mobile-bar { padding: 6px 14px; }
+      .mob-tab-btn { min-width: 44px; min-height: 44px; }
+      .mob-pomo-time { padding: 12px 6px; }
+      .mob-pomo-btn { width: 40px; height: 40px; }
+      .projects-close, .sheet-close, .recipe-back-btn { min-width: 44px; min-height: 44px; margin: -12px; }
+      .recipes-header-left { gap: 18px; }
+      .card-colors { gap: 9px; }
+      .card-color-dot { width: 15px; height: 15px; }
+
+      /* Stay above the on-screen keyboard; --kb is 0 while it is away */
+      .projects-panel.open, .mobile-sheet.open { bottom: var(--kb, 0px); max-height: min(72vh, calc(100% - var(--kb, 0px) - 24px)); }
+      .card-modal-backdrop { top: var(--vv-top, 0px); bottom: var(--kb, 0px); padding: 16px; }
+      .card-modal { max-height: 100%; }
+      .card-modal-text { min-height: min(220px, calc(100vh - var(--kb, 0px) - 260px)); }
+      /* Fixed, these two sat on top of whatever task scrolled under them */
+      .theme-btn, .sync-dot { position: absolute; }
+      #recipes-detail-view .note-tools { position: sticky; bottom: -20px; padding-bottom: 12px; background: var(--surface); }
+
+      /* The page behind an open sheet stays put */
+      body:has(.projects-panel.open, .mobile-sheet.open, .card-modal-backdrop.open, .pomo-modal-backdrop.open) { overflow: hidden; }
+    }
   </style>
   <script>
     // Applied before first paint so a chosen theme doesn't flash the other one.
@@ -2272,6 +2341,7 @@
   </div>
   <div id="recipes-detail-view">
     <div class="recipe-detail-notes rnotes" id="recipe-detail-notes" contenteditable="true" data-placeholder="Write the recipe, prep steps, or tips…"></div>
+    <div class="note-tools" id="recipe-tools" role="toolbar" aria-label="Formatting"></div>
     <button class="recipe-delete-btn" id="recipe-delete-btn" tabindex="-1">Delete dish</button>
   </div>
 </div>
@@ -2423,6 +2493,7 @@
     <button class="card-modal-close" id="card-modal-close" aria-label="Close card">×</button>
     <input class="card-modal-title" id="card-modal-title" placeholder="Title…" autocomplete="off" />
     <div class="card-modal-text rnotes" id="card-modal-text" contenteditable="true" data-placeholder="Notes…"></div>
+    <div class="note-tools" id="card-modal-tools" role="toolbar" aria-label="Formatting"></div>
   </div>
 </div>
 
@@ -2497,7 +2568,7 @@ function showSyncError() {
   document.getElementById('sync-error-banner').classList.add('show');
   document.getElementById('sync-error-retry').onclick = () => {
     hideSyncError();
-    if (loadedOnce) scheduleSave(); else refreshFromRemote();
+    refreshFromRemote(); // also sends anything not saved yet
   };
 }
 function hideSyncError() {
@@ -2519,11 +2590,13 @@ function renderSkeleton() {
 // The storage and calendar credentials live in Netlify, never in this page. The
 // site's own functions (netlify/functions) hold them, behind a passphrase.
 
-async function api(path, method = 'GET', body) {
+async function api(path, method = 'GET', body, keepalive = false) {
   const res = await fetch(`/api/${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body && JSON.stringify(body)
+    body: typeof body === 'string' ? body : body && JSON.stringify(body),
+    keepalive,
+    signal: AbortSignal.timeout?.(20000) // a dead connection must not block syncing for good
   });
   if (res.status === 401) { showSignIn(); throw new Error('signed out'); }
   if (!res.ok) throw new Error(res.status);
@@ -2531,12 +2604,6 @@ async function api(path, method = 'GET', body) {
 }
 
 async function binFetch() { return (await api('list')).record || {}; }
-
-let saveNeedsSignIn = false; // a save was turned away, so local edits must go up after signing in
-async function binSave(s) {
-  try { await api('list', 'PUT', s); saveNeedsSignIn = false; }
-  catch (e) { if (e.message === 'signed out') saveNeedsSignIn = true; throw e; }
-}
 
 function showSignIn() {
   const dlg = document.getElementById('sign-in');
@@ -2564,7 +2631,7 @@ document.getElementById('sign-in-form').addEventListener('submit', async e => {
   input.value = '';
   document.getElementById('sign-in').close();
   hideSyncError();
-  if (saveNeedsSignIn) scheduleSave(); else refreshFromRemote();
+  refreshFromRemote(); // also sends anything not saved yet
 });
 
 // True once real data has been seen (cached or fetched). Until then the page holds
@@ -2600,40 +2667,99 @@ async function syncCalendar() {
   finally { calBusy = false; }
 }
 
-let saveTimer = null;
-let stateReady = false; // blocks binSave until remote fetch (or failure) completes on init
+// ── Merging with the server copy ──────────────────────────────────
+// The whole list is saved as one document, from more than one device. `base` is
+// the server copy this page last saw, so what changed here and what changed there
+// can be told apart and both kept, instead of the later save winning outright.
+// It is stored beside the cache so edits made offline survive a reload too.
+const BASE_KEY = 'daily-base-v1';
+let base = null;
 
-// True only while refreshFromRemote() has a fetch in flight. In that window
-// stateReady is false, so a user edit would be dropped by scheduleSave() below
-// and then overwritten by absorb() when the fetch lands -- the same class of
-// silent clobber as the dailyWhy bug. Recording it here lets the refresh keep
-// local state and push it up instead.
-let refreshInFlight = false;
-let localEditDuringRefresh = false;
+function setBase(json) {
+  base = JSON.parse(json);
+  try { localStorage.setItem(BASE_KEY, json); } catch {}
+}
+
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj    = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const mergeId  = x => isObj(x) ? (x.id ?? x.name) : x;
+
+// Three-way merge. Where both sides changed the same value, this device wins.
+function merge3(was, mine, theirs) {
+  if (sameJson(mine, theirs) || sameJson(was, theirs)) return mine;
+  if (sameJson(was, mine)) return theirs;
+  if (isObj(mine) && isObj(theirs)) {
+    const out = {};
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+      const v = merge3(isObj(was) ? was[k] : undefined, mine[k], theirs[k]);
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)) return mergeLists(Array.isArray(was) ? was : [], mine, theirs);
+  return mine;
+}
+
+// Lists merge item by item, matched on id. An item missing from one side was
+// deleted there if the base had it, and added on the other side if it did not.
+function mergeLists(was, mine, theirs) {
+  const [W, M, T] = [was, mine, theirs].map(list => new Map(list.map(x => [mergeId(x), x])));
+  if (M.size !== mine.length || T.size !== theirs.length) return mine; // ids not unique: can't match safely
+  const shared  = [...M.keys()].filter(id => W.has(id) && T.has(id));
+  const wasIn   = [...W.keys()].filter(id => M.has(id) && T.has(id));
+  const [lead, follow] = sameJson(shared, wasIn) ? [T, M] : [M, T]; // order comes from whoever reordered
+  const order = [...lead.keys()];
+  let prev = null;
+  for (const id of follow.keys()) {
+    if (!lead.has(id)) order.splice(prev === null ? 0 : order.indexOf(prev) + 1, 0, id);
+    prev = id;
+  }
+  const out = [];
+  for (const id of order) {
+    if (M.has(id) && T.has(id)) out.push(merge3(W.get(id), M.get(id), T.get(id)));
+    else if (M.has(id)) { if (!W.has(id) || !sameJson(W.get(id), M.get(id))) out.push(M.get(id)); }
+    else if (!W.has(id)) out.push(T.get(id));
+  }
+  return out;
+}
+
+const unsynced = () => loadedOnce && !sameJson(state, base);
+
+let saveTimer = null;
+let saving = null;      // the save in flight, if any
+let refreshing = false; // a fetch-and-merge is in flight
+let stateReady = false; // false until the server copy has been merged; edits made before then go up afterwards
 
 function scheduleSave() {
-  if (!stateReady) {
-    if (refreshInFlight) localEditDuringRefresh = true;
-    return;
-  }
+  if (loadedOnce) updateCache(); // before then this would cache placeholder defaults
+  if (!stateReady) return;       // refreshFromRemote() sends it once it has merged
   clearTimeout(saveTimer);
   syncStatus('saving');
-  saveTimer = setTimeout(async () => {
-    // Cleared as the save begins so "is a save pending?" stays answerable --
-    // the stale-tab poll reads it to keep a refresh off an unsaved edit.
-    saveTimer = null;
-    try {
-      await binSave(state);
-      updateCache();
-      syncStatus('synced');
-      hideSyncError();
-      syncCalendar();
-    } catch (e) {
-      console.error('Save failed:', e);
-      syncStatus('error');
-      showSyncError();
-    }
-  }, 600);
+  // Cleared as the save begins so "is a save pending?" stays answerable --
+  // the stale-tab poll reads it to keep a refresh off an unsaved edit.
+  saveTimer = setTimeout(pushState, 600);
+}
+
+function pushState(leaving) {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  // One at a time, so an older copy never lands last
+  if (saving) return saving.then(() => { if (leaving === true) pushState(true); else scheduleSave(); });
+  const sent = JSON.stringify(state);
+  // keepalive lets the request outlive the page, but browsers cap it at 64 KB
+  const keepalive = leaving === true && new Blob([sent]).size < 60000;
+  saving = api('list', 'PUT', sent, keepalive).then(() => {
+    setBase(sent);
+    updateCache();
+    syncStatus(saveTimer ? 'saving' : 'synced');
+    hideSyncError();
+    syncCalendar();
+  }, e => {
+    console.error('Save failed:', e);
+    syncStatus('error');
+    if (e.message !== 'signed out') showSyncError();
+  }).finally(() => { saving = null; });
+  return saving;
 }
 
 // ── Undo toast ────────────────────────────────────────────────────
@@ -2658,6 +2784,25 @@ function showUndo(label, restoreFn, commitFn) {
   }, 4000);
 }
 
+// ── Pointer press ─────────────────────────────────────────────────
+// Clicking away from a field saves it, and saving redraws the list. Doing that
+// between press and release replaces whatever was pressed and swallows the
+// click, so such work waits for the release.
+let pressing = false;
+const onRelease = [];
+document.addEventListener('pointerdown', () => { pressing = true; }, true);
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => {
+  pressing = false;
+  setTimeout(() => { if (!pressing) onRelease.splice(0).forEach(fn => fn()); }, 30);
+}, true));
+function afterPress(fn) { if (pressing) onRelease.push(fn); else setTimeout(fn, 0); }
+
+// Enter that only confirms a word in an input method (Chinese, Japanese, ...)
+// belongs to the keyboard, not to the page's own shortcuts.
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) e.stopImmediatePropagation();
+}, true);
+
 // ── State ─────────────────────────────────────────────────────────
 
 const DEFAULTS = { todos: {}, habitLog: {}, habits: [
@@ -2667,9 +2812,14 @@ const DEFAULTS = { todos: {}, habitLog: {}, habits: [
 ], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {} };
 const state = { ...DEFAULTS, deletedIds: [] };
 
-function absorb(incoming) {
+function setState(next) {
   for (const key of Object.keys(state)) delete state[key];
-  const merged = { ...DEFAULTS };
+  Object.assign(state, next);
+}
+
+// A stored document -> the full shape the page expects
+function normalise(incoming) {
+  const merged = JSON.parse(JSON.stringify(DEFAULTS)); // copied, or edits would write into DEFAULTS
   for (const key of Object.keys(DEFAULTS)) {
     if (incoming[key] !== undefined) merged[key] = incoming[key];
   }
@@ -2687,7 +2837,7 @@ function absorb(incoming) {
       typeof h === 'string' ? { id: 'h-' + h.toLowerCase().replace(/[^a-z0-9]/g, '-'), name: h, freq: 'daily' } : h
     );
   }
-  Object.assign(state, merged);
+  return merged;
 }
 
 // Drop data older than 90 days to stay within JSONBin's 10 KB free-plan limit
@@ -2702,7 +2852,6 @@ function pruneState() {
 
 function save() {
   pruneState();
-  updateCache();
   scheduleSave();
 }
 
@@ -2967,10 +3116,9 @@ function bringBack(id) {
   state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...t, done: false, keptOn: TODAY }];
   save(); render();
 }
-function snapshotDay() {
-  const keys = ['todos', 'later', 'deletedIds', 'closed'];
+function snapshotDay(keys = ['todos', 'later', 'deletedIds', 'closed']) {
   const snap = JSON.stringify(Object.fromEntries(keys.map(k => [k, state[k] ?? null])));
-  return () => { Object.assign(state, JSON.parse(snap)); save(); render(); };
+  return () => { Object.assign(state, JSON.parse(snap)); save(); render(); if (keys.includes('cards')) renderCards(); };
 }
 
 function renderLater() {
@@ -3205,6 +3353,7 @@ function gliding(redraw) {
 }
 
 function render() {
+  if (todoEdit) todoEdit.commit(true); // the redraw removes the open editor, so keep its text
   const isPast = viewDate < TODAY;
   // Unlock is per-day, so navigating anywhere else re-locks on the next render
   if (!isPast || editingPastDate !== viewDate) editingPastDate = null;
@@ -3277,7 +3426,7 @@ function render() {
     const t  = (state.todos[viewDate] || []).find(x => x.id === id);
 
     // Re-resolve by id before mutating anything. A remote refresh can run
-    // absorb() between this render and the click, which rebuilds every todo
+    // a merge between this render and the click, which rebuilds every todo
     // object -- the `t` captured above is then an orphan, and writes to it
     // vanish silently because save() serializes state, not that object.
     const live = () => (state.todos[viewDate] || []).find(x => x.id === id);
@@ -3343,17 +3492,19 @@ function render() {
     // Delete with undo — tombstone immediately so carryOver excludes it even if the
     // tab closes before the undo toast would otherwise have committed it
     el.querySelector('.btn-del')?.addEventListener('click', () => {
-      const todos = state.todos[viewDate] || [];
+      const day   = viewDate; // Undo must restore here even after moving to another day
+      const todos = state.todos[day] || [];
       const idx   = todos.findIndex(x => x.id === id);
       const item  = todos[idx];
-      state.todos[viewDate] = todos.filter(x => x.id !== id);
+      if (!item) return;
+      state.todos[day] = todos.filter(x => x.id !== id);
       if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
       save(); render();
       showUndo('Task deleted',
         () => {
           state.deletedIds = state.deletedIds.filter(x => x !== id);
-          if (!state.todos[viewDate]) state.todos[viewDate] = [];
-          state.todos[viewDate].splice(idx, 0, item);
+          if (!state.todos[day]) state.todos[day] = [];
+          state.todos[day].splice(idx, 0, item);
           save(); render();
         },
         () => {}
@@ -3364,9 +3515,10 @@ function render() {
     el.querySelector('.btn-tomorrow')?.addEventListener('click', () => {
       const cur = live();
       if (!cur) return;
-      const todos = state.todos[viewDate] || [];
+      const day   = viewDate;
+      const todos = state.todos[day] || [];
       const idx   = todos.findIndex(x => x.id === id);
-      state.todos[viewDate] = todos.filter(x => x.id !== id);
+      state.todos[day] = todos.filter(x => x.id !== id);
       const tom = shiftDate(TODAY, 1);
       if (!state.todos[tom]) state.todos[tom] = [];
       if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...cur, done: false, ...(cur.due ? { due: tom } : {}) });
@@ -3374,8 +3526,8 @@ function render() {
       showUndo('Moved to tomorrow',
         () => {
           state.todos[tom] = (state.todos[tom] || []).filter(x => x.id !== id);
-          if (!state.todos[viewDate]) state.todos[viewDate] = [];
-          state.todos[viewDate].splice(idx, 0, cur);
+          if (!state.todos[day]) state.todos[day] = [];
+          state.todos[day].splice(idx, 0, cur);
           save(); render();
         },
         () => {}
@@ -3414,20 +3566,28 @@ const NEXT_PREFIX = 'NEXT: ';
 // where the finished task was.
 let nextAfter = null;
 
+let nextTimer = null;
 function promptNext(task) {
   nextAfter = task.id;
+  clearTimeout(nextTimer);
   const row = document.getElementById('add-row'), input = document.getElementById('add-input');
   row.classList.add('next-mode');
   input.placeholder = "What's next?";
   input.setAttribute('aria-label', `Next step after ${task.text}`);
+  // On a phone, focusing would open the keyboard and scroll away from the list
+  // after every check. Offer it quietly instead, and withdraw it if ignored.
+  if (isMobileViewport()) {
+    nextTimer = setTimeout(() => { if (document.activeElement !== input) endNext(); }, 8000);
+    return;
+  }
   input.focus({ preventScroll: true });
   const r = row.getBoundingClientRect();
-  const bar = isMobileViewport() ? 72 : 0; // the phone's bottom bar covers the page
-  if (r.bottom > innerHeight - bar || r.top < 0) row.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
+  if (r.bottom > innerHeight || r.top < 0) row.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
 }
 
 function endNext() {
   if (!nextAfter) return;
+  clearTimeout(nextTimer);
   nextAfter = null;
   const input = document.getElementById('add-input');
   document.getElementById('add-row').classList.remove('next-mode');
@@ -3442,7 +3602,11 @@ function endNext() {
 //
 // opts.caret        — character offset for the cursor; 'end' for the end of
 //                     the text, or omitted/null to select the whole thing
+let todoEdit = null; // the open editor: { commit(quiet) }
+
 function beginTodoEdit(todoId, opts = {}) {
+  if (todoEdit) todoEdit.commit(); // one at a time; redraws, so look the row up after
+  const day = viewDate;            // the edit belongs to this day even if the view moves on
   if (viewDate < TODAY && editingPastDate !== viewDate) return;
   const el = document.querySelector(`#todo-list .todo-item[data-id="${CSS.escape(todoId)}"]`);
   const t  = (state.todos[viewDate] || []).find(x => x.id === todoId);
@@ -3486,38 +3650,46 @@ function beginTodoEdit(todoId, opts = {}) {
     textarea.select();
   }
 
-  // Escape sets this so the blur that render() forces on the now-detached
+  // Closed first, so the blur that render() forces on the now-detached
   // fields (removing them from the DOM moves focus, which fires blur) doesn't
   // also run commit() and silently re-save the discarded edit
-  let cancelled = false;
-  let committed = false;
+  let closed = false;
+  const me = todoEdit = { commit: quiet => commit(quiet) };
+  const close = () => { closed = true; if (todoEdit === me) todoEdit = null; };
 
-  const commit = () => {
-    if (cancelled || committed) return;
-    committed = true;
+  // quiet: only store the text, for a caller that redraws or reloads itself
+  const commit = quiet => {
+    if (closed) return;
+    close();
+    const redraw = () => { hint.remove(); if (!quiet) { if (viewDate === day) gliding(render); else render(); } };
 
     const raw     = textarea.value.trim();
     const rawNext = nextInput.value.trim();
 
     // Re-resolve the todo from state instead of writing to the `t` captured
-    // when the edit opened. A remote refresh can run absorb() mid-edit, which
+    // when the edit opened. A remote refresh can merge mid-edit, which
     // rebuilds every todo object -- the captured one is then an orphan, and
     // everything written to it (the text edit and the NEXT note alike) goes
     // nowhere, silently, because save() serializes state and not that object.
-    const todo = (state.todos[viewDate] || []).find(x => x.id === todoId);
-    if (!todo) { hint.remove(); render(); return; }
+    const todo = (state.todos[day] || []).find(x => x.id === todoId);
+    if (!todo) { redraw(); return; }
+    // Nothing typed, nothing to do. Without this, opening and closing a task
+    // called "gym monday" would read the day again and move it.
+    if (raw === t.text.trim() && rawNext === (t.next || '').trim()) { redraw(); return; }
 
-    if (raw) {
-      const parsed = parseTodoTokens(raw, viewDate);
+    let moved = null;
+    if (raw && raw !== t.text.trim()) {
+      const parsed = parseTodoTokens(raw, day);
       if (parsed.text) {
+        if (parsed.targetDate !== day) moved = { to: parsed.targetDate, undo: snapshotDay() };
         todo.text = parsed.text;
         if (parsed.mins)      todo.mins      = parsed.mins;
         if (parsed.projectId) todo.projectId = parsed.projectId;
         if (parsed.dated) todo.due = parsed.targetDate;
-        if (parsed.targetDate !== viewDate) {
-          state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== todoId);
-          if (!state.todos[parsed.targetDate]) state.todos[parsed.targetDate] = [];
-          if (!state.todos[parsed.targetDate].find(x => x.id === todoId)) state.todos[parsed.targetDate].push(todo);
+        if (moved) {
+          state.todos[day] = (state.todos[day] || []).filter(x => x.id !== todoId);
+          if (!state.todos[moved.to]) state.todos[moved.to] = [];
+          if (!state.todos[moved.to].find(x => x.id === todoId)) state.todos[moved.to].push(todo);
         }
       }
     }
@@ -3525,18 +3697,18 @@ function beginTodoEdit(todoId, opts = {}) {
     if (rawNext) todo.next = rawNext;
     else delete todo.next; // keep cleared notes out of the synced payload
 
-    hint.remove();
-    save(); render();
+    save(); redraw();
+    if (moved) showUndo(`Moved to ${moved.to === TODAY ? 'today' : shortDay(moved.to)}`, moved.undo, () => {});
   };
 
   // Tabbing between the two fields blurs one and focuses the other, which must
   // not end the edit -- defer past the focus move and check where focus landed.
   const onBlur = () => {
-    setTimeout(() => {
-      if (cancelled || committed) return;
+    afterPress(() => {
+      if (closed) return;
       if (document.activeElement === textarea || document.activeElement === nextInput) return;
       commit();
-    }, 0);
+    });
   };
 
   const onKeydown = e => {
@@ -3549,7 +3721,8 @@ function beginTodoEdit(todoId, opts = {}) {
       commit();
     }
     if (e.key === 'Escape') {
-      cancelled = true;
+      e.stopPropagation(); // only closes the editor, not focus mode as well
+      close();
       gliding(() => { hint.remove(); render(); });
     }
   };
@@ -3757,7 +3930,7 @@ function renderHabitsInto(el) {
         }
         renderAllHabits();
       };
-      input.addEventListener('blur', commit);
+      input.addEventListener('blur', () => afterPress(commit));
       input.addEventListener('keydown', ke => {
         if (ke.key === 'Enter')  { ke.preventDefault(); input.blur(); }
         if (ke.key === 'Escape') { cancelled = true; renderAllHabits(); }
@@ -3876,7 +4049,6 @@ function renderAllHabits() {
 // bullets), 4 the text after it.
 const CARD_LIST_RE  = /^([ \t]*)([-*•]|(\d+)[.)])[ \t]+(.*)$/;
 const RN_MAX_INDENT = 6;
-const RN_STEP       = 18;                             // px per nesting level
 const RN_BULLETS    = ['•', '◦', '▪']; // • ◦ ▪ by depth
 
 const rnLine = (indent, list, text) => ({ indent, list, text });
@@ -3958,7 +4130,12 @@ function rnDom(root) {
 // which the CSS markers never contribute to.
 function rnPoint(root, container, offset) {
   const lines = [...root.children];
-  if (container === root) return { line: Math.max(0, Math.min(offset, lines.length - 1)), ch: 0 };
+  // A select-all can end on the editor itself: past the last child is the end of
+  // the last line, not its start.
+  if (container === root) {
+    return offset < lines.length ? { line: offset, ch: 0 }
+      : { line: Math.max(0, lines.length - 1), ch: lines.length ? lines[lines.length - 1].textContent.length : 0 };
+  }
   let lineEl = container.nodeType === 1 ? container : container.parentElement;
   while (lineEl && lineEl.parentElement !== root) lineEl = lineEl.parentElement;
   const idx = lines.indexOf(lineEl);
@@ -3986,22 +4163,44 @@ function rnSelection(root) {
   };
 }
 
-function rnSetCaret(root, { line, ch }) {
+// Places the caret, or a selection when `end` is given
+function rnSetCaret(root, { line, ch, end }) {
   const lines = [...root.children];
-  const el    = lines[Math.max(0, Math.min(line, lines.length - 1))];
-  if (!el) return;
+  if (!lines.length) return;
+  const spot = (line, ch) => {
+    const el = lines[Math.max(0, Math.min(line, lines.length - 1))];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let rem = ch, last = null;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (rem <= n.nodeValue.length) return [n, rem];
+      rem -= n.nodeValue.length;
+      last = n;
+    }
+    return last ? [last, last.nodeValue.length] : [el, 0]; // empty line: the div holds only a <br>
+  };
   const r = document.createRange();
-  let rem = ch, placed = false;
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (rem <= n.nodeValue.length) { r.setStart(n, rem); placed = true; break; }
-    rem -= n.nodeValue.length;
-  }
-  if (!placed) r.setStart(el, 0); // empty line: the div holds only a <br>
-  r.collapse(true);
+  r.setStart(...spot(line, ch));
+  if (end) r.setEnd(...spot(end.line, end.ch)); else r.collapse(true);
   const sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(r);
+}
+
+// The browser only scrolls to the caret for edits it makes itself, so after a
+// repaint bring it back into view in whichever box around it scrolls.
+function rnReveal(root) {
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  const r = document.createRange();
+  r.setStart(sel.focusNode, sel.focusOffset);
+  const el = sel.focusNode.nodeType === 3 ? sel.focusNode.parentElement : sel.focusNode;
+  for (let p = root; p && p !== document.body; p = p.parentElement) {
+    if (p.scrollHeight <= p.clientHeight || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+    const caret = r.getClientRects()[0] || el.getBoundingClientRect(), box = p.getBoundingClientRect();
+    const scale = box.height / p.offsetHeight || 1; // the card pop-up zooms as it opens
+    if (caret.bottom > box.bottom - 6) p.scrollTop += (caret.bottom - box.bottom + 6) / scale;
+    else if (caret.top < box.top)      p.scrollTop -= (box.top - caret.top) / scale;
+  }
 }
 
 // Removes everything between two points, joining the two lines. A collapsed
@@ -4059,7 +4258,8 @@ function attachRichNotes(root, onChange) {
 
   const histReset = text => {
     clearTimeout(hist.timer);
-    Object.assign(hist, { stack: [{ text, caret: { line: 0, ch: 0 } }], idx: 0, timer: null, pending: null });
+    const lines = rnParse(text), last = lines.length - 1;
+    Object.assign(hist, { stack: [{ text, caret: { line: last, ch: lines[last].text.length } }], idx: 0, timer: null, pending: null });
   };
 
   const histStep = dir => {
@@ -4073,13 +4273,18 @@ function attachRichNotes(root, onChange) {
     onChange(snap.text);
   };
 
+  const markEmpty = lines =>
+    root.classList.toggle('rn-empty', lines.length === 1 && !lines[0].list && !lines[0].text);
+
   const paint = (lines, caret) => {
     const top  = root.scrollTop;
     const html = rnRender(lines);
-    if (root.innerHTML !== html) root.innerHTML = html;
-    root.classList.toggle('rn-empty', lines.length === 1 && !lines[0].list && !lines[0].text);
+    const redrawn = root.innerHTML !== html;
+    if (redrawn) root.innerHTML = html;
+    markEmpty(lines);
     if (caret && document.activeElement === root) rnSetCaret(root, caret);
     root.scrollTop = top;
+    if (redrawn && caret && document.activeElement === root) rnReveal(root);
   };
 
   const commit = (lines, caret, structural) => {
@@ -4096,130 +4301,180 @@ function attachRichNotes(root, onChange) {
   });
 
   root.addEventListener('input', () => {
-    if (composing) return;
+    // Mid-word on a phone keyboard: repainting would break the word off, but the
+    // text so far is still stored, so closing the note now loses nothing.
+    if (composing) {
+      const lines = rnDom(root);
+      markEmpty(lines);
+      onChange(rnStringify(lines));
+      return;
+    }
     const caret = rnCaret(root) || { line: 0, ch: 0 };
     const lines = rnDom(root);
     commit(lines, rnPromote(lines, caret) || caret);
   });
 
+  // ── Structural edits ──
+  // Called from keydown, from beforeinput (phone keyboards often report neither
+  // Enter nor Backspace as keys) and from the formatting buttons.
+
+  // { lines, start, end } for the current selection, or null when the caret is elsewhere
+  const here = () => (rnCaret(root) ? { lines: rnDom(root), ...rnSelection(root) } : null);
+  const isCollapsed = ({ start, end }) => start.line === end.line && start.ch === end.ch;
+  // Keeps a selection selected, so the same lines can be moved again
+  const keep = h => (isCollapsed(h) ? h.start : { ...h.start, end: h.end });
+
+  // Nests the selected lines one level, or lifts them. A line can never sit
+  // deeper than one level below the line above it, so the first line of a note
+  // (and the first child of any item) cannot be indented.
+  const indent = dir => {
+    const h = here();
+    if (!h) return;
+    const { lines, start, end } = h;
+    const prev = lines[start.line - 1];
+    const cap  = prev ? Math.min(prev.indent + 1, RN_MAX_INDENT) : 0;
+    if (dir > 0 && lines[start.line].indent >= cap) return;
+    for (let i = start.line; i <= end.line; i++) {
+      lines[i].indent = Math.max(0, Math.min(lines[i].indent + dir, RN_MAX_INDENT));
+    }
+    commit(lines, keep(h), true);
+  };
+
+  const toggleList = kind => {
+    const h = here();
+    if (!h) return;
+    const picked = h.lines.slice(h.start.line, h.end.line + 1);
+    const off = picked.every(l => l.list === kind);
+    picked.forEach(l => { l.list = off ? null : kind; });
+    commit(h.lines, keep(h), true);
+  };
+
+  const enter = plain => {
+    const h = here();
+    if (!h) return;
+    const { lines, start, end } = h;
+    const at  = rnCut(lines, start, end);
+    const cur = lines[at.line];
+    // Enter on an item that is still empty leaves the list rather than
+    // adding another empty one -- the usual way back to plain text.
+    if (cur.list && !cur.text && !plain) {
+      if (cur.indent > 0) cur.indent--;
+      else cur.list = null;
+      commit(lines, { line: at.line, ch: 0 }, true);
+      return;
+    }
+    const rest = cur.text.slice(at.ch);
+    cur.text   = cur.text.slice(0, at.ch);
+    // Shift+Enter breaks the line without carrying the list on
+    lines.splice(at.line + 1, 0, rnLine(cur.indent, plain ? null : cur.list, rest));
+    commit(lines, { line: at.line + 1, ch: 0 }, true);
+  };
+
+  // At the head of a line: drop its marker, then its indent, then join it to the
+  // line above. False when it is an ordinary deletion the browser should do.
+  const backspace = () => {
+    const h = here();
+    if (!h || !isCollapsed(h) || h.start.ch !== 0) return false;
+    const { lines, start: { line } } = h, cur = lines[line];
+    if (cur.list)        { if (cur.indent > 0) cur.indent--; else cur.list = null; }
+    else if (cur.indent) { cur.indent--; }
+    else if (line)       {
+      const prev = lines[line - 1], ch = prev.text.length;
+      prev.text += cur.text;
+      lines.splice(line, 1);
+      commit(lines, { line: line - 1, ch }, true);
+      return true;
+    } else { return true; }
+    commit(lines, { line, ch: 0 }, true);
+    return true;
+  };
+
+  // Delete at the end of a line pulls the next one up
+  const deleteForward = () => {
+    const h = here();
+    if (!h || !isCollapsed(h)) return false;
+    const { lines, start } = h;
+    if (start.ch !== lines[start.line].text.length || start.line >= lines.length - 1) return false;
+    lines[start.line].text += lines[start.line + 1].text;
+    lines.splice(start.line + 1, 1);
+    commit(lines, start, true);
+    return true;
+  };
+
   root.addEventListener('keydown', e => {
     if (e.key === 'Escape') { root.blur(); return; }
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z') {
-      e.preventDefault();
-      histStep(e.shiftKey ? 1 : -1);
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
-      e.preventDefault();
-      histStep(1);
-      return;
-    }
-    const caret = rnCaret(root);
-    if (!caret) return;
-    const sel       = window.getSelection();
-    const collapsed = !sel.rangeCount || sel.getRangeAt(0).collapsed;
-
-    // Tab nests the selected lines one level, Shift+Tab lifts them. A line can
-    // never sit deeper than one level below the line above it, so the first
-    // line of a note (and the first child of any item) cannot be indented.
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const lines = rnDom(root);
-      const { start, end } = collapsed ? { start: caret, end: caret } : rnSelection(root);
-      const dir  = e.shiftKey ? -1 : 1;
-      const prev = lines[start.line - 1];
-      const cap  = prev ? Math.min(prev.indent + 1, RN_MAX_INDENT) : 0;
-      if (dir > 0 && lines[start.line].indent >= cap) return;
-      for (let i = start.line; i <= end.line; i++) {
-        lines[i].indent = Math.max(0, Math.min(lines[i].indent + dir, RN_MAX_INDENT));
-      }
-      commit(lines, caret, true);
-      return;
-    }
-
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const lines = rnDom(root);
-      const { start, end } = collapsed ? { start: caret, end: caret } : rnSelection(root);
-      const at  = rnCut(lines, start, end);
-      const cur = lines[at.line];
-      // Enter on an item that is still empty leaves the list rather than
-      // adding another empty one -- the usual way back to plain text.
-      if (cur.list && !cur.text && !e.shiftKey) {
-        if (cur.indent > 0) cur.indent--;
-        else cur.list = null;
-        commit(lines, { line: at.line, ch: 0 }, true);
-        return;
-      }
-      const rest = cur.text.slice(at.ch);
-      cur.text   = cur.text.slice(0, at.ch);
-      // Shift+Enter breaks the line without carrying the list on
-      lines.splice(at.line + 1, 0, rnLine(cur.indent, e.shiftKey ? null : cur.list, rest));
-      commit(lines, { line: at.line + 1, ch: 0 }, true);
-      return;
-    }
-
-    if (e.key === 'Backspace' && collapsed && caret.ch === 0) {
-      const lines = rnDom(root);
-      const cur   = lines[caret.line];
-      e.preventDefault();
-      if (cur.list)         { if (cur.indent > 0) cur.indent--; else cur.list = null; }
-      else if (cur.indent)  { cur.indent--; }
-      else if (caret.line)  {
-        const prev = lines[caret.line - 1];
-        const ch   = prev.text.length;
-        prev.text += cur.text;
-        lines.splice(caret.line, 1);
-        commit(lines, { line: caret.line - 1, ch }, true);
-        return;
-      } else { return; }
-      commit(lines, { line: caret.line, ch: 0 }, true);
-      return;
-    }
-
-    if (e.key === 'Delete' && collapsed) {
-      const lines = rnDom(root);
-      const cur   = lines[caret.line];
-      if (caret.ch === cur.text.length && caret.line < lines.length - 1) {
-        e.preventDefault();
-        cur.text += lines[caret.line + 1].text;
-        lines.splice(caret.line + 1, 1);
-        commit(lines, caret, true);
-      }
-      return;
-    }
+    const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
+    if (mod && !e.altKey && key === 'z') { e.preventDefault(); histStep(e.shiftKey ? 1 : -1); return; }
+    if (mod && key === 'y')              { e.preventDefault(); histStep(1); return; }
+    if (e.key === 'Tab')                 { e.preventDefault(); indent(e.shiftKey ? -1 : 1); return; }
+    if (e.key === 'Enter')               { e.preventDefault(); enter(e.shiftKey); return; }
+    if (e.key === 'Backspace' && backspace())     { e.preventDefault(); return; }
+    if (e.key === 'Delete'    && deleteForward()) { e.preventDefault(); return; }
   });
+
+  // Anything keydown handled never gets here
+  root.addEventListener('beforeinput', e => {
+    if (e.isComposing || !e.cancelable) return;
+    const type = e.inputType;
+    if (type === 'insertParagraph' || type === 'insertLineBreak') { e.preventDefault(); enter(false); }
+    else if (type === 'deleteContentBackward') { if (backspace()) e.preventDefault(); }
+    else if (type === 'deleteContentForward')  { if (deleteForward()) e.preventDefault(); }
+    else if (type === 'historyUndo') { e.preventDefault(); histStep(-1); }
+    else if (type === 'historyRedo') { e.preventDefault(); histStep(1); }
+    else if (type.startsWith('format')) e.preventDefault(); // notes are plain text
+  });
+
+  // The markers are drawn by CSS, so a plain copy would leave them behind
+  const copy = e => {
+    const h = here();
+    if (!h || isCollapsed(h)) return;
+    e.preventDefault();
+    const { lines, start, end } = h;
+    let text = lines[start.line].text.slice(start.ch, end.ch);
+    if (start.line !== end.line) {
+      const part = lines.slice(start.line, end.line + 1).map(l => ({ ...l }));
+      part[part.length - 1].text = part[part.length - 1].text.slice(0, end.ch);
+      part[0].text = part[0].text.slice(start.ch);
+      if (start.ch > 0) Object.assign(part[0], { list: null, indent: 0 }); // began mid-line
+      text = rnStringify(part);
+    }
+    e.clipboardData.setData('text/plain', text);
+    if (e.type === 'cut') commit(lines, rnCut(lines, start, end), true);
+  };
+  root.addEventListener('copy', copy);
+  root.addEventListener('cut', copy);
 
   // Paste arrives as plain text and is parsed for markers, so a list copied
   // from anywhere lands as a list.
   root.addEventListener('paste', e => {
     e.preventDefault();
-    const text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
-    if (!text) return;
-    const lines = rnDom(root);
-    const { start, end } = rnSelection(root);
+    const text = ((e.clipboardData || window.clipboardData).getData('text/plain') || '')
+      .replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    const h = here();
+    if (!text || !h) return;
+    const { lines, start, end } = h;
     const at   = rnCut(lines, start, end);
-    const ins  = rnParse(text.replace(/\r\n?/g, '\n'));
+    const ins  = rnParse(text);
     const cur  = lines[at.line];
-    const tail = cur.text.slice(at.ch);
-    let caret;
-    if (!cur.text && !cur.list) {
-      lines.splice(at.line, 1, ...ins);
-      const last = lines[at.line + ins.length - 1];
-      caret = { line: at.line + ins.length - 1, ch: last.text.length };
-      last.text += tail;
-    } else if (ins.length > 1) {
-      cur.text = cur.text.slice(0, at.ch) + ins[0].text;
-      lines.splice(at.line + 1, 0, ...ins.slice(1));
-      const last = lines[at.line + ins.length - 1];
-      caret = { line: at.line + ins.length - 1, ch: last.text.length };
-      last.text += tail;
+    const head = cur.text.slice(0, at.ch), tail = cur.text.slice(at.ch);
+    const isList = ins.some(l => l.list);
+    let first = at.line;
+    if (isList && (ins.length > 1 || !cur.text)) {
+      // A list keeps its own markers, nested under where it lands, and starts
+      // on a new line unless this one is empty
+      ins.forEach(l => { l.indent = Math.min(l.indent + cur.indent, RN_MAX_INDENT); });
+      if (head) { cur.text = head; first++; }
+      lines.splice(first, head ? 0 : 1, ...ins);
     } else {
-      cur.text = cur.text.slice(0, at.ch) + ins[0].text;
-      caret = { line: at.line, ch: cur.text.length };
-      cur.text += tail;
+      // Plain text joins this line; further lines continue its list, if any
+      ins.slice(1).forEach(l => { if (cur.list && l.text) Object.assign(l, { list: cur.list, indent: cur.indent }); });
+      ins[0].text = text.split('\n')[0]; // as it was, leading space and all: it lands mid-line
+      cur.text = head + ins[0].text;
+      lines.splice(at.line + 1, 0, ...ins.slice(1));
     }
-    commit(lines, caret, true);
+    const line = first + ins.length - 1, ch = lines[line].text.length;
+    lines[line].text += tail;
+    commit(lines, { line, ch }, true);
   });
 
   paint(rnDom(root), null); // normalize whatever markup it was rendered with
@@ -4229,13 +4484,42 @@ function attachRichNotes(root, onChange) {
     el: root,
     get value() { return rnStringify(rnDom(root)); },
     set(text) { paint(rnParse(text), null); histReset(rnStringify(rnParse(text))); },
+    // Takes text changed on another device, keeping the caret where it was
+    sync(text) {
+      const next = rnStringify(rnParse(text));
+      if (composing || next === this.value) return;
+      paint(rnParse(text), rnCaret(root));
+      histReset(next);
+    },
+    indent, toggleList,
     focusLine(idx) {
       root.focus();
       const lines = rnDom(root);
       const i = idx == null ? lines.length - 1 : Math.max(0, Math.min(idx, lines.length - 1));
       rnSetCaret(root, { line: i, ch: lines[i].text.length });
+      rnReveal(root);
     },
   };
+}
+
+// List and indent buttons, for keyboards without a Tab key (shown on phones)
+function attachNoteTools(notes, host) {
+  [['\u2022', 'Bulleted list', () => notes.toggleList('bullet')],
+   ['1.',      'Numbered list', () => notes.toggleList('number')],
+   ['\u21E4', 'Outdent',       () => notes.indent(-1)],
+   ['\u21E5', 'Indent',        () => notes.indent(1)]].forEach(([label, name, run]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    b.addEventListener('mousedown', e => e.preventDefault()); // keep the caret, and the keyboard up
+    b.addEventListener('click', () => {
+      if (document.activeElement !== notes.el) notes.focusLine();
+      run();
+    });
+    host.append(b);
+  });
 }
 
 // ── Cards ─────────────────────────────────────────────────────────
@@ -4280,7 +4564,7 @@ function renderCards() {
     });
 
     const notesEl = card.querySelector('.card-notes');
-    attachRichNotes(notesEl, text => {
+    notesEl.richNotes = attachRichNotes(notesEl, text => {
       const c = (state.cards || []).find(x => x.id === id);
       if (c) { c.text = text; scheduleSave(); }
     });
@@ -4344,6 +4628,7 @@ function renderCards() {
     if (!state.cards) state.cards = [];
     state.cards.push({ id, title: '', text: '' });
     save(); renderCards();
+    if (isMobileViewport()) { openCardModal(id); cardModalNew = true; return; }
     requestAnimationFrame(() => document.querySelector(`[data-id="${id}"] .card-title`)?.focus());
   });
   grid.appendChild(addBtn);
@@ -4354,11 +4639,13 @@ function isMobileViewport() {
 }
 
 let cardModalId = null;
+let cardModalNew = false; // opened by Add Card, so closing it blank adds nothing
 
 function openCardModal(id) {
   const c = (state.cards || []).find(x => x.id === id);
   if (!c) return;
   cardModalId = id;
+  cardModalNew = false;
   const titleEl = document.getElementById('card-modal-title');
   titleEl.value = c.title || '';
   cardModalNotes.set(c.text || '');
@@ -4367,7 +4654,13 @@ function openCardModal(id) {
 }
 
 function closeCardModal() {
+  const c = (state.cards || []).find(x => x.id === cardModalId);
+  if (c && cardModalNew && !(c.title || '').trim() && !(c.text || '').trim()) {
+    state.cards = state.cards.filter(x => x !== c);
+    save();
+  }
   cardModalId = null;
+  document.activeElement?.blur?.(); // puts the phone keyboard away
   document.getElementById('card-modal-backdrop').classList.remove('open');
   renderCards();
 }
@@ -4387,10 +4680,34 @@ const cardModalNotes = attachRichNotes(document.getElementById('card-modal-text'
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && cardModalId) closeCardModal();
 });
+attachNoteTools(cardModalNotes, document.getElementById('card-modal-tools'));
 document.getElementById('card-modal-close').addEventListener('click', closeCardModal);
-document.getElementById('card-modal-backdrop').addEventListener('click', e => {
-  if (e.target.id === 'card-modal-backdrop') closeCardModal();
-});
+
+// Closes on a click that both starts and ends outside, so selecting text and
+// letting go past the edge doesn't close what you were editing.
+function closeOnBackdrop(id, close) {
+  const el = document.getElementById(id);
+  let from = null;
+  el.addEventListener('pointerdown', e => { from = e.target; });
+  el.addEventListener('click', e => { if (e.target === el && from === el) close(); from = null; });
+}
+closeOnBackdrop('card-modal-backdrop', closeCardModal);
+
+// The phone keyboard covers the page without resizing it. Publish what is still
+// visible so an open sheet or card can sit above the keyboard.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fit = () => {
+    const zoomed = vv.scale > 1.01;
+    const kb = zoomed ? 0 : Math.max(0, document.documentElement.clientHeight - vv.height - vv.offsetTop);
+    const css = document.documentElement.style;
+    css.setProperty('--kb', `${kb > 60 ? kb : 0}px`); // smaller is the browser's own bars
+    css.setProperty('--vv-top', `${kb > 60 ? vv.offsetTop : 0}px`);
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+})();
 
 // Wires a drag handle so touch input requires a brief hold before the drag
 // starts (so a quick tap or a scroll swipe doesn't trigger it); mouse/pen
@@ -4497,9 +4814,11 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
   document.body.appendChild(itemEl);
   bin.classList.add('visible');
 
-  let overBin = false, overTodos = false, lastDx = 0, lastDy = 0;
+  let overBin = false, overTodos = false, lastDx = 0, lastDy = 0, lastMove = null;
+  const edge = edgeScroll(() => onMove(lastMove));
 
   function onMove(e) {
+    lastMove = e;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     lastDx = dx; lastDy = dy;
     const rot = Math.max(-6, Math.min(6, dx * 0.06));
@@ -4508,6 +4827,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
     if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
+    edge.at(e.clientY, overBin);
     if (overBin) {
       if (overTodos) { overTodos = false; todosSection.classList.remove('cross-drop-hover'); }
       return;
@@ -4553,6 +4873,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
     document.removeEventListener('pointermove', onMove, true);
     document.removeEventListener('pointerup', finish, true);
     document.removeEventListener('pointercancel', finish, true);
+    edge.stop();
     bin.classList.remove('visible', 'hover');
     todosSection.classList.remove('cross-drop-hover');
 
@@ -4583,10 +4904,12 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
         itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
         itemEl.style.opacity   = '0';
       }, () => {
+        const undo = snapshotDay(['todos', 'cards']);
         state.cards = (state.cards || []).filter(x => x.id !== id);
         if (!state.todos[viewDate]) state.todos[viewDate] = [];
         state.todos[viewDate].push({ id: 'u' + Date.now(), text: cardText, done: false });
         save(); renderCards(); render();
+        showUndo('Card turned into a task', undo, () => {});
       });
     } else {
       const phRect = placeholder.getBoundingClientRect();
@@ -4598,10 +4921,10 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
         else if (child.classList.contains('card') && child.dataset.id !== id) newOrderIds.push(child.dataset.id);
       }
       if (!newOrderIds.includes(id)) newOrderIds.push(id);
-      const cardMap      = Object.fromEntries((state.cards || []).map(c => [c.id, c]));
-      const prevOrder    = (state.cards || []).map(c => c.id).join(',');
-      const orderChanged = newOrderIds.join(',') !== prevOrder;
-      state.cards = newOrderIds.map(i => cardMap[i]).filter(Boolean);
+      const cur  = state.cards || [];
+      const next = reorder(cur, newOrderIds);
+      const orderChanged = next.some((x, i) => x !== cur[i]);
+      state.cards = next;
 
       settleAndCleanup('settling', () => {
         itemEl.style.transform = `translate(${tx}px, ${ty}px) rotate(0deg)`;
@@ -4618,6 +4941,36 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
 }
 
 // ── Todo drag: reorder, or drop on the completion bin ──────────────
+
+// Puts the items named in ids into that order, within the slots they already
+// hold. Anything not named (finished tasks, items that arrived mid-drag) stays.
+function reorder(list, ids) {
+  const byId = new Map(list.map(x => [x.id, x]));
+  const next = ids.map(id => byId.get(id)).filter(Boolean);
+  const named = new Set(next.map(x => x.id));
+  return list.map(x => named.has(x.id) ? next.shift() : x);
+}
+
+// Scrolls the page while something is held near the top or bottom edge, so a
+// drag can reach past what fits on the screen. onScroll re-checks the target.
+function edgeScroll(onScroll) {
+  let speed = 0, raf = 0;
+  const step = () => {
+    const was = scrollY;
+    if (speed) scrollBy(0, speed);
+    if (!speed || scrollY === was) { raf = 0; return; }
+    onScroll();
+    raf = requestAnimationFrame(step);
+  };
+  return {
+    at(y, blocked) {
+      const top = 70, bottom = innerHeight - (isMobileViewport() ? 120 : 70);
+      speed = blocked ? 0 : y < top ? -Math.ceil((top - y) / 6) : y > bottom ? Math.ceil((y - bottom) / 6) : 0;
+      if (speed && !raf) raf = requestAnimationFrame(step);
+    },
+    stop() { speed = 0; cancelAnimationFrame(raf); },
+  };
+}
 
 function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   const list = document.getElementById('todo-list');
@@ -4640,9 +4993,11 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   document.body.appendChild(itemEl);
   bin.classList.add('visible');
 
-  let overBin = false, overCards = false, lastDx = 0, lastDy = 0;
+  let overBin = false, overCards = false, lastDx = 0, lastDy = 0, lastMove = null;
+  const edge = edgeScroll(() => onMove(lastMove));
 
   function onMove(e) {
+    lastMove = e;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     lastDx = dx; lastDy = dy;
     const rot = Math.max(-6, Math.min(6, dx * 0.06));
@@ -4651,6 +5006,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
     if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
+    edge.at(e.clientY, overBin);
     if (overBin) {
       if (overCards) { overCards = false; cardsSection.classList.remove('cross-drop-hover'); }
       return;
@@ -4692,6 +5048,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     document.removeEventListener('pointermove', onMove, true);
     document.removeEventListener('pointerup', finish, true);
     document.removeEventListener('pointercancel', finish, true);
+    edge.stop();
     bin.classList.remove('visible', 'hover');
     cardsSection.classList.remove('cross-drop-hover');
 
@@ -4710,6 +5067,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         if (t) {
           t.done = true;
           playCheck();
+          burstFrom(bin);
           // Keep every duplicate of this id (from earlier carryovers) in sync —
           // see carryOver()'s doneIds check for why this matters
           for (const date of Object.keys(state.todos)) {
@@ -4725,10 +5083,12 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
         itemEl.style.opacity   = '0';
       }, () => {
+        const undo = snapshotDay(['todos', 'cards']);
         state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== id);
         if (!state.cards) state.cards = [];
         state.cards.push({ id: 'c' + Date.now(), title: todoNow.text.trim(), text: '' });
         save(); render(); renderCards();
+        showUndo('Task turned into a card', undo, () => {});
       });
     } else {
       const phRect = placeholder.getBoundingClientRect();
@@ -4740,10 +5100,13 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         else if (child.classList.contains('todo-item') && child.dataset.id !== id) newIds.push(child.dataset.id);
       }
       if (!newIds.includes(id)) newIds.push(id);
-      const map         = Object.fromEntries((state.todos[viewDate] || []).map(x => [x.id, x]));
-      const prevOrder    = (state.todos[viewDate] || []).map(x => x.id).join(',');
-      const orderChanged = newIds.join(',') !== prevOrder;
-      state.todos[viewDate] = newIds.map(i => map[i]).filter(Boolean);
+      // Finished tasks are only drawn at the bottom, so an open task is ordered
+      // among the open ones and the finished keep their saved place.
+      const cur    = state.todos[viewDate] || [];
+      const isDone = new Map(cur.map(x => [x.id, !!x.done]));
+      const next   = reorder(cur, newIds.filter(i => isDone.get(i) === isDone.get(id)));
+      const orderChanged = next.some((x, i) => x !== cur[i]);
+      state.todos[viewDate] = next;
 
       settleAndCleanup('settling', () => {
         itemEl.style.transform = `translate(${tx}px, ${ty}px) rotate(0deg)`;
@@ -4799,98 +5162,123 @@ const MOVE_TIMER = {
   startRemaining: 0
 };
 
+const groceryRemovals = new Map(); // item id -> timer, while a ticked item waits to be removed
 let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries() runs during cache-first render
 
 // ── Init ──────────────────────────────────────────────────────────
 
-(async () => {
+function paintAll() {
+  paintLater = false;
+  render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
+}
+
+// A redraw the user didn't ask for (a refresh, a timer running out) must not
+// close the field they are typing in or drop the row they are dragging. It
+// waits until they are done.
+let paintLater = false;
+function busyEditing() {
+  const a = document.activeElement;
+  return pressing
+    || !!document.querySelector('.dragging, .settling, .completing, .habit-dragging')
+    || !!(a && a.matches('input, textarea, [contenteditable="true"]')
+          && a.closest('#todo-list, #cards-grid, #grocery-list, #sidebar-habits, #mob-habits-content'));
+}
+function paintWhenFree() {
+  if (busyEditing()) paintLater = true; else paintAll();
+}
+const retryPaint = ms => { if (paintLater) setTimeout(() => { if (paintLater) paintWhenFree(); }, ms); };
+document.addEventListener('focusout',  () => retryPaint(80));
+document.addEventListener('pointerup', () => { retryPaint(80); retryPaint(700); }); // 700: after a drag settles
+
+(() => {
   // Cache-first: render immediately from localStorage if available
-  const cached = localStorage.getItem(CACHE_KEY);
-  if (cached) {
-    try { absorb(JSON.parse(cached)); loadedOnce = true; } catch {}
-    render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderHabitsSidebar(); renderCards();
-    syncStatus('synced');
-  } else {
-    // No cache — show skeleton until remote loads
-    renderSkeleton();
-  }
-
-  // Background fetch from JSONBin (source of truth)
   try {
-    const remote = await binFetch();
-    const remoteJson = JSON.stringify(remote);
-    const localJson  = JSON.stringify(state);
-    if (Array.isArray(remote.habits) || remote.todos) {
-      absorb(remote);
-    } else {
-      stateReady = true; // no remote data — JSONBin is blank, safe to push local
-      await binSave(state);
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      setState(normalise(JSON.parse(cached)));
+      loadedOnce = true;
+      const stored = localStorage.getItem(BASE_KEY);
+      base = stored ? JSON.parse(stored) : JSON.parse(JSON.stringify(state));
     }
-    loadedOnce = true;
-    stateReady = true;
-    carryOver();
-    updateCache();
-    syncStatus('synced');
-    syncCalendar();
-
-    // Re-render only if data actually changed; defer if user is actively typing
-    if (remoteJson !== localJson) {
-      const active = document.activeElement;
-      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-      const doRender = () => {
-        render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
-      };
-      if (isTyping) {
-        active.addEventListener('blur', doRender, { once: true });
-      } else {
-        doRender();
-      }
-    } else if (!cached) {
-      render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
-    }
-  } catch (e) {
-    console.warn('Load failed:', e);
-    stateReady = loadedOnce; // fetch failed — fall back to local cache if there is one
-    syncStatus('error');
-    if (!cached && e.message !== 'signed out') showSyncError();
-  }
+  } catch {}
+  if (loadedOnce) { paintAll(); syncStatus('synced'); }
+  else { base = normalise({}); renderSkeleton(); } // no cache — skeleton until the server answers
+  refreshFromRemote();
 })();
 
-// Shared resume/refresh path: re-fetch remote, re-render, and correctly
-// reflect the outcome on the sync dot (the previous bfcache handler below
-// never touched syncStatus at all, so a dot left red from an earlier
-// failure would stay red forever even after a later resume succeeded).
-let refreshing = false;
+// Fetches the server copy, merges it with anything changed here, and redraws.
+// Used on load, on returning to the tab, by the poll, and by the sync dot.
 async function refreshFromRemote() {
   if (refreshing) return;
   refreshing = true;
-  refreshInFlight = true;
-  localEditDuringRefresh = false;
   stateReady = false;
+  clearTimeout(saveTimer); // an unsent edit is merged below, then sent
+  saveTimer = null;
   syncStatus('saving');
+  let signedOut = false;
   try {
+    await saving; // or the fetch could return the copy from just before that save
     const remote = await binFetch();
-    refreshInFlight = false;
+    const first  = !loadedOnce, before = JSON.stringify(state);
+    if (Array.isArray(remote.habits) || remote.todos) {
+      const theirs = normalise(remote);
+      setState(merge3(base, JSON.parse(before), theirs));
+      setBase(JSON.stringify(theirs));
+    } else {
+      base = {}; // nothing stored yet — send what is here
+    }
     loadedOnce = true;
-    // Skip the merge if the user changed something while the fetch was in
-    // flight: that edit exists only in local state, so absorb() would discard
-    // it. Local wins and gets pushed up in the finally below.
-    if (!localEditDuringRefresh && (Array.isArray(remote.habits) || remote.todos)) absorb(remote);
+    carryOver();
     updateCache();
-    render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderProjectsPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
+    if (first || JSON.stringify(state) !== before) { refreshOpenEditors(); paintWhenFree(); }
+    else renderCloseRow(); // depends on the time of day, not on the data
     syncStatus('synced');
     hideSyncError();
+    syncCalendar();
   } catch (e) {
     console.warn('Refresh failed:', e);
+    signedOut = e.message === 'signed out';
     syncStatus('error');
+    if (loadedOnce) carryOver();
+    else if (!signedOut) showSyncError();
   } finally {
-    refreshInFlight = false;
-    stateReady = loadedOnce;
-    if (loadedOnce) { carryOver(); syncCalendar(); }
-    // Runs on the failure path too -- a dropped save still needs persisting
-    if (localEditDuringRefresh) { localEditDuringRefresh = false; save(); }
     refreshing = false;
+    stateReady = loadedOnce;
+    if (!signedOut && unsynced()) scheduleSave();
   }
+}
+
+// Editors that stay open through a refresh take the merged text, or the next
+// keystroke would write the old text back over it.
+function refreshOpenEditors() {
+  if (cardModalId) {
+    const c = (state.cards || []).find(x => x.id === cardModalId);
+    if (!c) closeCardModal();
+    else {
+      const title = document.getElementById('card-modal-title');
+      if (title.value !== (c.title || '')) title.value = c.title || '';
+      cardModalNotes.sync(c.text || '');
+    }
+  }
+  if (recipeDetailId) {
+    const r = (state.recipes || []).find(x => x.id === recipeDetailId);
+    if (r) recipeNotes.sync(r.note || ''); else closeRecipeDetail();
+  } else renderRecipes();
+  const card = document.activeElement?.closest?.('#cards-grid .card');
+  const c = card && (state.cards || []).find(x => x.id === card.dataset.id);
+  if (c) {
+    const title = card.querySelector('.card-title');
+    if (title.value !== (c.title || '')) title.value = c.title || '';
+    card.querySelector('.card-notes').richNotes.sync(c.text || '');
+  }
+}
+
+// TODAY is a const, so a new day means a reload. Text still being typed is
+// filed first; it is in the cache by then and is sent after the reload.
+function reloadForNewDay() {
+  if (todoEdit) todoEdit.commit(true);
+  commitAddInput();
+  location.reload();
 }
 
 // On bfcache tab restore, re-fetch remote before allowing any writes. A tab
@@ -4899,17 +5287,24 @@ async function refreshFromRemote() {
 // yesterday. With a save pending it re-fetches, and a later poll reloads.
 window.addEventListener('pageshow', e => {
   if (!e.persisted) return;
-  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { location.reload(); return; }
+  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { reloadForNewDay(); return; }
   refreshFromRemote();
 });
 
 // PWA resumed from the background (iOS app switcher, etc.) -- the standard
 // way to detect this for a home-screen web app, per Page Visibility API
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
-  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { location.reload(); return; }
+  if (document.visibilityState !== 'visible') {
+    // A phone may freeze or drop the page from here, so don't sit on an unsent edit
+    if (saveTimer) pushState(true);
+    return;
+  }
+  if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { reloadForNewDay(); return; }
   refreshFromRemote();
 });
+
+// Back online after a dropped connection: fetch, merge, send what is waiting
+window.addEventListener('online', () => refreshFromRemote());
 
 // A tab left open and visible -- a second monitor, a pinned tab -- never fired
 // visibilitychange, so it could sit on hours-old data. Poll quietly while the
@@ -4930,7 +5325,7 @@ setInterval(() => {
   if (Date.now() - lastTypedAt < TYPING_QUIET_MS) return;
   // Past midnight TODAY is wrong, and it is a const read by every render and
   // by carryOver, so the honest fix is a reload rather than a re-fetch.
-  if (dateStr(0) !== TODAY) { location.reload(); return; }
+  if (dateStr(0) !== TODAY) { reloadForNewDay(); return; }
   refreshFromRemote();
 }, STALE_POLL_MS);
 
@@ -5043,6 +5438,18 @@ document.querySelectorAll('.check-sound').forEach((box, _, all) => {
   });
 });
 
+// iPhone Safari has no Notification outside a home-screen app, and Android
+// Chrome refuses the constructor. Neither may stop a timer.
+function askToNotify() {
+  try { if (Notification.permission === 'default') Notification.requestPermission(); } catch (_) {}
+}
+function notify(title, options) {
+  try {
+    if (Notification.permission === 'granted' && document.visibilityState === 'hidden')
+      new Notification(title, { icon: '/apple-touch-icon.png', ...options });
+  } catch (_) {}
+}
+
 function pomoRender() {
   const timeEl = document.getElementById('pomo-time');
   const display = pomoFmt(Math.ceil(pomoCalcRemaining()));
@@ -5111,13 +5518,10 @@ function pomoAdvance() {
   save();
   POMO.remaining = POMO.duration;
   playAlarm();
-  if (Notification.permission === 'granted' && document.visibilityState === 'hidden') {
-    const body = POMO.currentTask ? `Nice work on "${POMO.currentTask}". Session complete.` : 'Focus session complete.';
-    new Notification('Pomodoro', { body, icon: '/apple-touch-icon.png', tag: 'pomodoro' });
-  }
+  notify('Pomodoro', { tag: 'pomodoro', body: POMO.currentTask ? `Nice work on "${POMO.currentTask}". Session complete.` : 'Focus session complete.' });
   pomoSaveState();
   pomoRender();
-  render();
+  if (busyEditing()) paintLater = true; else render(); // don't close a field mid-sentence
 }
 
 function pomoToggle() {
@@ -5126,7 +5530,7 @@ function pomoToggle() {
     clearInterval(POMO.interval);
     POMO.running = false;
   } else {
-    if (Notification.permission === 'default') Notification.requestPermission();
+    askToNotify();
     unlockAudio();
     POMO.startedAt     = Date.now();
     POMO.startRemaining = POMO.remaining;
@@ -5228,9 +5632,7 @@ document.getElementById('mob-pomo-btn').addEventListener('click', pomoToggle);
 document.getElementById('pomo-fs-toggle').addEventListener('click', pomoToggle);
 document.getElementById('pomo-fs-reset').addEventListener('click', pomoReset);
 document.getElementById('pomo-modal-close').addEventListener('click', closePomoModal);
-document.getElementById('pomo-modal-backdrop').addEventListener('click', e => {
-  if (e.target.id === 'pomo-modal-backdrop') closePomoModal();
-});
+closeOnBackdrop('pomo-modal-backdrop', closePomoModal);
 document.getElementById('mob-pomo-time').addEventListener('click', openPomoModal);
 
 // Tap-to-edit focus session duration — only while paused
@@ -5317,9 +5719,7 @@ function moveTimerAdvance() {
   MOVE_TIMER.running = false;
   MOVE_TIMER.remaining = MOVE_TIMER.duration;
   playAlarm();
-  if (Notification.permission === 'granted' && document.visibilityState === 'hidden') {
-    new Notification('Time to move', { body: 'Get up and stretch for a minute or two.', icon: '/apple-touch-icon.png', tag: 'move-timer' });
-  }
+  notify('Time to move', { tag: 'move-timer', body: 'Get up and stretch for a minute or two.' });
   moveTimerSaveState();
   moveTimerRender();
 }
@@ -5330,7 +5730,7 @@ function moveTimerToggle() {
     clearInterval(MOVE_TIMER.interval);
     MOVE_TIMER.running = false;
   } else {
-    if (Notification.permission === 'default') Notification.requestPermission();
+    askToNotify();
     unlockAudio();
     MOVE_TIMER.startedAt      = Date.now();
     MOVE_TIMER.startRemaining = MOVE_TIMER.remaining;
@@ -5471,17 +5871,29 @@ function renderProjects() {
       if (p) { p.done = !p.done; save(); renderProjects(); renderProjectsPreview(); }
     });
     el.querySelector('.btn-del')?.addEventListener('click', () => {
-      state.projects = state.projects.filter(x => x.id !== el.dataset.id);
-      save(); renderProjects(); renderProjectsPreview();
+      const idx     = state.projects.findIndex(x => x.id === el.dataset.id);
+      const removed = state.projects[idx];
+      if (!removed) return;
+      state.projects = state.projects.filter(x => x.id !== removed.id);
+      save(); renderProjects(); renderProjectsPreview(); render();
+      showUndo('Project deleted',
+        () => { state.projects.splice(idx, 0, removed); save(); renderProjects(); renderProjectsPreview(); render(); },
+        () => {}
+      );
     });
   });
+}
+
+// On a phone this would bring up the keyboard over the list being opened
+function focusOnDesktop(id) {
+  if (!isMobileViewport()) document.getElementById(id).focus();
 }
 
 function openProjects() {
   closeGroceries(); closeRecipes(); closeMobHabits();
   document.getElementById('projects-panel').classList.add('open');
   document.getElementById('projects-backdrop').classList.add('open');
-  document.getElementById('projects-input').focus();
+  focusOnDesktop('projects-input');
 }
 function closeProjects() {
   document.getElementById('projects-panel').classList.remove('open');
@@ -5524,7 +5936,8 @@ function renderGroceries() {
   });
 
   const list  = document.getElementById('grocery-list');
-  const items = (state.groceries && state.groceries[groceryStore]) || [];
+  const store = groceryStore; // the tab can change while a ticked item waits to go
+  const items = (state.groceries && state.groceries[store]) || [];
   list.innerHTML = items.length
     ? items.map(it => `
       <div class="grocery-item${it.done ? ' done' : ''}" data-id="${esc(it.id)}">
@@ -5535,57 +5948,54 @@ function renderGroceries() {
 
   list.querySelectorAll('.grocery-item').forEach(el => {
     const id = el.dataset.id;
-    let pendingTimer = null;
 
     const checkSq = el.querySelector('.check-square');
     checkSq.addEventListener('click', () => {
-      const it = (state.groceries[groceryStore] || []).find(x => x.id === id);
-      if (!it) return;
+      const it = (state.groceries[store] || []).find(x => x.id === id);
+      if (!it || el.classList.contains('removing')) return;
 
-      if (el.classList.contains('removing')) return;
-
-      if (el.classList.contains('done')) {
-        // Tapped again during the pause -- cancel the pending removal
-        clearTimeout(pendingTimer);
-        it.done = false;
-        el.classList.remove('done');
-        checkSq.classList.remove('done');
-        scheduleSave();
-        return;
-      }
-
-      it.done = true;
-      el.classList.add('done');
-      checkSq.classList.add('done');
-      scheduleSave();
-
-      pendingTimer = setTimeout(() => {
-        el.classList.add('removing');
-        setTimeout(() => {
-          const currentItems = state.groceries[groceryStore] || [];
-          const idx = currentItems.findIndex(x => x.id === id);
-          if (idx === -1) return;
-          const removed = currentItems[idx];
-          state.groceries[groceryStore] = currentItems.filter(x => x.id !== id);
-          save(); renderGroceries(); renderGroceriesPreview();
-          showUndo('Item removed',
-            () => {
-              if (!state.groceries[groceryStore]) state.groceries[groceryStore] = [];
-              state.groceries[groceryStore].splice(idx, 0, { ...removed, done: false });
-              save(); renderGroceries(); renderGroceriesPreview();
-            },
-            () => {}
-          );
-        }, 320);
-      }, 1500);
+      // Tapping again during the pause cancels the removal
+      clearTimeout(groceryRemovals.get(id));
+      groceryRemovals.delete(id);
+      it.done = !it.done;
+      el.classList.toggle('done', it.done);
+      checkSq.classList.toggle('done', it.done);
+      save(); renderGroceriesPreview();
+      if (it.done) groceryRemovals.set(id, setTimeout(() => removeGroceryItem(store, id), 1500));
     });
 
     const textEl = el.querySelector('.grocery-item-text');
     textEl.addEventListener('input', () => {
-      const it = (state.groceries[groceryStore] || []).find(x => x.id === id);
-      if (it) { it.text = textEl.value; scheduleSave(); }
+      const it = (state.groceries[store] || []).find(x => x.id === id);
+      if (it) { it.text = textEl.value; scheduleSave(); renderGroceriesPreview(); }
     });
   });
+}
+
+// Slides one row out without redrawing the rest, so ticking several items in a
+// row neither cuts their animations short nor closes one being renamed.
+function removeGroceryItem(store, id) {
+  const row = () => document.querySelector(`#grocery-list .grocery-item[data-id="${CSS.escape(id)}"]`);
+  row()?.classList.add('removing');
+  setTimeout(() => {
+    groceryRemovals.delete(id);
+    const items = state.groceries[store] || [];
+    const idx   = items.findIndex(x => x.id === id);
+    if (idx === -1 || !items[idx].done) return;
+    const removed = items[idx];
+    state.groceries[store] = items.filter(x => x.id !== id);
+    save(); renderGroceriesPreview();
+    row()?.remove();
+    if (store === groceryStore && !state.groceries[store].length) renderGroceries();
+    showUndo('Item removed',
+      () => {
+        if (!state.groceries[store]) state.groceries[store] = [];
+        state.groceries[store].splice(idx, 0, { ...removed, done: false });
+        save(); renderGroceries(); renderGroceriesPreview();
+      },
+      () => {}
+    );
+  }, 320);
 }
 
 function addGroceryItem() {
@@ -5605,7 +6015,7 @@ function openGroceries() {
   renderGroceries();
   document.getElementById('groceries-panel').classList.add('open');
   document.getElementById('groceries-backdrop').classList.add('open');
-  document.getElementById('grocery-input').focus();
+  focusOnDesktop('grocery-input');
 }
 function closeGroceries() {
   document.getElementById('groceries-panel').classList.remove('open');
@@ -5671,6 +6081,8 @@ function openRecipeDetail(id) {
   const detailView = document.getElementById('recipes-detail-view');
   detailView.style.display = 'flex';
   recipeNotes.set(r.note || '');
+  detailView.scrollTop = 0;
+  if (r.note) return; // opened to be read: start at the top, without the keyboard
   void recipeNotes.el.offsetHeight; // force style/layout flush so iOS reads the real font-size before focusing
   recipeNotes.focusLine();
 }
@@ -5703,6 +6115,7 @@ const recipeNotes = attachRichNotes(document.getElementById('recipe-detail-notes
   const r = (state.recipes || []).find(x => x.id === recipeDetailId);
   if (r) { r.note = text; scheduleSave(); }
 });
+attachNoteTools(recipeNotes, document.getElementById('recipe-tools'));
 
 function openRecipes() {
   closeProjects(); closeGroceries(); closeMobHabits();
@@ -5710,7 +6123,7 @@ function openRecipes() {
   renderRecipes();
   document.getElementById('recipes-panel').classList.add('open');
   document.getElementById('recipes-backdrop').classList.add('open');
-  document.getElementById('recipes-input').focus();
+  focusOnDesktop('recipes-input');
 }
 function closeRecipes() {
   document.getElementById('recipes-panel').classList.remove('open');
@@ -5753,8 +6166,9 @@ document.getElementById('recipes-add-btn').addEventListener('click', addRecipeIt
     el.contentEditable = 'false';
     el.classList.remove('editing');
     if (!state.whyLog) state.whyLog = {};
-    state.whyLog[viewDate] = el.textContent.trim();
-    save(); renderWhy();
+    const why = el.textContent.trim();
+    if (why !== (state.whyLog[viewDate] || '')) { state.whyLog[viewDate] = why; save(); }
+    renderWhy();
   });
   el.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
@@ -5792,10 +6206,13 @@ document.addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    closeProjects(); closeMobHabits(); closeGroceries(); closePomoModal();
+    closeProjects(); closeMobHabits(); closeGroceries(); closeRecipes(); closePomoModal();
     document.body.classList.remove('focus-mode');
     document.querySelectorAll('.card.controls-open').forEach(c => c.classList.remove('controls-open'));
   }
+  // Plain letters only: Cmd+F is the browser's find, and nothing behind an open panel
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open], .projects-panel.open, .mobile-sheet.open, .card-modal-backdrop.open')) return;
   if (e.key === 'n' && !e.target.matches('input,textarea,[contenteditable]')) {
     e.preventDefault();
     document.getElementById('add-input').focus();
@@ -5998,7 +6415,12 @@ function showDatePreview() {
 document.getElementById('add-input').addEventListener('input', showDatePreview);
 
 // Clicking away with text typed commits it too, rather than discarding it
-document.getElementById('add-input').addEventListener('blur', commitAddInput);
+document.getElementById('add-input').addEventListener('blur', e => afterPress(() => {
+  // Still the active element: the whole window lost focus, not the field, so
+  // switching tabs to copy something keeps the half-typed task as it is
+  if (document.activeElement === e.target && !isMobileViewport()) return;
+  commitAddInput();
+}));
 
 // Fade the bottom of a card only while there is more text below the fold
 (() => {
