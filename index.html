@@ -1119,7 +1119,6 @@
       display: flex;
       align-items: center;
       flex-shrink: 0;
-      touch-action: none;
     }
     .habit-drag-handle:hover { color: var(--muted); }
     .habit-item.habit-dragging {
@@ -1232,7 +1231,6 @@
       transition: color 0.15s;
       margin-bottom: 2px;
       position: relative;
-      touch-action: none;
     }
     .card:hover .card-handle { color: var(--muted); }
     .card-handle:active { cursor: grabbing; }
@@ -1606,6 +1604,10 @@
     }
     @media (min-width: 961px) { .card-modal { max-width: 560px; max-height: 76vh; } }
     .card-modal-backdrop.open .card-modal { transform: scale(1); }
+    .card-modal-colors { display: none; }
+    .card-modal-colors button { width: 38px; height: 40px; border: none; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .card-modal-colors button::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--swatch); }
+    .card-modal-colors button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--swatch); }
     .card-modal-close {
       position: absolute;
       top: 12px; right: 14px;
@@ -1762,7 +1764,6 @@
     .sheet-content .habits-day-header span { width: 14px; font-size: 9px; }
     .sheet-content .sidebar-habit-row { padding: 12px 0 6px; }
     .sheet-content .sidebar-habit-meta { padding-bottom: 12px; }
-    .sheet-content .habit-drag-handle { padding: 8px 4px; margin: -8px -4px; }
     .sheet-content .habit-freq-editor { gap: 10px; }
     .sheet-content .habit-freq-pills { gap: 6px; }
     .sheet-content .freq-pill, .sheet-content .freq-step-btn { width: 30px; height: 30px; font-size: 12px; }
@@ -1798,12 +1799,9 @@
       transition: opacity 0.12s;
       user-select: none;
       -webkit-touch-callout: none;
-      touch-action: none;
     }
     .todo-item:hover .todo-drag-handle { opacity: 1; }
     .todo-drag-handle:active { cursor: grabbing; }
-    /* :hover doesn't reliably reveal the handle on touch, so keep it visible on mobile */
-    @media (max-width: 960px) { .todo-drag-handle { opacity: 1; } }
 
     .todo-item.dragging,
     .todo-item.settling,
@@ -2178,11 +2176,6 @@
       pointer-events: none;
     }
     .card:hover .card-colors { opacity: 1; pointer-events: auto; }
-    /* :hover doesn't reliably work on touch, so reveal color picker + delete on tap instead (see .card.controls-open below) */
-    @media (max-width: 960px) {
-      .card-colors { transition: none; }
-      .card.controls-open .card-colors { opacity: 1; pointer-events: auto; }
-    }
     .card-color-dot {
       width: 8px;
       height: 8px;
@@ -2232,7 +2225,6 @@
       .habit-item .btn-del, .project-item .btn-del { min-width: 36px; min-height: 36px; margin: -8px; }
 
       .check-circle::after, .check-square::after { inset: -12px -8px; }
-      .todo-drag-handle { padding: 10px 6px; margin: -10px -4px; }
       .nav-btn { padding: 12px 16px; margin: -8px 0; }
       .mobile-bar { padding: 6px 14px; }
       .mob-tab-btn { min-width: 44px; min-height: 44px; }
@@ -2240,20 +2232,38 @@
       .mob-pomo-btn { width: 40px; height: 40px; }
       .projects-close, .sheet-close, .recipe-back-btn { min-width: 44px; min-height: 44px; margin: -12px; }
       .recipes-header-left { gap: 18px; }
-      .card-colors { gap: 9px; }
-      .card-color-dot { width: 15px; height: 15px; }
+      /* A tap anywhere on a card opens it, and a swipe over it scrolls the page */
+      .card { cursor: pointer; }
+      .card-title, .card-notes { pointer-events: none; }
+      .card-modal { padding-top: 56px; }
+      .card-modal-colors { display: flex; position: absolute; top: 8px; left: 14px; }
 
       /* Stay above the on-screen keyboard; --kb is 0 while it is away */
       .projects-panel.open, .mobile-sheet.open { bottom: var(--kb, 0px); max-height: min(72vh, calc(100% - var(--kb, 0px) - 24px)); }
-      .card-modal-backdrop { top: var(--vv-top, 0px); bottom: var(--kb, 0px); padding: 16px; }
-      .card-modal { max-height: 100%; }
-      .card-modal-text { min-height: min(220px, calc(100vh - var(--kb, 0px) - 260px)); }
+      .card-modal-backdrop { padding: calc(var(--vv-top, 0px) + 16px) 16px calc(var(--kb, 0px) + 16px); }
+      .card-modal { max-height: 100%; min-height: min(380px, 100%); }
+      .card-modal-text { min-height: 0; }
       /* Fixed, these two sat on top of whatever task scrolled under them */
       .theme-btn, .sync-dot { position: absolute; }
       #recipes-detail-view .note-tools { position: sticky; bottom: -20px; padding-bottom: 12px; background: var(--surface); }
 
       /* The page behind an open sheet stays put */
       body:has(.projects-panel.open, .mobile-sheet.open, .card-modal-backdrop.open, .pomo-modal-backdrop.open) { overflow: hidden; }
+    }
+
+    /* Touch: items are dragged by holding them, so there are no handles, and
+       holding must not start a text selection. Safari needs the prefix. */
+    @media (pointer: coarse) {
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+      .todo-drag-handle, .habit-drag-handle, .add-row-spacer { display: none; }
+      .add-hint { padding-left: 30px; }
+      .habits-day-header, .sidebar-habit-meta { padding-left: 26px; }
+    }
+    @media (pointer: coarse) and (max-width: 960px) {
+      .card { padding-top: 14px; }
+      .card-handle { display: none; }
+      .card-title, .card-notes { -webkit-user-select: none; user-select: none; }
     }
   </style>
   <script>
@@ -2490,6 +2500,7 @@
 <!-- Mobile-only card focused-edit modal -->
 <div class="card-modal-backdrop" id="card-modal-backdrop">
   <div class="card-modal" id="card-modal">
+    <div class="card-modal-colors" id="card-modal-colors" role="group" aria-label="Card color"></div>
     <button class="card-modal-close" id="card-modal-close" aria-label="Close card">×</button>
     <input class="card-modal-title" id="card-modal-title" placeholder="Title…" autocomplete="off" />
     <div class="card-modal-text rnotes" id="card-modal-text" contenteditable="true" data-placeholder="Notes…"></div>
@@ -3543,7 +3554,7 @@ function render() {
     // Drag to reorder, or drop on the completion bin — only initiates from the handle
     if (!locked) {
       const handle = el.querySelector('.todo-drag-handle');
-      if (handle) wireDragHandle(handle, e => startTodoCardDrag(e, handle, el, id, viewDate));
+      wireDrag(el, handle, e => startTodoCardDrag(e, handle, el, id, viewDate));
     }
   });
 
@@ -3826,13 +3837,8 @@ function renderHabitsInto(el) {
     });
   });
 
-  el.querySelectorAll('.habit-drag-handle').forEach(handle => {
-    handle.addEventListener('pointerdown', e => {
-      if (e.button !== undefined && e.button !== 0) return;
-      e.preventDefault();
-      startHabitDrag(e, handle.closest('.habit-item'));
-    });
-  });
+  el.querySelectorAll('.habit-item').forEach(item =>
+    wireDrag(item, item.querySelector('.habit-drag-handle'), e => startHabitDrag(e, item)));
 
   el.querySelectorAll('.sidebar-habit-name').forEach(nameEl => {
     nameEl.addEventListener('click', () => {
@@ -4009,8 +4015,7 @@ function startHabitDrag(startEvent, itemEl) {
     const [moved] = state.habits.splice(oldIdx, 1);
     state.habits.splice(newIdx, 0, moved);
 
-    itemEl.style.cssText = '';
-    itemEl.classList.remove('habit-dragging');
+    itemEl.remove(); // it was moved to the body; the render below draws a new one
     ph.remove();
     save();
     renderAllHabits();
@@ -4524,11 +4529,12 @@ function attachNoteTools(notes, host) {
 
 // ── Cards ─────────────────────────────────────────────────────────
 
+const COLOR_NAMES = ['green','blue','yellow','red','purple'];
+
 function renderCards() {
   const grid  = document.getElementById('cards-grid');
   const cards = state.cards || [];
 
-  const COLOR_NAMES = ['green','blue','yellow','red','purple'];
   grid.innerHTML = cards.map(c => `
     <div class="card" data-id="${esc(c.id)}"${c.color ? ` data-color="${esc(c.color)}"` : ''}>
       <div class="card-handle">
@@ -4547,11 +4553,9 @@ function renderCards() {
     const id = card.dataset.id;
 
     const handle = card.querySelector('.card-handle');
-    wireDragHandle(handle, e => startCardDrag(e, handle, card, id), e => e.target.closest('.card-colors'), () => {
-      const wasOpen = card.classList.contains('controls-open');
-      grid.querySelectorAll('.card.controls-open').forEach(c => c.classList.remove('controls-open'));
-      card.classList.toggle('controls-open', !wasOpen);
-    });
+    // Above phone width the title and notes are edited in place, where holding
+    // selects text, so there only the rest of the card can be held.
+    wireDrag(card, handle, e => startCardDrag(e, handle, card, id), isMobileViewport() ? '' : '.card-notes');
 
     const titleEl = card.querySelector('.card-title');
     titleEl.addEventListener('input', () => {
@@ -4574,37 +4578,10 @@ function renderCards() {
       openCardModal(id);
     });
 
-    // On mobile, editing a small card in place is cramped -- open a focused
-    // modal instead. Suppress the field's own focus so the on-screen
-    // keyboard doesn't pop up behind the modal a beat later. Only open on an
-    // actual tap: a swipe that starts on the field (e.g. scrolling the page)
-    // must not trigger it, so the decision is deferred to pointerup and
-    // cancelled if the pointer moves past the tap tolerance first.
-    [titleEl, notesEl].forEach(field => {
-      field.addEventListener('pointerdown', e => {
-        if (!isMobileViewport()) return;
-        e.preventDefault();
-        const startX = e.clientX, startY = e.clientY;
-        let moved = false;
-        const onMove = me => {
-          if (Math.hypot(me.clientX - startX, me.clientY - startY) > DRAG_HOLD_TOLERANCE) {
-            moved = true;
-            cleanup();
-          }
-        };
-        const onUp = () => {
-          cleanup();
-          if (!moved) openCardModal(id);
-        };
-        const cleanup = () => {
-          field.removeEventListener('pointermove', onMove);
-          field.removeEventListener('pointerup', onUp);
-          field.removeEventListener('pointercancel', cleanup);
-        };
-        field.addEventListener('pointermove', onMove);
-        field.addEventListener('pointerup', onUp);
-        field.addEventListener('pointercancel', cleanup);
-      });
+    // On mobile, editing a small card in place is cramped, so a tap opens a
+    // focused modal instead. CSS lets taps through the title and notes there.
+    card.addEventListener('click', e => {
+      if (isMobileViewport() && !e.target.closest('.card-handle')) openCardModal(id);
     });
 
     card.querySelectorAll('.card-color-dot').forEach(dot => {
@@ -4649,9 +4626,32 @@ function openCardModal(id) {
   const titleEl = document.getElementById('card-modal-title');
   titleEl.value = c.title || '';
   cardModalNotes.set(c.text || '');
+  showCardModalColor(c);
   document.getElementById('card-modal-backdrop').classList.add('open');
   requestAnimationFrame(() => (c.title ? cardModalNotes.focusLine() : titleEl.focus()));
 }
+
+// Colours are picked here on a phone, where the dots on the card itself are too
+// small to tap
+function showCardModalColor(c) {
+  document.querySelectorAll('#card-modal-colors button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.color === c.color)));
+}
+document.getElementById('card-modal-colors').append(...COLOR_NAMES.map(col => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.color = col;
+  b.setAttribute('aria-label', `${col[0].toUpperCase()}${col.slice(1)} card`);
+  b.style.setProperty('--swatch', `var(--card-${col})`);
+  b.addEventListener('mousedown', e => e.preventDefault()); // keep the keyboard up
+  b.addEventListener('click', () => {
+    const c = (state.cards || []).find(x => x.id === cardModalId);
+    if (!c) return;
+    c.color = c.color === col ? null : col; // tapping the current colour clears it
+    save(); showCardModalColor(c);
+  });
+  return b;
+}));
 
 function closeCardModal() {
   const c = (state.cards || []).find(x => x.id === cardModalId);
@@ -4709,82 +4709,57 @@ closeOnBackdrop('card-modal-backdrop', closeCardModal);
   vv.addEventListener('scroll', fit);
 })();
 
-// Wires a drag handle so touch input requires a brief hold before the drag
-// starts (so a quick tap or a scroll swipe doesn't trigger it); mouse/pen
-// still drag immediately. shouldSkip(e) can veto the gesture entirely
-// (e.g. tapping a control that lives inside the handle).
-const DRAG_HOLD_MS        = 250;
+// Dragging starts two ways. A mouse drags the six-dot handle at once. A finger
+// presses and holds anywhere on the item, so phones need no handle, and a swipe
+// is never intercepted: until the hold completes the browser scrolls as usual.
+const DRAG_HOLD_MS        = 350; // under the ~500ms at which phones start selecting text
 const DRAG_HOLD_TOLERANCE = 8;
 
-function wireDragHandle(handle, startDrag, shouldSkip, onTap) {
-  // Safari's coupling between Pointer Events and the underlying Touch Events
-  // is looser than Chrome's -- preventDefault() on pointerdown alone does not
-  // reliably stop iOS's native long-press text-selection callout, which is
-  // tied to touchstart, and CSS alone (-webkit-user-select/-webkit-touch-callout)
-  // is not enough either (confirmed by real-device testing). Must be
-  // { passive: false }, since touch listeners default to passive (making
-  // preventDefault a silent no-op) otherwise.
-  handle.addEventListener('touchstart', e => {
-    if (shouldSkip && shouldSkip(e)) return;
+function wireDrag(item, handle, startDrag, noHold) {
+  handle?.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.card-colors')) return;
     e.preventDefault();
-  }, { passive: false });
-
-  handle.addEventListener('pointerdown', e => {
-    if (shouldSkip && shouldSkip(e)) return;
-    if (e.button !== undefined && e.button !== 0) return;
-
-    if (e.pointerType !== 'touch') {
-      e.preventDefault();
-      handle.setPointerCapture(e.pointerId);
-      startDrag(e);
-      return;
-    }
-
-    // Must be synchronous, within this handler, to actually suppress iOS's
-    // native long-press selection/callout gesture. Calling preventDefault()
-    // later inside the setTimeout below is a no-op -- the event has already
-    // been dispatched, so it does nothing and the native gesture wins if the
-    // hold outlasts iOS's own long-press timer.
-    e.preventDefault();
-
-    // preventDefault above also blocks native scrolling for this touch, so a
-    // swipe that starts on the handle (rather than a stationary hold) is
-    // replicated manually here via scrollBy() once it's recognized as a
-    // scroll, so the page still scrolls normally.
-    const startX = e.clientX, startY = e.clientY;
-    let lastY = e.clientY;
-    let mode = 'pending'; // 'pending' -> 'scrolling' | 'dragging'
-    const finish = () => {
-      clearTimeout(timer);
-      handle.removeEventListener('pointermove', onMove);
-      handle.removeEventListener('pointerup', onUp);
-      handle.removeEventListener('pointercancel', onCancel);
-    };
-    const onMove = me => {
-      if (mode === 'pending' && Math.hypot(me.clientX - startX, me.clientY - startY) > DRAG_HOLD_TOLERANCE) {
-        mode = 'scrolling';
-        clearTimeout(timer);
-      }
-      if (mode === 'scrolling') window.scrollBy(0, lastY - me.clientY);
-      lastY = me.clientY;
-    };
-    const onUp = () => {
-      const wasPending = mode === 'pending';
-      finish();
-      if (wasPending && onTap) onTap(e);
-    };
-    const onCancel = () => finish();
-    const timer = setTimeout(() => {
-      if (mode !== 'pending') return;
-      mode = 'dragging';
-      finish();
-      handle.setPointerCapture(e.pointerId);
-      startDrag(e);
-    }, DRAG_HOLD_MS);
-    handle.addEventListener('pointermove', onMove);
-    handle.addEventListener('pointerup', onUp);
-    handle.addEventListener('pointercancel', onCancel);
+    handle.setPointerCapture(e.pointerId);
+    startDrag(e);
   });
+
+  let timer = null, held = false;
+  item.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    clearTimeout(timer);
+    held = false;
+    if (!e.isPrimary || e.target.closest(`button, input, textarea, .check-circle, .check-square, .dot-toggle${noHold ? `, ${noHold}` : ''}`)) return;
+    const stop = () => {
+      clearTimeout(timer);
+      document.removeEventListener('pointermove', onMove, true);
+      ['pointerup', 'pointercancel'].forEach(t => document.removeEventListener(t, stop, true));
+    };
+    const begin = () => {
+      stop();
+      if (!item.isConnected) return;
+      held = true;
+      window.getSelection()?.removeAllRanges();
+      navigator.vibrate?.(12);
+      startDrag(e);
+    };
+    // On a busy phone the timer can run late, so a move checks the time itself.
+    // pointercancel also arrives when the browser takes the touch for scrolling.
+    const onMove = me => {
+      if (Math.hypot(me.clientX - e.clientX, me.clientY - e.clientY) <= DRAG_HOLD_TOLERANCE) return;
+      if (me.timeStamp - e.timeStamp >= DRAG_HOLD_MS) begin(); else stop();
+    };
+    document.addEventListener('pointermove', onMove, true);
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, stop, true));
+    timer = setTimeout(begin, DRAG_HOLD_MS);
+  });
+
+  // Once held, the finger moves the item and not the page. These are attached
+  // up front and not passive, because Safari ignores ones added mid-touch.
+  item.addEventListener('touchmove', e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
+  // Letting go must not also count as a tap that opens the item
+  item.addEventListener('touchend', e => { if (held && e.cancelable) e.preventDefault(); held = false; }, { passive: false });
+  item.addEventListener('touchcancel', () => { held = false; });
+  item.addEventListener('contextmenu', e => { if (held) e.preventDefault(); });
 }
 
 // Grid-level drag handlers — attached once, not inside renderCards
@@ -5258,6 +5233,7 @@ function refreshOpenEditors() {
       const title = document.getElementById('card-modal-title');
       if (title.value !== (c.title || '')) title.value = c.title || '';
       cardModalNotes.sync(c.text || '');
+      showCardModalColor(c);
     }
   }
   if (recipeDetailId) {
@@ -6198,17 +6174,10 @@ document.getElementById('mob-habits-btn').addEventListener('click', openMobHabit
 document.getElementById('mob-habits-close').addEventListener('click', closeMobHabits);
 document.getElementById('sheet-backdrop').addEventListener('click', closeMobHabits);
 
-document.addEventListener('click', e => {
-  if (!e.target.closest('.card')) {
-    document.querySelectorAll('.card.controls-open').forEach(c => c.classList.remove('controls-open'));
-  }
-});
-
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeProjects(); closeMobHabits(); closeGroceries(); closeRecipes(); closePomoModal();
     document.body.classList.remove('focus-mode');
-    document.querySelectorAll('.card.controls-open').forEach(c => c.classList.remove('controls-open'));
   }
   // Plain letters only: Cmd+F is the browser's find, and nothing behind an open panel
   if (e.metaKey || e.ctrlKey || e.altKey) return;
