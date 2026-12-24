@@ -445,6 +445,20 @@
     .pomo-btn:hover { border-color: var(--accent); color: var(--accent); }
     .pomo-btn.primary { border-color: var(--text); color: var(--text); }
     .pomo-btn.primary:hover { border-color: var(--accent); color: var(--accent); }
+    /* Time left, as a ring around the play button. --left runs from 1 to 0. */
+    .ringed { position: relative; }
+    .ringed, .pomo-btn.primary.ringed, .pomo-fs-btn.primary.ringed { border-color: var(--border); }
+    .ringed::after {
+      content: '';
+      position: absolute;
+      inset: -1.5px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: conic-gradient(var(--accent) calc(var(--left) * 360deg), transparent 0);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+    }
+
     .move-timer {
       display: flex;
       align-items: center;
@@ -934,7 +948,15 @@
       outline: none;
     }
     .grocery-item-text::placeholder { color: var(--faint); }
-    .grocery-item.done .grocery-item-text { color: var(--done-text); text-decoration: line-through; }
+    /* The line is a background so that it can be drawn across; --w is the width
+       of the text, since the field itself is as wide as the row */
+    .grocery-item-text {
+      background: linear-gradient(currentColor, currentColor) no-repeat 0 52% / 0 1.5px;
+      background-origin: content-box;
+      transition: background-size 0.35s ease-out, color 0.35s;
+    }
+    .grocery-item.done .grocery-item-text { color: var(--done-text); background-size: min(var(--w, 0px), 100%) 1.5px; }
+    @media (prefers-reduced-motion: reduce) { .grocery-item-text { transition: none; } }
 
     /* Can Cook panel */
 
@@ -1074,6 +1096,7 @@
     .habits-day-header span.today { color: var(--accent); }
 
     .sidebar-streak {
+      transform-origin: left center;
       font-size: 10px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -1604,6 +1627,9 @@
     }
     @media (min-width: 961px) { .card-modal { max-width: 560px; max-height: 76vh; } }
     .card-modal-backdrop.open .card-modal { transform: scale(1); }
+    /* Theme change. The default 0.25s is mostly gone before the first frame. */
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+    .grow-ghost { position: fixed; z-index: 301; background: var(--bg); border-radius: 20px; pointer-events: none; }
     .card-modal-colors { display: none; }
     .card-modal-colors button { width: 38px; height: 40px; border: none; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .card-modal-colors button::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--swatch); }
@@ -1802,6 +1828,11 @@
     }
     .todo-item:hover .todo-drag-handle { opacity: 1; }
     .todo-drag-handle:active { cursor: grabbing; }
+
+    /* Waiting for a press to become a hold. The delay keeps it off quick taps. */
+    @media (prefers-reduced-motion: no-preference) {
+      .todo-item.holding, .card.holding, .habit-item.holding { transform: scale(0.97); transition: transform 0.22s ease-out 0.1s; }
+    }
 
     .todo-item.dragging,
     .todo-item.settling,
@@ -2787,7 +2818,7 @@ function showUndo(label, restoreFn, commitFn) {
     clearTimeout(_undoTimer);
     _undoCommit = null;
     document.getElementById('undo-toast').classList.remove('show');
-    restoreFn();
+    gliding(restoreFn);
   };
   _undoTimer = setTimeout(() => {
     document.getElementById('undo-toast').classList.remove('show');
@@ -3024,7 +3055,7 @@ function renderSparkline() {
   el.querySelectorAll('.spark-col').forEach(col => {
     col.addEventListener('click', () => {
       const d = col.dataset.date;
-      if (d && d <= TODAY && d >= MIN_DATE) { viewDate = d; render(); renderWhy(); }
+      if (d && d <= TODAY && d >= MIN_DATE) goToDay(d);
     });
   });
 }
@@ -3125,7 +3156,7 @@ function bringBack(id) {
   state.later = state.later.filter(x => x.id !== id);
   state.deletedIds = (state.deletedIds || []).filter(x => x !== id);
   state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...t, done: false, keptOn: TODAY }];
-  save(); render();
+  save(); gliding(render);
 }
 function snapshotDay(keys = ['todos', 'later', 'deletedIds', 'closed']) {
   const snap = JSON.stringify(Object.fromEntries(keys.map(k => [k, state[k] ?? null])));
@@ -3239,10 +3270,10 @@ setBinMode('complete');
 // start under the element and only emerge as they clear its edges, so the
 // burst reads as coming out from behind it.
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
-function burstFrom(el) {
+function burstFrom(el, along = 0.5) {
   if (REDUCED_MOTION.matches || !el || !el.animate) return;
   const rect    = el.getBoundingClientRect();
-  const originX = rect.left + rect.width  / 2;
+  const originX = rect.left + rect.width * along;
   const originY = rect.top  + rect.height / 2;
   const layer   = document.createElement('div');
   layer.className = 'particle-layer';
@@ -3284,6 +3315,16 @@ function burstFrom(el) {
   }
 }
 
+// The last task of today sets off a wave along the progress bar
+function celebrateIfClear() {
+  const todos = state.todos[TODAY] || [];
+  if (viewDate !== TODAY || !todos.length || !todos.every(t => t.done)) return;
+  // On a long list the bar can be scrolled away; the wave belongs where you are
+  const bar = document.getElementById('progress-wrap'), r = bar.getBoundingClientRect();
+  const at  = r.bottom > 0 && r.top < innerHeight ? bar : document.getElementById('add-row');
+  [0.1, 0.37, 0.63, 0.9].forEach((x, i) => setTimeout(() => burstFrom(at, x), 150 + i * 130));
+}
+
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -3313,7 +3354,7 @@ function pullToToday(id) {
   // should still remove it from the future, but must not create a second copy.
   if (!state.todos[TODAY].some(x => x.id === id)) state.todos[TODAY].push(item);
   save();
-  render();
+  gliding(render);
 }
 
 function shortDay(ds) {
@@ -3348,18 +3389,24 @@ function renderTomorrowPanel() {
 
 // Rows glide to their new place when a redraw moves them, instead of jumping.
 // Call with the redraw; positions are read before and after it.
-function gliding(redraw) {
-  const rows = () => [...document.querySelectorAll('#todo-list .todo-item, #add-row, .later-main, #cards-section')];
+// Starts gently: a phone often drops the first frame or two after a tap, and a
+// curve that opens fast has done most of its moving by then
+const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+let glides = [];
+function gliding(redraw, what = '#todo-list .todo-item, #add-row, .later-main, .page > .sep, #cards-section') {
+  const rows = () => [...document.querySelectorAll(what)];
   const key  = el => el.dataset.id || el.id || el.className.replace(' open', '');
   const was  = new Map(rows().map(el => [key(el), el.getBoundingClientRect().top]));
   redraw();
+  // A glide still running would be measured as part of the new position
+  glides.splice(0).forEach(a => a.cancel());
   if (REDUCED_MOTION.matches) return;
   for (const el of rows()) {
     const from = was.get(key(el)), to = el.getBoundingClientRect().top;
-    if (from === undefined) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-    else if (Math.abs(from - to) > 1) el.animate(
+    if (from === undefined) el.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: GLIDE_EASE });
+    else if (Math.abs(from - to) > 1) glides.push(el.animate(
       [{ transform: `translateY(${from - to}px)` }, { transform: 'none' }],
-      { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      { duration: 380, easing: GLIDE_EASE }));
   }
 }
 
@@ -3463,6 +3510,7 @@ function render() {
           // completion, and a task that is no longer done has no next step.
           const current = live();
           gliding(render);
+          if (current && current.done) celebrateIfClear();
           if (!isPast && current && current.done) promptNext(current);
         }, 230);
       } else {
@@ -3510,7 +3558,7 @@ function render() {
       if (!item) return;
       state.todos[day] = todos.filter(x => x.id !== id);
       if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
-      save(); render();
+      save(); gliding(render);
       showUndo('Task deleted',
         () => {
           state.deletedIds = state.deletedIds.filter(x => x !== id);
@@ -3533,7 +3581,7 @@ function render() {
       const tom = shiftDate(TODAY, 1);
       if (!state.todos[tom]) state.todos[tom] = [];
       if (!state.todos[tom].find(x => x.id === id)) state.todos[tom].push({ ...cur, done: false, ...(cur.due ? { due: tom } : {}) });
-      save(); render();
+      save(); gliding(render);
       showUndo('Moved to tomorrow',
         () => {
           state.todos[tom] = (state.todos[tom] || []).filter(x => x.id !== id);
@@ -3815,6 +3863,7 @@ function renderHabitsInto(el) {
       const name = dot.closest('.habit-item')?.dataset.habit;
       const d    = dot.dataset.date;
       if (!name || !d) return;
+      const before = streakOf(name);
       if (!state.habitLog[d]) state.habitLog[d] = {};
       if (state.habitLog[d][name]) {
         // Unticking removes the entry rather than storing false -- absent and
@@ -3824,16 +3873,16 @@ function renderHabitsInto(el) {
       } else {
         state.habitLog[d][name] = true;
       }
-      save(); renderAllHabits();
+      save(); renderAllHabits(); popHabitDot(name, d); glowOnMilestone(name, before);
     });
   });
 
   el.querySelectorAll('.check-square').forEach(sq => {
     sq.addEventListener('click', () => {
-      const name = sq.dataset.habit;
+      const name = sq.dataset.habit, before = streakOf(name);
       if (!state.habitLog[TODAY]) state.habitLog[TODAY] = {};
       state.habitLog[TODAY][name] = !state.habitLog[TODAY][name];
-      save(); renderAllHabits();
+      save(); renderAllHabits(); popHabitDot(name, TODAY); glowOnMilestone(name, before);
     });
   });
 
@@ -3981,10 +4030,11 @@ function startHabitDrag(startEvent, itemEl) {
   itemEl.style.cssText = `position:fixed;left:${startRect.left}px;top:${startRect.top}px;width:${startRect.width}px;z-index:1000;pointer-events:none;`;
   itemEl.classList.add('habit-dragging');
   document.body.appendChild(itemEl);
+  lift(itemEl);
 
   function onMove(e) {
     const dx = e.clientX - startX, dy = e.clientY - startY;
-    itemEl.style.transform = `translate(${dx}px,${dy}px)`;
+    itemEl.style.transform = `translate(${dx}px,${dy}px) ${LIFT}`;
     const midY = startRect.top + dy + startRect.height / 2;
     const siblings = [...container.querySelectorAll('.habit-item')];
     let insertBefore = null;
@@ -4028,6 +4078,37 @@ function startHabitDrag(startEvent, itemEl) {
 
 function renderHabitsSidebar() {
   renderHabitsInto(document.getElementById('sidebar-habits'));
+}
+
+// Reaching one of these lights up the habit. Counted from before the tick, so
+// filling in a missed day that joins two runs up to 7 or more counts as well.
+const streakOf = name => calcStreak(state.habits.find(h => h.name === name) || name);
+const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 300, 365];
+function glowOnMilestone(name, before) {
+  const habit = state.habits.find(h => h.name === name);
+  if (REDUCED_MOTION.matches || !habit || habit.freq?.type === 'perWeek') return;
+  const now = calcStreak(habit);
+  if (!STREAK_MILESTONES.some(m => before < m && now >= m)) return;
+  const glow = pct => `color-mix(in srgb, var(--accent) ${pct}%, transparent)`;
+  document.querySelectorAll('.habit-item').forEach(item => {
+    if (item.dataset.habit !== name) return;
+    item.animate([
+      { background: glow(0), boxShadow: `0 0 0 0 ${glow(0)}`, borderRadius: '8px' },
+      { background: glow(16), boxShadow: `0 0 20px 4px ${glow(40)}`, borderRadius: '8px', offset: 0.3 },
+      { background: glow(0), boxShadow: `0 0 0 0 ${glow(0)}`, borderRadius: '8px' },
+    ], { duration: 1600, easing: 'ease-in-out' });
+    item.querySelector('.sidebar-streak')?.animate(
+      [{ transform: 'none' }, { transform: 'scale(1.6)', offset: 0.3 }, { transform: 'none' }], { duration: 900, easing: 'ease-out' });
+  });
+}
+
+// Call after the redraw, which replaces the dots
+function popHabitDot(name, date) {
+  if (REDUCED_MOTION.matches || !state.habitLog[date]?.[name]) return;
+  document.querySelectorAll(`.habit-item .dot-toggle[data-date="${date}"]`).forEach(dot => {
+    if (dot.closest('.habit-item').dataset.habit !== name) return;
+    dot.animate([{ transform: 'scale(0.6)' }, { transform: 'scale(1.5)', offset: 0.45 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+  });
 }
 
 function renderAllHabits() {
@@ -4628,7 +4709,27 @@ function openCardModal(id) {
   cardModalNotes.set(c.text || '');
   showCardModalColor(c);
   document.getElementById('card-modal-backdrop').classList.add('open');
+  growFrom(document.querySelector(`#cards-grid .card[data-id="${CSS.escape(id)}"]`), document.getElementById('card-modal'));
   requestAnimationFrame(() => (c.title ? cardModalNotes.focusLine() : titleEl.focus()));
+}
+
+// Opens a pop-up out of the item it belongs to. What grows is an empty stand-in:
+// the pop-up holds the focused field, and Safari scrolls to wherever that is as
+// the keyboard comes up, so it has to be in its final place from the start.
+function growFrom(source, box) {
+  if (REDUCED_MOTION.matches || !source) return;
+  const a = source.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const w = box.offsetWidth, h = box.offsetHeight, x = b.left + b.width / 2, y = b.top + b.height / 2;
+  const ghost = document.createElement('div');
+  ghost.className = 'grow-ghost';
+  ghost.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
+  document.body.append(ghost);
+  ghost.animate([
+    { transform: `translate(${a.left + a.width / 2 - x}px, ${a.top + a.height / 2 - y}px) scale(${a.width / w}, ${a.height / h})`, opacity: 1 },
+    { transform: 'none', opacity: 1, offset: 0.75 },
+    { transform: 'none', opacity: 0 },
+  ], { duration: 380, easing: GLIDE_EASE }).finished.finally(() => ghost.remove());
+  box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 380 });
 }
 
 // Colours are picked here on a phone, where the dots on the card itself are too
@@ -4715,6 +4816,13 @@ closeOnBackdrop('card-modal-backdrop', closeCardModal);
 const DRAG_HOLD_MS        = 350; // under the ~500ms at which phones start selecting text
 const DRAG_HOLD_TOLERANCE = 8;
 
+// A held item presses in while you wait, then lifts off the page once it can move
+const LIFT = 'scale(1.03)';
+function lift(el) {
+  el.style.transform = LIFT;
+  if (!REDUCED_MOTION.matches) el.animate([{ transform: 'scale(0.97)' }, {}], { duration: 180, easing: 'ease-out' });
+}
+
 function wireDrag(item, handle, startDrag, noHold) {
   handle?.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.card-colors')) return;
@@ -4729,8 +4837,10 @@ function wireDrag(item, handle, startDrag, noHold) {
     clearTimeout(timer);
     held = false;
     if (!e.isPrimary || e.target.closest(`button, input, textarea, .check-circle, .check-square, .dot-toggle${noHold ? `, ${noHold}` : ''}`)) return;
+    item.classList.add('holding');
     const stop = () => {
       clearTimeout(timer);
+      item.classList.remove('holding');
       document.removeEventListener('pointermove', onMove, true);
       ['pointerup', 'pointercancel'].forEach(t => document.removeEventListener(t, stop, true));
     };
@@ -4787,6 +4897,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
   itemEl.style.margin = '0';
   itemEl.classList.add('dragging');
   document.body.appendChild(itemEl);
+  lift(itemEl);
   bin.classList.add('visible');
 
   let overBin = false, overTodos = false, lastDx = 0, lastDy = 0, lastMove = null;
@@ -4797,7 +4908,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
     const dx = e.clientX - startX, dy = e.clientY - startY;
     lastDx = dx; lastDy = dy;
     const rot = Math.max(-6, Math.min(6, dx * 0.06));
-    itemEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    itemEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) ${LIFT}`;
 
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
@@ -4883,7 +4994,7 @@ function startCardDrag(startEvent, handleEl, itemEl, id) {
         state.cards = (state.cards || []).filter(x => x.id !== id);
         if (!state.todos[viewDate]) state.todos[viewDate] = [];
         state.todos[viewDate].push({ id: 'u' + Date.now(), text: cardText, done: false });
-        save(); renderCards(); render();
+        save(); renderCards(); gliding(render);
         showUndo('Card turned into a task', undo, () => {});
       });
     } else {
@@ -4966,6 +5077,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   itemEl.style.margin = '0';
   itemEl.classList.add('dragging');
   document.body.appendChild(itemEl);
+  lift(itemEl);
   bin.classList.add('visible');
 
   let overBin = false, overCards = false, lastDx = 0, lastDy = 0, lastMove = null;
@@ -4976,7 +5088,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     const dx = e.clientX - startX, dy = e.clientY - startY;
     lastDx = dx; lastDy = dy;
     const rot = Math.max(-6, Math.min(6, dx * 0.06));
-    itemEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    itemEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) ${LIFT}`;
 
     const br = bin.getBoundingClientRect();
     const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
@@ -5008,9 +5120,10 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     const finish = () => {
       if (done) return;
       done = true;
-      placeholder.remove();
-      itemEl.remove();
-      after();
+      const redraw = () => { placeholder.remove(); itemEl.remove(); after(); };
+      // A task that left the list lets the rest close up; one dropped back in
+      // the list is already where it belongs
+      if (transitionClass === 'completing') gliding(redraw); else redraw();
     };
     itemEl.addEventListener('transitionend', finish, { once: true });
     setTimeout(finish, 600); // fallback in case transitionend doesn't fire
@@ -5052,6 +5165,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
           save();
         }
         render();
+        if (t) celebrateIfClear();
       });
     } else if (overCards && todoNow && todoNow.text.trim()) {
       settleAndCleanup('completing', () => {
@@ -5104,14 +5218,26 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
 
 // ── Navigation ────────────────────────────────────────────────────
 
+// An earlier day slides in from the left and a later one from the right
+function goToDay(day) {
+  if (day === viewDate) return;
+  const from = day < viewDate ? -24 : 24;
+  viewDate = day;
+  gliding(() => { render(); renderWhy(); }, '.later-main, .page > .sep, #cards-section');
+  if (REDUCED_MOTION.matches) return;
+  document.querySelectorAll('#date-label, .daily-why-wrap, #todos-section').forEach(el => el.animate(
+    [{ transform: `translateX(${from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 320, easing: GLIDE_EASE }));
+}
+
 document.getElementById('btn-prev').addEventListener('click', () => {
-  if (viewDate > MIN_DATE) { viewDate = shiftDate(viewDate, -1); render(); renderWhy(); }
+  if (viewDate > MIN_DATE) goToDay(shiftDate(viewDate, -1));
 });
 document.getElementById('btn-next').addEventListener('click', () => {
-  if (viewDate < TODAY) { viewDate = shiftDate(viewDate, 1); render(); renderWhy(); }
+  if (viewDate < TODAY) goToDay(shiftDate(viewDate, 1));
 });
 document.getElementById('date-label').addEventListener('click', () => {
-  if (viewDate !== TODAY) { viewDate = TODAY; render(); renderWhy(); }
+  if (viewDate !== TODAY) goToDay(TODAY);
 });
 
 // ── Pomodoro state (declared here so render() can reference POMO.currentTaskId) ──
@@ -5138,6 +5264,7 @@ const MOVE_TIMER = {
 };
 
 const groceryRemovals = new Map(); // item id -> timer, while a ticked item waits to be removed
+const textRuler = document.createElement('canvas').getContext('2d'); // measures grocery names, same reason as below
 let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries() runs during cache-first render
 
 // ── Init ──────────────────────────────────────────────────────────
@@ -5335,7 +5462,9 @@ applyTheme(currentTheme());
 
 document.getElementById('theme-btn').addEventListener('click', () => {
   const next = THEME_CYCLE[(THEME_CYCLE.indexOf(currentTheme()) + 1) % THEME_CYCLE.length];
-  applyTheme(next);
+  if (REDUCED_MOTION.matches || !document.startViewTransition) { applyTheme(next); return; }
+  // Fades from a picture of the old colours; a second tap cuts the first short
+  document.startViewTransition(() => applyTheme(next)).ready.catch(() => {});
 });
 
 document.getElementById('sync-dot').addEventListener('click', refreshFromRemote);
@@ -5426,7 +5555,25 @@ function notify(title, options) {
   } catch (_) {}
 }
 
+function showRing(ids, left, timer) {
+  ids.forEach(id => {
+    const btn = document.getElementById(id);
+    btn.classList.toggle('ringed', timer.running || left < timer.duration);
+    btn.style.setProperty('--left', Math.min(1, left / timer.duration).toFixed(4));
+  });
+}
+function pulseRing(ids) {
+  if (REDUCED_MOTION.matches) return;
+  ids.forEach(id => document.getElementById(id).animate([
+    { boxShadow: '0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent)' },
+    { boxShadow: '0 0 0 16px color-mix(in srgb, var(--accent) 0%, transparent)' },
+  ], { duration: 1100, iterations: 3, easing: 'ease-out' }));
+}
+const POMO_RINGS = ['pomo-toggle', 'mob-pomo-btn', 'pomo-fs-toggle'];
+const MOVE_RINGS = ['move-timer-toggle', 'move-timer-fs-toggle'];
+
 function pomoRender() {
+  showRing(POMO_RINGS, pomoCalcRemaining(), POMO);
   const timeEl = document.getElementById('pomo-time');
   const display = pomoFmt(Math.ceil(pomoCalcRemaining()));
   timeEl.textContent = display;
@@ -5497,6 +5644,7 @@ function pomoAdvance() {
   notify('Pomodoro', { tag: 'pomodoro', body: POMO.currentTask ? `Nice work on "${POMO.currentTask}". Session complete.` : 'Focus session complete.' });
   pomoSaveState();
   pomoRender();
+  pulseRing(POMO_RINGS);
   if (busyEditing()) paintLater = true; else render(); // don't close a field mid-sentence
 }
 
@@ -5673,6 +5821,7 @@ function moveTimerCalcRemaining() {
 }
 
 function moveTimerRender() {
+  showRing(MOVE_RINGS, moveTimerCalcRemaining(), MOVE_TIMER);
   const display = pomoFmt(Math.ceil(moveTimerCalcRemaining()));
   [['move-timer-time', 'move-timer-toggle'], ['move-timer-fs-time', 'move-timer-fs-toggle']].forEach(([timeId, btnId]) => {
     const timeEl = document.getElementById(timeId);
@@ -5698,6 +5847,7 @@ function moveTimerAdvance() {
   notify('Time to move', { tag: 'move-timer', body: 'Get up and stretch for a minute or two.' });
   moveTimerSaveState();
   moveTimerRender();
+  pulseRing(MOVE_RINGS);
 }
 
 function moveTimerToggle() {
@@ -5906,6 +6056,12 @@ function renderGroceriesPreview() {
   el.querySelectorAll('.grocery-sidebar-item').forEach(item => item.addEventListener('click', openGroceries));
 }
 
+// Lets the line through a ticked item stop where its text does
+function measureGrocery(input) {
+  textRuler.font = getComputedStyle(input).font;
+  input.style.setProperty('--w', `${Math.ceil(textRuler.measureText(input.value).width)}px`);
+}
+
 function renderGroceries() {
   document.querySelectorAll('.grocery-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.store === groceryStore);
@@ -5941,7 +6097,9 @@ function renderGroceries() {
     });
 
     const textEl = el.querySelector('.grocery-item-text');
+    measureGrocery(textEl);
     textEl.addEventListener('input', () => {
+      measureGrocery(textEl);
       const it = (state.groceries[store] || []).find(x => x.id === id);
       if (it) { it.text = textEl.value; scheduleSave(); renderGroceriesPreview(); }
     });
