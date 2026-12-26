@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { json, signedIn } from '../lib/session.mjs';
 import { calendarReady, colorFor, events } from '../lib/google.mjs';
 
@@ -7,19 +8,39 @@ const nextDay = d => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOStri
 // always maps to the same event and repeating a request can never duplicate it.
 const eventId = taskId => 'dt' + Buffer.from(taskId).toString('hex');
 
+// Names the contents of a stored list, whatever order its keys come back in, so
+// a save can say which copy it was made from. It is worked out from the data and
+// not kept in it, so a change written by anything else is noticed too.
+const canon = v => Array.isArray(v) ? `[${v.map(canon)}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`)}}`
+  : JSON.stringify(v);
+const revOf = record => createHash('sha256').update(canon(record)).digest('base64url').slice(0, 22);
+
 async function list(req) {
+  if (req.method !== 'GET' && req.method !== 'PUT') return json({ error: 'method' }, 405);
   const url = `https://api.jsonbin.io/v3/b/${process.env.JSONBIN_ID.trim()}`;
   const headers = { 'X-Access-Key': process.env.JSONBIN_KEY.trim() };
-  let res;
-  if (req.method === 'GET') res = await fetch(`${url}/latest`, { headers });
-  else if (req.method === 'PUT') {
-    const body = await req.json().catch(() => null);
+  const refused = res => { console.error('jsonbin:', req.method, res.status); return json({ error: 'storage', status: res.status }, 502); };
+
+  let body;
+  if (req.method === 'PUT') {
+    body = await req.json().catch(() => null);
     // Never let a malformed request blank the list
-    if (!body || typeof body.todos !== 'object' || !Array.isArray(body.habits)) return json({ error: 'bad list' }, 400);
-    res = await fetch(url, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  } else return json({ error: 'method' }, 405);
-  if (!res.ok) { console.error('jsonbin:', req.method, res.status); return json({ error: 'storage' }, 502); }
-  return json(req.method === 'GET' ? { record: (await res.json()).record || {} } : { ok: true });
+    if (!body || !body.todos || typeof body.todos !== 'object' || !Array.isArray(body.habits)) return json({ error: 'bad list' }, 400);
+  }
+
+  const now = await fetch(`${url}/latest`, { headers });
+  if (!now.ok) return refused(now);
+  const record = (await now.json()).record || {}, rev = revOf(record);
+  if (req.method === 'GET') return json({ record, rev });
+
+  // Another device saved since this copy was fetched: hand its version back to be
+  // merged. JSONBin has no conditional write, so two saves landing within the
+  // same moment can still cross; this closes the minutes-long gap, not that one.
+  if (req.headers.get('x-list-rev') !== rev) return json({ error: 'changed', record, rev }, 409);
+  const res = await fetch(url, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) return refused(res);
+  return json({ ok: true, rev: revOf((await res.json().catch(() => ({}))).record || body) });
 }
 
 // Dated tasks as all-day events. One way only: edits made in Google Calendar stay.
