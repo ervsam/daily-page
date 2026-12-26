@@ -3112,7 +3112,45 @@ function carryOver() {
       }
     }
   }
+  if (startDay()) carried = true;
   if (carried) save();
+}
+
+// A new day starts with an intention and the daily task (ids start with "auto-").
+// Both come from the list's own history, so a line or a wording changed on the
+// page is what later days get. Two devices opening the same day must agree, so
+// the pick depends on the date and the task's id is the date.
+function startDay() {
+  const log = state.whyLog || (state.whyLog = {}), today = state.todos[TODAY];
+  let changed = false;
+
+  if (!(TODAY in log)) { // a cleared one is '', and stays cleared
+    const days = Object.keys(log).filter(d => d < TODAY && log[d]?.trim()).sort();
+    const last = log[days.at(-1)];
+    const lines = [...new Set(days.map(d => log[d]))].sort();
+    const pool = lines.length > 1 ? lines.filter(l => l !== last) : lines;
+    if (pool.length) { log[TODAY] = pool[dayHash(TODAY) % pool.length]; changed = true; }
+  }
+
+  const isDaily = t => String(t.id).startsWith('auto-');
+  const deleted = new Set(state.deletedIds || []), id = `auto-${TODAY}`;
+  const waiting = today.some(isDaily)
+    || (state.later || []).some(isDaily)
+    || Object.keys(state.todos).some(d => d > TODAY && state.todos[d].some(t => isDaily(t) && !t.done));
+  const removedToday = deleted.has(id)
+    || (state.todos[dateStr(1)] || []).some(t => isDaily(t) && !t.done && deleted.has(t.id));
+  if (!waiting && !removedToday) {
+    const day = Object.keys(state.todos).filter(d => d < TODAY && state.todos[d].some(isDaily)).sort().at(-1);
+    if (day) { today.push({ id, text: state.todos[day].filter(isDaily).at(-1).text, done: false }); changed = true; }
+  }
+  return changed;
+}
+
+function dayHash(day) {
+  let h = 2166136261;
+  for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
 }
 
 // ── Habit helpers ─────────────────────────────────────────────────
