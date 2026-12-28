@@ -16,6 +16,7 @@
       --accent: #5a8a6a;
       --border: #e5e5ea;
       --done-text: #aeaeb2;
+      --doing: #1f75d8; --doing-bg: #e4eefb; --note: #fff4d6; --queue: #5a3fc0; --queue-bg: #eeeafd; --bulb: #8a5a00; --wait: #c93636;
     }
     /* Dark palette lives in one place and is applied two ways: by the system
        preference when the theme is left on "system", and by an explicit
@@ -31,6 +32,7 @@
         --accent: #6aaa7a;
         --border: #2c2c2e;
         --done-text: #48484a;
+      --doing: #5b9bea; --doing-bg: #17263c; --note: #453b1f; --queue: #c4b5fd; --queue-bg: #2f2850; --bulb: #e0b050; --wait: #f07070;
       }
     }
     :root[data-theme="dark"] {
@@ -42,6 +44,7 @@
       --accent: #6aaa7a;
       --border: #2c2c2e;
       --done-text: #48484a;
+      --doing: #5b9bea; --doing-bg: #17263c; --note: #453b1f; --queue: #c4b5fd; --queue-bg: #2f2850; --bulb: #e0b050; --wait: #f07070;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2219,7 +2222,7 @@
        Takes the page's place, so the page itself scrolls and drags work as
        they do on the list. */
     /* --muted is too faint to read as words you act on, most of all in dark */
-    .board, .board-menu, .board-modal, .doing-line { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
+    .board, .board-menu, .board-modal, .doing-line, .ideas-strip, .goals { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
     .board-card.dragging, .board-card.settling, .board-card.completing { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
     .board { display: none; max-width: 1180px; margin: 0 auto; padding: 56px 40px 96px; -webkit-user-select: none; user-select: none; }
     .board-add { -webkit-user-select: text; user-select: text; }
@@ -2229,44 +2232,163 @@
     .board-head h1 { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
     .board-close { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; width: 44px; height: 44px; margin: -12px; transition: color 0.15s; }
     .board-close:hover { color: var(--text); }
-    .board-tabs { display: none; }
-    .board-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
-    .board-col { display: flex; flex-direction: column; min-height: 50vh; }
-    .board-col h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .board-col[data-status="doing"] h2 { color: var(--accent); }
-    .board-count { font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
-    .board-add { width: 100%; border: none; border-bottom: 1px solid var(--border); background: none; outline: none; font: inherit; font-size: 13px; color: var(--text); padding: 12px 0; margin-bottom: 12px; }
-    .board-add:focus { border-bottom-color: var(--accent); }
-    .board-add::placeholder { color: var(--soft); }
-    .board-col[data-status="done"] h2 { margin-bottom: 12px; }
-    .board-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .board-empty { font-size: 13px; color: var(--soft); padding: 4px 0; }
-    .board-more { align-self: flex-start; margin-top: 8px; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .quiet-btn .icon, .board-when .icon { width: 15px; height: 15px; vertical-align: -2px; margin-right: 5px; }
+    .nw { white-space: nowrap; }
 
-    .board-card { list-style: none; }
+    /* Doing across the top, Ideas beside Next, Done and Archive folded below */
+    .board-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 40px; align-items: start; }
+    .board-col[data-status="doing"], .board-col[data-status="done"], .board-archive { grid-column: 1 / -1; }
+    .board-col[data-status="ideas"], .board-col[data-status="next"] { min-height: 220px; }
+    .board-col h2 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 500; color: var(--text); margin-bottom: 14px; }
+    .board-col[data-status="doing"] h2 .icon { color: var(--doing); }
+    .board-col[data-status="ideas"] h2 .icon { color: var(--bulb); }
+    .board-col[data-status="next"] h2 .icon { color: var(--queue); }
+    .board-count { font-size: 13px; font-weight: 400; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .board-list { list-style: none; }
+    .board-empty { font-size: 13px; color: var(--soft); padding: 4px 0; }
+    .board-more { margin-top: 8px; }
+    .board-add { width: 100%; border: 1.5px dashed var(--faint); border-radius: 12px; background: none; outline: none; font: inherit; font-size: 14px; color: var(--text); padding: 13px 14px; }
+    .board-add:focus { border-color: var(--accent); }
+    .board-add::placeholder { color: var(--soft); }
+
+    .board-card { list-style: none; padding: 0; overflow: visible; }
+    .board-card .card-handle { position: absolute; top: 0; left: 0; right: 0; height: 18px; margin: 0; opacity: 0; transition: opacity 0.15s; }
+    .board-card:hover .card-handle { opacity: 1; }
     .board-main { cursor: pointer; border-radius: 4px; }
-    .board-name { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-    .board-step { font-size: 13px; line-height: 1.4; margin-top: 4px; overflow-wrap: anywhere; }
-    .board-step b { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); }
-    .board-card[data-status="done"] .board-name { color: var(--soft); font-weight: 500; }
-    .board-tools { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
-    .board-tools .quiet-btn { color: var(--soft); padding: 4px 0; }
+    .board-name { font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+    .board-step { font-size: 13px; line-height: 1.4; margin-top: 4px; color: var(--soft); overflow-wrap: anywhere; }
+    .board-when { font-size: 13px; line-height: 1.5; margin-top: 3px; color: var(--soft); }
+    .board-tools { display: flex; align-items: center; gap: 4px 16px; }
+    .board-tools .quiet-btn { color: var(--soft); padding: 4px 0; white-space: nowrap; }
     .board-tools .quiet-btn:hover { color: var(--text); }
-    .board-tools .quiet-btn:last-child { margin-left: auto; }
-    .quiet-btn:disabled, .board-tools .quiet-btn:disabled { text-decoration: none; cursor: default; color: var(--soft, var(--muted)); }
+    .board-letgo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 13px; color: var(--soft); }
+    .board-letgo .quiet-btn { color: var(--text); }
+
+    .board-col[data-status="doing"] .board-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .board-col[data-status="doing"] .board-list, .board-col[data-status="ideas"] .board-list { display: contents; }
+    .board-card[data-status="doing"] { background: var(--doing-bg); border: 2px solid var(--doing); border-radius: 14px; padding: 20px 20px 16px; box-shadow: none; }
+    .board-card[data-status="doing"] .board-name { font-size: 20px; }
+    .board-card[data-status="doing"] .board-step { font-size: 15px; color: var(--text); margin-top: 6px; }
+    .board-card[data-status="doing"] .board-tools { margin-top: 14px; }
+    .board-card[data-status="doing"] .board-sched { text-decoration: none; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 8px; padding: 8px 14px; color: var(--text); font-size: 14px; }
+    .board-col[data-status="doing"] .board-add { border-radius: 14px; min-height: 76px; text-align: center; }
+    .board-col[data-status="doing"].full .board-add { display: none; }
+    .board-col[data-status="doing"] .board-empty { display: none; }
+
+    /* Sticky notes. `rotate` leaves transform free for dragging and gliding. */
+    .board-col[data-status="ideas"] .board-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+    .board-card[data-status="ideas"] { background: var(--note); border: none; border-radius: 2px; padding: 16px 14px 8px; min-height: 124px; display: flex; flex-direction: column; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .board-col .board-card[data-status="ideas"]:nth-child(odd)  { rotate: -1.2deg; }
+    .board-col .board-card[data-status="ideas"]:nth-child(even) { rotate: 1deg; }
+    .board-col .board-card[data-status="ideas"]:nth-child(3n)   { rotate: 0.7deg; }
+    .board-card[data-status="ideas"] .board-main { flex: 1; }
+    .board-card[data-status="ideas"] .board-tools { justify-content: space-between; gap: 6px; margin-top: 6px; }
+    .board-card[data-status="ideas"].waiting { border-bottom: 3px solid var(--wait); }
+    .board-col[data-status="ideas"] .board-add { border-radius: 2px; min-height: 124px; text-align: center; padding: 8px; }
+    .board-col[data-status="ideas"] .board-empty { display: none; }
+
+    .board-col[data-status="next"] .board-list { display: grid; gap: 10px; counter-reset: place; }
+    .board-card[data-status="next"] { border-radius: 12px; padding: 14px 14px 12px; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; box-shadow: none; border-color: var(--faint); }
+    .board-card[data-status="next"].waiting { box-shadow: inset 0 -3px 0 var(--wait); }
+    .board-place { width: 30px; height: 30px; border-radius: 50%; background: var(--queue-bg); color: var(--queue); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; }
+    .board-col[data-status="next"] .board-add { margin-top: 10px; }
+    .board-col[data-status="next"] .board-card .board-letgo { grid-column: 2 / -1; }
+
+    .board-fold { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; border: none; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+    .board-fold small { flex: 1; min-width: 0; font-size: 13px; font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board-fold .icon:first-child { color: var(--accent); }
+    .board-fold .icon:last-child { transition: transform 0.2s; }
+    .board-fold[aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+    .board-col[data-status="done"] h2 { margin: 0; }
+    .board-col[data-status="done"] .board-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+    .board-col[data-status="done"]:not(.open) :is(.board-card, .board-empty, .board-more) { display: none; }
+    .board-card[data-status="done"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+    .board-card[data-status="done"] .board-name { color: var(--soft); font-weight: 400; }
+    .board-archive[hidden], .board-archive ul[hidden] { display: none; }
+    .board-archive ul { list-style: none; }
+    .board-archive li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-size: 14px; overflow-wrap: anywhere; }
+    .quiet-btn:disabled { text-decoration: none; cursor: default; color: var(--soft, var(--muted)); }
     .board-list .card-placeholder { list-style: none; }
-    .board :focus-visible, .board-menu :focus-visible, .doing-line :focus-visible, .board-modal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .board :focus-visible, .board-menu :not(h2):focus-visible, .doing-line :focus-visible, .ideas-strip button:focus-visible, .board-modal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .board .board-add:focus-visible, .board #board-title:focus-visible { outline: none; }
+
+    /* Weekly goals, above the day */
+    .goals { margin: 0 0 32px; }
+    .goals[hidden] { display: none; }
+    .goals-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+    .goals-head .section-label { margin: 0; flex: 1; white-space: nowrap; }
+    .goals .quiet-btn { color: var(--soft); white-space: nowrap; }
+    .goal + .goal { margin-top: 16px; }
+    .goal-top { display: flex; align-items: baseline; gap: 12px; width: 100%; font: inherit; font-size: 15px; font-weight: 500; line-height: 1.35; text-align: left; background: none; border: none; padding: 4px 0; color: var(--text); cursor: pointer; }
+    .goal-top b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+    .goal-top small { font-size: 13px; font-weight: 400; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .goal-top .icon { width: 15px; height: 15px; align-self: center; color: var(--soft); transition: transform 0.2s; }
+    .goal-top[aria-expanded="true"] .icon { transform: rotate(180deg); }
+    .goal-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 2px 0 4px; }
+    .goal-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s ease; }
+    .goal ul { list-style: none; }
+    .goal-part { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.35; }
+    .goal-part > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .goal-part.done > span { color: var(--soft); text-decoration: line-through; }
+    .goal-part .quiet-btn:disabled { text-decoration: none; }
+    .goal-check { display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; margin-left: -6px; background: none; border: none; padding: 0; cursor: pointer; }
+    .goal-part.done .check-circle { background: var(--accent); border-color: var(--accent); }
+    .goal-part.done .check-icon { display: block; }
+    .goals-prompt { margin-top: 10px; font-size: 14px; color: var(--soft); display: flex; align-items: center; gap: 14px; }
+    .goals-prompt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .goals :focus-visible, .goals-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .board-menu.goals-dialog { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+    .goals-dialog h3 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
+    .goals-dialog li { list-style: none; display: flex; align-items: baseline; gap: 12px; font-size: 14px; line-height: 1.5; padding: 3px 0; }
+    .goals-dialog li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .goals-dialog li small { font-size: 13px; color: var(--soft); white-space: nowrap; }
+    .goals-dialog .goal-left { color: var(--soft); font-size: 13px; padding: 0 0 6px; align-items: center; margin-top: -6px; }
+    .goals-dialog .goals-carry { margin: 0; white-space: nowrap; }
+    .goals-dialog label { display: block; font-size: 13px; color: var(--soft); margin-top: 8px; }
+    .goals-dialog :is(input, textarea) { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; line-height: 1.4; color: var(--text); background: var(--bg); border: 1px solid var(--faint); border-radius: 8px; padding: 9px 10px; outline: none; resize: vertical; }
+    .goals-dialog :is(input, textarea):focus { border-color: var(--accent); }
+    .goals-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+
+    /* Ideas under today's tasks */
+    .ideas-strip { margin-top: 36px; }
+    .ideas-strip[hidden] { display: none; }
+    .strip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .strip-head .section-label { margin: 0; }
+    .ideas-strip ul { list-style: none; }
+    .strip-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 40px; padding: 4px 0 4px 12px; margin-bottom: 4px; }
+    .strip-card.waiting::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--wait); }
+    .strip-name { flex: 1; min-width: 0; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; background: none; border: none; padding: 6px 0; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+    .strip-name small { display: block; font-size: 12px; color: var(--soft); }
+    .strip-card .board-letgo { flex-basis: 100%; }
+    .ideas-strip .quiet-btn { color: var(--soft); white-space: nowrap; }
+    .strip-add { width: 100%; font: inherit; font-size: 14px; color: var(--text); background: none; border: none; border-bottom: 1px solid var(--border); outline: none; padding: 10px 0 10px 12px; }
+    .strip-add:focus { border-bottom-color: var(--accent); }
+    .strip-add::placeholder { color: var(--soft); }
+
+    /* Schedule */
+    .sched-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; }
+    .sched-row input { font: inherit; font-size: 16px; min-width: 130px; height: 38px; color: var(--text); background: var(--bg); border: 1px solid var(--faint); border-radius: 8px; padding: 0 10px; -webkit-appearance: none; appearance: none; }
+    /* An empty time field on an iPhone shows the time it is now, as if that were set */
+    .sched-pick { position: relative; display: flex; }
+    .sched-pick input { flex: 1; }
+    @media (pointer: coarse) {
+      .sched-pick.empty input { color: transparent; }
+      .sched-pick.empty::after { content: attr(data-hint); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--soft); pointer-events: none; }
+    }
+    .sched-set { font: inherit; font-size: 14px; min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--faint); background: none; color: var(--text); cursor: pointer; }
+    .todo-time { font-size: 12px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+    .undo-toast a { color: inherit; white-space: nowrap; }
 
     /* "Move to" and "Doing is full" */
     .board-menu { outline: none; padding: 20px; width: min(320px, calc(100vw - 32px)); }
-    .board-menu h2 { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    .board-menu h2 { outline: none; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
     .board-menu p { font-size: 13px; color: var(--soft); margin-top: 4px; }
     .board-choices { display: grid; margin-top: 12px; border-top: 1px solid var(--border); }
     .board-choices button { font: inherit; font-size: 14px; text-align: left; padding: 11px 4px; border: none; border-bottom: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
     .board-choices button:hover { color: var(--accent); }
     .board-choices button:disabled { color: var(--muted); cursor: default; }
-    .board-choices small { display: block; font-size: 12px; color: var(--soft); margin-top: 2px; }
+    .board-choices small { display: block; white-space: nowrap; font-size: 12px; color: var(--soft); margin-top: 2px; }
     .board-menu .quiet-btn { margin-top: 10px; }
 
     /* The pop-up of a project: a card's, plus the next step and its actions */
@@ -2291,17 +2413,26 @@
     @media (max-width: 960px) {
       .board { max-width: 560px; padding: 56px 28px 96px; }
       .board-head { margin-bottom: 20px; }
-      .board-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 16px; border-bottom: 1px solid var(--border); }
-      .board-tabs button { font: inherit; font-size: 14px; min-height: 44px; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); cursor: pointer; white-space: nowrap; }
-      .board-tabs button[aria-pressed="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
-      .board-cols { display: block; }
-      .board-col { display: none; min-height: 0; }
-      .board-col.shown { display: flex; }
-      .board-col h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .board-cols { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .board-col[data-status="doing"] .board-body { grid-template-columns: minmax(0, 1fr); }
+      .board-col[data-status="ideas"] .board-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .board-col[data-status="ideas"], .board-col[data-status="next"] { min-height: 0; }
       .board-add { font-size: 16px; }
+      .board-card[data-status="next"] { grid-template-columns: 30px minmax(0, 1fr); align-items: start; padding-bottom: 6px; }
+      .board-card[data-status="next"] .board-tools { grid-column: 2; }
       .board-name { font-size: 16px; }
-      .board-step { font-size: 14px; }
-      .board-tools .quiet-btn { min-height: 40px; }
+      .board-step, .board-when { font-size: 14px; }
+      .board-tools .quiet-btn, .board-letgo .quiet-btn { min-height: 44px; }
+      .board-tools .board-move { min-width: 40px; }
+      .strip-card { min-height: 48px; }
+      .goals .quiet-btn, .goals-dialog .quiet-btn, .goal-top { min-height: 44px; }
+      .goal-part { min-height: 48px; font-size: 15px; }
+      .goal-top { font-size: 16px; align-items: center; }
+      .goal-check { width: 44px; height: 44px; margin-left: -12px; margin-right: -6px; }
+      .strip-name { font-size: 15px; min-height: 44px; }
+      .ideas-strip .quiet-btn { min-height: 44px; }
+      .strip-add { font-size: 16px; min-height: 48px; }
+      .sched-set { min-height: 44px; }
       .board-choices button { font-size: 16px; padding: 12px 4px; }
       .doing-line { gap: 0 12px; }
       .doing-line button { margin: 6px 0; } /* padding would show the top of a clamped third line */
@@ -2493,6 +2624,7 @@
 
   <div class="close-row" id="close-row" hidden></div>
 
+  <section class="goals" id="goals" aria-label="Weekly goals" hidden></section>
   <div class="doing-line" id="doing-line" role="group" aria-label="Projects in Doing" hidden></div>
 
   <div id="todos-section">
@@ -2529,6 +2661,11 @@
     </div></div>
   </div>
 
+  <section class="ideas-strip" id="ideas-strip" aria-labelledby="strip-title" hidden>
+    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="quiet-btn" id="strip-open" type="button">Open board</button></div>
+    <ul id="strip-list"></ul>
+    <input class="strip-add" id="strip-add" placeholder="Add an idea…" aria-label="Add an idea" autocomplete="off" enterkeyhint="done">
+  </section>
   <div class="tomorrow-panel upcoming-host later-main"></div>
   <div class="tomorrow-panel later-host later-main"></div>
   <div class="sep"></div>
@@ -2546,7 +2683,6 @@
     <h1 id="board-title" tabindex="-1">Projects</h1>
     <button class="board-close" id="board-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button>
   </div>
-  <div class="board-tabs" id="board-tabs" role="group" aria-label="Column"></div>
   <div class="board-cols" id="board-cols"></div>
 </main>
 
@@ -2621,17 +2757,19 @@
     <div class="card-modal-text rnotes" id="project-modal-notes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notes" data-placeholder="Notes…"></div>
     <div class="note-tools" id="project-modal-tools" role="toolbar" aria-label="Formatting"></div>
     <div class="board-modal-actions">
-      <button class="quiet-btn" id="project-modal-today" type="button">Add to today</button>
+      <button class="quiet-btn" id="project-modal-sched" type="button">Schedule</button>
       <button class="quiet-btn" id="project-modal-move" type="button">Move to</button>
       <button class="quiet-btn" id="project-modal-delete" type="button">Delete</button>
     </div>
   </div>
 </div>
 
+<dialog class="day-close board-menu goals-dialog" id="goals-dialog" aria-labelledby="goals-dialog-title" tabindex="-1"></dialog>
 <dialog class="day-close board-menu" id="board-menu" aria-labelledby="board-menu-title" tabindex="-1"></dialog>
 
 <div class="undo-toast" id="undo-toast">
   <span id="undo-label"></span>
+  <a id="undo-link" target="_blank" rel="noopener" hidden>Add to Google Calendar</a>
   <button id="undo-btn">Undo</button>
 </div>
 
@@ -2800,27 +2938,29 @@ let loadedOnce = false;
 // Tasks with a typed date appear as all-day events. state.calSynced remembers what
 // was sent, so only changes go out and edits made in Google Calendar are left alone.
 let calBusy = false, calOff = false;
+let calLate = true; // a save is not waiting for this, so what it changes needs one
+const calMark = t => `${t.date}|${t.title}${t.time ? `|${t.time}` : ''}`;
 async function syncCalendar() {
   if (calBusy || calOff || !loadedOnce) return;
   const want = {};
   for (const d of Object.keys(state.todos).sort()) for (const t of state.todos[d]) {
-    if (t.due && t.due >= TODAY) want[t.id] = { id: t.id, title: t.text, date: t.due };
+    if (t.due && t.due >= TODAY) want[t.id] = { id: t.id, title: t.text, date: t.due, ...(t.time ? { time: t.time, zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}) };
   }
   const have   = state.calSynced || {};
-  const mark   = t => `${t.date}|${t.title}`;
+  const mark   = calMark;
   const upsert = Object.values(want).filter(t => have[t.id] !== mark(t)).slice(0, 12);
   const remove = Object.keys(have).filter(id => !want[id] && have[id].slice(0, 10) >= TODAY).slice(0, 12);
   if (!upsert.length && !remove.length) return;
   calBusy = true;
   try {
     const { connected, done = [] } = await api('calendar', 'POST', { upsert, remove });
-    if (!connected) { calOff = true; return; }
+    if (!connected) { calOff = true; offerCalendarLink(); return; }
     // Past entries are history: their events stay, there is nothing left to track
     const next = Object.fromEntries(Object.entries(state.calSynced || {}).filter(([, v]) => v.slice(0, 10) >= TODAY));
     for (const t of upsert) if (done.includes(t.id)) next[t.id] = mark(t);
     for (const id of remove) if (done.includes(id)) delete next[id];
     state.calSynced = next;
-    if (done.length) scheduleSave();
+    if (done.length && calLate) scheduleSave();
   } catch (e) { console.warn('Calendar sync failed:', e); }
   finally { calBusy = false; }
 }
@@ -2918,6 +3058,7 @@ let firstUnsent = 0;    // when the oldest waiting edit was made
 let saveTimer = null;
 let saving = null;      // the save in flight, if any
 let serverRev = '';     // names the server copy `base` came from
+let lastFetch = 0;      // when this copy was last known to match the server
 let refreshing = false; // a fetch-and-merge is in flight
 let stateReady = false; // false until the server copy has been merged; edits made before then go up afterwards
 
@@ -2932,17 +3073,26 @@ function scheduleSave() {
   saveTimer = setTimeout(pushState, Math.max(0, Math.min(SAVE_QUIET_MS, firstUnsent + SAVE_MAX_MS - Date.now())));
 }
 
+// Sends dated tasks to the calendar ahead of a save, so the note of what was sent
+// goes up with it instead of costing a save of its own. Never holds one up for long.
+let skipCalendar = null;
+async function calendarFirst() {
+  calLate = false;
+  await Promise.race([syncCalendar(), new Promise(r => { skipCalendar = r; setTimeout(r, 4000); })]);
+  calLate = true; skipCalendar = null;
+}
+
 function pushState(leaving) {
   clearTimeout(saveTimer);
   saveTimer = null;
   // One at a time, so an older copy never lands last
   if (saving) return saving.then(() => { if (leaving === true) pushState(true); else scheduleSave(); });
   firstUnsent = 0;
-  saving = sendState(leaving === true).then(() => {
+  saving = (leaving === true ? Promise.resolve() : calendarFirst()).then(() => sendState(leaving === true)).then(() => {
+    lastFetch = Date.now(); // the server has just agreed with this copy
     updateCache();
     syncStatus(saveTimer ? 'saving' : 'synced');
     hideSyncError();
-    syncCalendar();
   }, e => {
     console.error('Save failed:', e);
     syncStatus('error');
@@ -2957,7 +3107,7 @@ async function sendState(leaving) {
   for (let tries = 0; unsynced(); tries++) {
     const sent = JSON.stringify(state);
     // keepalive lets the request outlive the page, but browsers cap it at 64 KB
-    const keepalive = leaving && new Blob([sent]).size < 60000;
+    const keepalive = (leaving || document.visibilityState !== 'visible') && new Blob([sent]).size < 60000;
     try {
       serverRev = (await api('list', 'PUT', sent, keepalive, { 'X-List-Rev': serverRev })).rev;
       setBase(sent);
@@ -2975,12 +3125,15 @@ let _undoTimer  = null;
 let _undoCommit = null;
 
 // Without restoreFn it is only a message
-function showUndo(label, restoreFn, commitFn) {
+function showUndo(label, restoreFn, commitFn, link) {
   if (_undoCommit) { clearTimeout(_undoTimer); _undoCommit(); _undoCommit = null; }
   _undoCommit = commitFn;
   document.getElementById('undo-label').textContent = label;
   document.getElementById('undo-toast').classList.add('show');
   document.getElementById('undo-btn').hidden = !restoreFn;
+  const a = document.getElementById('undo-link');
+  a.hidden = !link;
+  if (link) a.href = link;
   document.getElementById('undo-btn').onclick = () => {
     clearTimeout(_undoTimer);
     _undoCommit = null;
@@ -2990,7 +3143,7 @@ function showUndo(label, restoreFn, commitFn) {
   _undoTimer = setTimeout(() => {
     document.getElementById('undo-toast').classList.remove('show');
     if (_undoCommit) { _undoCommit(); _undoCommit = null; }
-  }, 4000);
+  }, link ? 10000 : 4000);
 }
 
 // ── Pointer press ─────────────────────────────────────────────────
@@ -3018,7 +3171,7 @@ const DEFAULTS = { todos: {}, habitLog: {}, habits: [
   { id: 'h-exercise', name: 'Exercise', freq: 'daily' },
   { id: 'h-read',     name: 'Read',     freq: 'daily' },
   { id: 'h-meditate', name: 'Meditate', freq: 'daily' },
-], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {} };
+], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {}, weeks: {} };
 const state = { ...DEFAULTS, deletedIds: [] };
 
 // The board's columns. A project saved before the board has no column: a finished
@@ -3358,7 +3511,7 @@ function dropTask(t) {
 }
 function sendToLater(t) {
   dropTask(t);
-  const { keptOn, pomoCount, due, ...rest } = t;
+  const { keptOn, pomoCount, due, time, ...rest } = t;
   state.later = [...(state.later || []), rest];
 }
 function bringBack(id) {
@@ -3384,7 +3537,7 @@ function renderLater() {
         <span class="tomorrow-count">${items.length || ''}</span>
       </button>
       <div class="tomorrow-body"${laterOpen ? '' : ' inert'}>${items.length ? items.map(t => `
-        <div class="tomorrow-item"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}</span>
+        <div class="tomorrow-item"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}${t.time ? ` <span class="nw">${clock(t.time)}</span>` : ''}</span>
         <button class="tomorrow-back" style="opacity:1" data-id="${esc(t.id)}" title="Bring back to today" aria-label="Bring back to today">\u2190</button></div>`).join('')
         : '<div class="tomorrow-empty">Nothing here</div>'}</div>`;
     host.querySelector('.tomorrow-toggle').addEventListener('click', () => { laterOpen = !laterOpen; renderLater(); });
@@ -3587,7 +3740,7 @@ function renderTomorrowPanel() {
       </button>
       <div class="tomorrow-body"${open ? '' : ' inert'}>${count ? days.map(d => `
         <div class="upcoming-day">${shortDay(d)}</div>${state.todos[d].map(t => `
-        <div class="tomorrow-item${t.done ? ' done' : ''}"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}</span>
+        <div class="tomorrow-item${t.done ? ' done' : ''}"><span class="tomorrow-bullet"></span><span class="tomorrow-item-text">${esc(t.text)}${t.time ? ` <span class="nw">${clock(t.time)}</span>` : ''}</span>
         <button class="tomorrow-back" style="opacity:1" data-id="${esc(t.id)}" title="Move to today" aria-label="Move to today">\u2190</button></div>`).join('')}`).join('')
         : '<div class="tomorrow-empty">Nothing planned</div>'}</div>`;
     host.querySelector('.tomorrow-toggle').addEventListener('click', () => {
@@ -3604,7 +3757,7 @@ function renderTomorrowPanel() {
 // curve that opens fast has done most of its moving by then
 const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 let glides = [];
-function gliding(redraw, what = '#todo-list .todo-item, #add-row, .later-main, .page > .sep, #cards-section, .board-list > .board-card') {
+function gliding(redraw, what = '#todo-list .todo-item, #add-row, #goals, #doing-line, #ideas-strip, .later-main, .page > .sep, #cards-section, .board-list > .board-card') {
   const rows = () => [...document.querySelectorAll(what)].filter(el => el.offsetWidth);
   const key  = el => el.dataset.id || el.id || el.className.replace(' open', '');
   const was  = new Map(rows().map(el => [key(el), el.getBoundingClientRect()]));
@@ -3622,7 +3775,9 @@ function gliding(redraw, what = '#todo-list .todo-item, #add-row, .later-main, .
 }
 
 function render() {
+  renderGoals();
   renderDoingLine();
+  renderStrip();
   if (todoEdit) todoEdit.commit(true); // the redraw removes the open editor, so keep its text
   const isPast = viewDate < TODAY;
   // Unlock is per-day, so navigating anywhere else re-locks on the next render
@@ -3673,7 +3828,7 @@ function render() {
   // so unticking a task puts it back where it was.
   const ordered = [...todos].sort((a, b) => Number(!!a.done) - Number(!!b.done));
   list.innerHTML = ordered.map(t => {
-    const projName = t.projectId ? getProjectName(t.projectId) : '';
+    const projName = t.projectId ? getProjectName(t.projectId) : t.part ? partFamily(t.part)[0]?.goal.topic || '' : '';
     return `
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
       ${!locked ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
@@ -3683,7 +3838,8 @@ function render() {
         ${viewDate === TODAY && !t.done && daysCarried(t) >= STALE_DAYS ? `<div class="stale-row"><span>${daysCarried(t)} days on the list. Still want this?</span><button class="quiet-btn" data-stale="keep" type="button">Keep</button><button class="quiet-btn" data-stale="later" type="button">Later</button><button class="quiet-btn" data-stale="drop" type="button">Drop</button></div>` : ''}
         ${t.next && t.next.trim() ? `<div class="todo-next"><span class="todo-next-label">NEXT:</span> ${esc(t.next)}</div>` : ''}
       </div>
-      ${projName ? `<span class="todo-proj-tag">${esc(projName.slice(0, 12))}</span>` : ''}
+      ${t.time && !t.done ? `<span class="todo-time">${clock(t.time)}</span>` : ''}
+      ${projName ? `<span class="todo-proj-tag">${esc(projName.length > 13 ? projName.slice(0, 12).trim() + '\u2026' : projName)}</span>` : ''}
       ${t.pomoCount ? `<span class="todo-pomo-count">${t.pomoCount}</span>` : ''}
       ${!isPast && !t.done ? `<button class="todo-pomo-btn${POMO.currentTaskId === t.id ? ' active' : ''}" title="${POMO.currentTaskId === t.id ? 'Cancel focus session' : 'Start focus session'}" tabindex="-1">${POMO.currentTaskId === t.id ? POMO_STOP : POMO_PLAY}</button>` : ''}
       ${!isPast && !t.done ? `<button class="btn-tomorrow" title="Move to tomorrow" tabindex="-1">→</button>` : ''}
@@ -3708,6 +3864,7 @@ function render() {
       const cur = live();
       if (!cur) return;
       cur.done = !cur.done;
+      if (cur.part) tickPart(cur.part, cur.done);
       save();
       if (cur.done) {
         playCheck();
@@ -5367,6 +5524,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         const t = (state.todos[viewDate] || []).find(x => x.id === id);
         if (t) {
           t.done = true;
+          if (t.part) tickPart(t.part, true);
           playCheck();
           burstFrom(bin);
           // Keep every duplicate of this id (from earlier carryovers) in sync —
@@ -5436,7 +5594,7 @@ function goToDay(day) {
   if (day === viewDate) return;
   const from = day < viewDate ? -24 : 24;
   viewDate = day;
-  gliding(() => { render(); renderWhy(); }, '.later-main, .page > .sep, #cards-section');
+  gliding(() => { render(); renderWhy(); }, '#ideas-strip, .later-main, .page > .sep, #cards-section');
   if (REDUCED_MOTION.matches) return;
   document.querySelectorAll('#date-label, .daily-why-wrap, #todos-section').forEach(el => el.animate(
     [{ transform: `translateX(${from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
@@ -5479,23 +5637,40 @@ const MOVE_TIMER = {
 const groceryRemovals = new Map(); // item id -> timer, while a ticked item waits to be removed
 const textRuler = document.createElement('canvas').getContext('2d'); // measures grocery names, same reason as below
 const DOING_MAX = 2, DONE_SHOWN = 10;
-let boardCol = 'doing';    // the column a phone shows
+// Cards from before the waiting line count from the day it arrived, which needs nothing written
+const WAIT_FROM = '2026-12-28', WAIT_DAYS = 3, LET_GO_DAYS = 14;
+const goalsOpen = new Set(); // goals showing all their parts
+let boardDone = false, boardArchive = false; // which folded lists are open
 let boardAllDone = false;  // Done is showing every project
 let projectModalId = null;
 let settleLater = false;   // "Decide later" about a full Doing holds until the board is next opened
 let clashes = []; // project changes from two devices that need a look, see mergeProjects()
 let groceryStore = 'walmart'; // declared before init IIFE — renderGroceries() runs during cache-first render
 
-// The board's columns, before the first paint fills them
-document.getElementById('board-cols').innerHTML = Object.entries(COLUMNS).map(([key, label]) => `
+const icon = d => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONS = {
+  doing: icon('M12 11c2.3-3.3.2-7.8-1-9 0 3.4-2.2 5.3-3.7 6.7S5 12.300 5 14.300C5 18 8.100 21 12 21s7-3 7-6.700c0-1.700-1.200-4.400-2.300-5.600-2.100 3.400-3.300 3.400-4.700 2.300z'),
+  ideas: icon('M3 12h1M12 3v1M20 12h1M5.600 5.600l.7.7M18.400 5.600l-.7.7M9 16a5 5 0 1 1 6 0 3.500 3.500 0 0 0-1 3 2 2 0 0 1-4 0 3.500 3.500 0 0 0-1-3M9.700 17h4.600'),
+  next: icon('M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .6-.5 1-1 1.500L4 20h4M6 10V4L4 6'),
+  done: icon('M5 12l5 5L20 7'),
+  date: icon('M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16'),
+  fold: icon('M6 9l6 6 6-6'),
+  box: icon('M3 4h18v4H3zM5 8v12h14V8M10 12h4'),
+};
+
+// The board's sections, before the first paint fills them
+document.getElementById('board-cols').innerHTML = ['doing', 'ideas', 'next', 'done'].map(key => `
   <section class="board-col" data-status="${key}" aria-labelledby="board-h-${key}">
-    <h2 id="board-h-${key}">${label}<span class="board-count"></span></h2>
-    ${key === 'done' ? '' : `<input class="board-add" data-status="${key}" placeholder="Add a project\u2026" aria-label="Add a project to ${label}" autocomplete="off" enterkeyhint="done">`}
-    <ul class="board-list"></ul>
-    ${key === 'done' ? '<button class="quiet-btn board-more" id="board-more" type="button" hidden></button>' : ''}
-  </section>`).join('');
-document.getElementById('board-tabs').innerHTML = Object.entries(COLUMNS).map(([key, label]) =>
-  `<button type="button" data-status="${key}">${label}<span class="board-count"></span></button>`).join('');
+    <h2 id="board-h-${key}">${key === 'done'
+      ? `<button class="board-fold" id="done-fold" type="button" aria-expanded="false">${ICONS.done}Done<span class="board-count"></span><small></small>${ICONS.fold}</button>`
+      : `${ICONS[key]}${COLUMNS[key]}<span class="board-count"></span>`}</h2>
+    <div class="board-body"><ul class="board-list"></ul>${key === 'done' ? '<button class="quiet-btn board-more" id="board-more" type="button" hidden></button>'
+      : `<input class="board-add" data-status="${key}" placeholder="+ Add ${key === 'ideas' ? 'idea' : 'a project'}" aria-label="Add a project to ${COLUMNS[key]}" autocomplete="off" enterkeyhint="done">`}</div>
+  </section>`).join('') + `
+  <section class="board-archive" id="board-archive" hidden>
+    <button class="board-fold" id="archive-fold" type="button" aria-expanded="false">${ICONS.box}Archive<span class="board-count"></span><small></small>${ICONS.fold}</button>
+    <ul></ul>
+  </section>`;
 
 // ── Init ──────────────────────────────────────────────────────────
 
@@ -5539,16 +5714,18 @@ document.addEventListener('pointerup', () => { retryPaint(80); retryPaint(700); 
 })();
 
 // Merges a copy from the server with anything changed here, and redraws
-const BACKUP_KEY = 'daily-backup-before-board';
+const BACKUP_KEY = 'daily-backup-before-goals';
 function takeRemote({ record, rev }) {
   const ready = stateReady;
   stateReady = false; // carryOver() saves, and that must wait for the merge to finish
   try {
     const remote = record || {}, first = !loadedOnce, before = JSON.stringify(state);
     if (Array.isArray(remote.habits) || remote.todos) {
-      // The list as it was before the board first touched it, kept once per device
+      // The list as it was before goals and ideas first touched it, kept once per device
       try { if (!localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, JSON.stringify(remote)); } catch {}
-      const theirs = normalise(remote), mine = JSON.parse(before), merged = merge3(base, mine, theirs);
+      const theirs = normalise(remote), mine = JSON.parse(before);
+      // A tab still on the version before goals drops them when it saves. That is not a delete.
+      const merged = merge3(base, mine, remote.weeks || !base?.weeks ? theirs : { ...theirs, weeks: base.weeks });
       merged.projects = mergeProjects(base?.projects, mine.projects, theirs.projects, merged.projects);
       setState(merged);
       setBase(JSON.stringify(theirs));
@@ -5560,7 +5737,7 @@ function takeRemote({ record, rev }) {
     carryOver();
     updateCache();
     if (first || JSON.stringify(state) !== before) { refreshOpenEditors(); paintWhenFree(); }
-    else renderCloseRow(); // depends on the time of day, not on the data
+    else { renderCloseRow(); renderGoals(); } // these depend on the time of day too
     showClashes();
     settleDoing();
   } finally { stateReady = ready; }
@@ -5579,6 +5756,7 @@ async function refreshFromRemote() {
   try {
     await saving; // or the fetch could return the copy from just before that save
     takeRemote(await api('list'));
+    lastFetch = Date.now();
     syncStatus('synced');
     if (!unsynced()) hideSyncError(); // otherwise the save that follows decides
     syncCalendar();
@@ -5663,7 +5841,7 @@ function reloadForNewDay() {
 window.addEventListener('pageshow', e => {
   if (!e.persisted) return;
   if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { reloadForNewDay(); return; }
-  refreshFromRemote();
+  refreshIfOld();
 });
 
 // PWA resumed from the background (iOS app switcher, etc.) -- the standard
@@ -5671,21 +5849,25 @@ window.addEventListener('pageshow', e => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') {
     // A phone may freeze or drop the page from here, so don't sit on an unsent edit
-    if (saveTimer) pushState(true);
+    if (saveTimer) pushState(true); else skipCalendar?.();
     return;
   }
   if (!refreshing && !saveTimer && dateStr(0) !== TODAY) { reloadForNewDay(); return; }
-  refreshFromRemote();
+  refreshIfOld();
 });
 
 // Back online after a dropped connection: fetch, merge, send what is waiting
-window.addEventListener('online', () => refreshFromRemote());
+window.addEventListener('online', refreshIfOld);
 
-// A tab left open and visible -- a second monitor, a pinned tab -- never fired
-// visibilitychange, so it could sit on hours-old data. Poll quietly while the
-// page is visible instead. Skipped while a save is pending or the user is
-// typing, so a poll can never land on top of an edit in progress.
-const STALE_POLL_MS = 5 * 60 * 1000;
+// Every check costs one of the storage service's limited requests, so coming back
+// within five minutes trusts this copy, and an open page never checks by itself.
+// That is safe: a save made from an old copy is refused and merged, not written.
+const CHECK_EVERY_MS = 5 * 60 * 1000;
+function refreshIfOld() {
+  renderCloseRow(); renderGoals(); // the hour may have moved on
+  if (loadedOnce && (saveTimer || saving)) return; // that save does its own check
+  if (unsynced() || !loadedOnce || Date.now() - lastFetch >= CHECK_EVERY_MS) refreshFromRemote();
+}
 
 const TYPING_QUIET_MS = 30 * 1000;
 // Focus alone is a poor signal -- a field keeps focus long after the last
@@ -5701,8 +5883,9 @@ setInterval(() => {
   // Past midnight TODAY is wrong, and it is a const read by every render and
   // by carryOver, so the honest fix is a reload rather than a re-fetch.
   if (dateStr(0) !== TODAY) { reloadForNewDay(); return; }
-  refreshFromRemote();
-}, STALE_POLL_MS);
+  if (unsynced()) refreshFromRemote(); // a save that failed gets another try
+  else { renderCloseRow(); renderGoals(); }
+}, CHECK_EVERY_MS);
 
 // Fallback: tap the sync dot to force a refresh without reopening the app
 // ── Theme toggle ──────────────────────────────────────────────────────
@@ -6241,45 +6424,114 @@ function renderWhy() {
 // One list holds every project; `status` is its column, and the order within a
 // column is the order in the list. Tasks point at a project with projectId.
 function findProject(id)     { return (state.projects || []).find(p => p.id === id); }
-function projectsIn(status)  { return (state.projects || []).filter(p => p.status === status); }
+function projectsIn(status)  { return (state.projects || []).filter(p => p.status === status && !p.dropped); }
 const quoted = p => `\u201C${p.text}\u201D`;
 
-function openStep(p) { // an open task today that is already this project's next step
-  const step = (p.next || '').trim();
-  return step && (state.todos[TODAY] || []).find(t => !t.done && t.projectId === p.id && t.text.trim() === step);
+// ── Waiting and scheduling ──
+// A card remembers the day it was last touched, or counts from WAIT_FROM.
+function touch(p) { p.touched = TODAY; }
+function daysSince(day) { return Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(day)) / 86400000)); }
+function stepOf(p) { return (p.next || '').trim() || p.text; }
+
+// Where the card's task stands: { day, time, done, task }, or null without one. It
+// is read from the task itself, so moving or finishing that anywhere shows here.
+function scheduled(p) {
+  const ours = t => p.task ? t.id === p.task : t.projectId === p.id && t.text.trim() === stepOf(p);
+  if (p.task && ((state.deletedIds || []).includes(p.task) || (state.later || []).some(t => t.id === p.task))) return null;
+  let found = null;
+  for (const d of Object.keys(state.todos).sort()) for (const t of state.todos[d]) {
+    if (!ours(t) || (!p.task && d < TODAY)) continue;
+    if (t.done) return { day: d, done: true, task: t };
+    found = { day: t.due || d, time: t.time, done: false, task: t };
+  }
+  return found;
+}
+
+// Days since a card in Ideas or Next was touched, or null while it isn't waiting:
+// it has a day coming, or less than three days have gone by
+function waiting(p) {
+  if (p.dropped || (p.status !== 'ideas' && p.status !== 'next')) return null;
+  const s = scheduled(p), days = daysSince(waitingSince(p, s));
+  if (s && !s.done) return s.day < TODAY ? Math.max(1, days) : null;
+  return days >= WAIT_DAYS ? days : null;
+}
+function waitingSince(p, s = scheduled(p)) { return [p.touched || WAIT_FROM, s?.done ? s.day : ''].sort().pop(); }
+function waitText(n) { return `waiting ${n} day${n === 1 ? '' : 's'}`; }
+
+function clock(time) { // "15:00" -> "3 PM"
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
+}
+function whenText(day, time) {
+  const ahead = Math.round((Date.parse(day) - Date.parse(TODAY)) / 86400000);
+  const name = ahead === 0 ? 'Today' : ahead > 1 && ahead < 7 ? shortDay(day).split(',')[0] : shortDay(day);
+  return time ? `${name} ${clock(time)}` : name;
+}
+function plan(p) { const s = scheduled(p); return s && !s.done && s.day >= TODAY ? s : null; }
+
+function letGo(p, days) {
+  return days >= LET_GO_DAYS ? `<div class="board-letgo">Keep or drop?<button class="quiet-btn" data-letgo="keep" type="button">Keep</button><button class="quiet-btn" data-letgo="drop" type="button">Drop</button></div>` : '';
+}
+function wireLetGo(el, id) {
+  el.querySelectorAll('[data-letgo]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.letgo === 'drop') { dropProject(id); return; }
+    const p = findProject(id);
+    if (!p) return;
+    touch(p); save();
+    gliding(() => { renderProjects(); render(); });
+  }));
+}
+
+function cardHtml(p, key, i) {
+  const days = waiting(p), s = plan(p), when = s && whenText(s.day, s.time), waits = days ? `<span class="nw">${waitText(days)}</span>` : '';
+  const status = key === 'next' ? [when ? `<span class="nw">${ICONS.date}${when}</span>` : 'Not scheduled', waits].filter(Boolean).join(' \u00B7 ')
+    : key === 'ideas' ? when ? `<span class="nw">${ICONS.date}${when}</span>` : waits : '';
+  return `
+    <li class="card board-card${days ? ' waiting' : ''}" data-id="${esc(p.id)}" data-status="${key}">
+      <div class="card-handle" title="Drag to move">${DRAG_SVG}</div>
+      ${key === 'next' ? `<span class="board-place">${i + 1}</span>` : ''}
+      <div class="board-main" role="button" tabindex="0">
+        <div class="board-name">${esc(p.text)}</div>
+        ${p.next && (key === 'doing' || key === 'next') ? `<div class="board-step">Next step: ${esc(p.next)}</div>` : ''}
+        ${status ? `<div class="board-when">${status}</div>` : ''}
+      </div>
+      <div class="board-tools">
+        ${key === 'done' ? '' : `<button class="quiet-btn board-sched" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(p.text)}${when ? `, now ${when}` : ''}">${key === 'doing' ? `${ICONS.date}${when || 'Schedule'}` : 'Schedule'}</button>`}
+        <button class="quiet-btn board-move" type="button" aria-haspopup="dialog" aria-label="Move ${esc(p.text)} to">Move${key === 'ideas' ? '' : ' to'}</button>
+      </div>
+      ${letGo(p, days)}
+    </li>`;
 }
 
 function renderProjects() {
   // The lists are rebuilt, so put the keyboard back where it was
   const at = document.activeElement?.closest?.('.board-card');
-  const spot = at && [at.dataset.id, ['board-main', 'board-today', 'board-move'].find(c => document.activeElement.classList.contains(c))];
+  const spot = at && [at.dataset.id, ['board-main', 'board-sched', 'board-move'].find(c => document.activeElement.classList.contains(c))];
 
   for (const key of Object.keys(COLUMNS)) {
     const col = document.querySelector(`.board-col[data-status="${key}"]`), all = projectsIn(key);
     const shown = key === 'done' && !boardAllDone ? all.slice(0, DONE_SHOWN) : all;
-    const count = key === 'doing' ? `${all.length}/${DOING_MAX}` : all.length || '';
-    const tab = document.querySelector(`#board-tabs [data-status="${key}"]`);
-    col.classList.toggle('shown', key === boardCol);
-    tab.setAttribute('aria-pressed', String(key === boardCol));
-    [col, tab].forEach(el => { el.querySelector('.board-count').textContent = count; });
-    col.querySelector('.board-list').innerHTML = shown.map(p => `
-      <li class="card board-card" data-id="${esc(p.id)}" data-status="${key}">
-        <div class="card-handle" title="Drag to move">${DRAG_SVG}</div>
-        <div class="board-main" role="button" tabindex="0">
-          <div class="board-name">${esc(p.text)}</div>
-          ${p.next ? `<div class="board-step"><b>NEXT:</b> ${esc(p.next)}</div>` : ''}
-        </div>
-        <div class="board-tools">
-          ${p.next && key !== 'done' ? `<button class="quiet-btn board-today" type="button"${openStep(p) ? ' disabled>In today' : '>Add to today'}</button>` : ''}
-          <button class="quiet-btn board-move" type="button" aria-haspopup="dialog" aria-label="Move ${esc(p.text)}">Move to</button>
-        </div>
-      </li>`).join('') || `<li class="board-empty">${key === 'done' ? 'Finished projects land here.' : 'Nothing here'}</li>`;
+    col.querySelector('.board-count').textContent = key === 'doing' ? `${all.length} of ${DOING_MAX}` : all.length || '';
+    col.querySelector('.board-list').innerHTML = shown.map((p, i) => cardHtml(p, key, i)).join('')
+      || `<li class="board-empty">${key === 'done' ? 'Finished projects land here.' : 'Nothing in the queue'}</li>`;
+    if (key === 'doing') col.classList.toggle('full', all.length >= DOING_MAX);
     if (key === 'done') {
+      col.classList.toggle('open', boardDone);
+      document.getElementById('done-fold').setAttribute('aria-expanded', String(boardDone));
+      col.querySelector('small').textContent = boardDone ? '' : all.map(p => p.text).slice(0, 5).join(', ');
       const more = document.getElementById('board-more');
       more.hidden = all.length <= shown.length;
       more.textContent = `Show ${all.length - shown.length} more`;
     }
   }
+
+  const box = document.getElementById('board-archive'), old = (state.projects || []).filter(p => p.dropped).sort((a, b) => b.dropped.localeCompare(a.dropped));
+  box.hidden = !old.length;
+  box.querySelector('.board-count').textContent = old.length;
+  box.querySelector('button').setAttribute('aria-expanded', String(boardArchive));
+  box.querySelector('ul').hidden = !boardArchive;
+  box.querySelector('ul').innerHTML = old.map(p => `<li><span>${esc(p.text)}</span><button class="quiet-btn" type="button" data-id="${esc(p.id)}" aria-label="Restore ${esc(p.text)}">Restore</button></li>`).join('');
+  box.querySelectorAll('ul button').forEach(b => b.addEventListener('click', () => restoreProject(b.dataset.id)));
 
   document.querySelectorAll('.board-list .board-card').forEach(el => {
     const id = el.dataset.id, main = el.querySelector('.board-main');
@@ -6289,18 +6541,41 @@ function renderProjects() {
       e.preventDefault();
       openProjectModal(id, el);
     });
-    el.querySelector('.board-today')?.addEventListener('click', () => addStepToToday(id));
+    el.querySelector('.board-sched')?.addEventListener('click', e => openSchedule(id, e.currentTarget));
     el.querySelector('.board-move').addEventListener('click', e => openMoveMenu(id, e.currentTarget));
+    wireLetGo(el, id);
     wireDrag(el, el.querySelector('.card-handle'), e => startProjectDrag(e, el, id));
   });
   if (spot) focusProject(...spot);
   renderDoingLine();
+  renderStrip();
+}
+
+// Up to three cards without a day coming, the longest untouched first
+function renderStrip() {
+  const strip = document.getElementById('ideas-strip'), list = document.getElementById('strip-list');
+  strip.hidden = viewDate !== TODAY;
+  if (strip.hidden) return;
+  const cards = [...projectsIn('ideas'), ...projectsIn('next')].filter(p => !plan(p))
+    .map(p => ({ p, since: waitingSince(p) })).sort((a, b) => a.since.localeCompare(b.since)).slice(0, 3);
+  list.innerHTML = cards.map(({ p }) => {
+    const days = waiting(p);
+    return `<li class="strip-card${days ? ' waiting' : ''}" data-id="${esc(p.id)}">
+      <button class="strip-name" type="button">${esc(p.text)}${days ? ` <small>${waitText(days)}</small>` : ''}</button>
+      <button class="quiet-btn strip-sched" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(p.text)}">Schedule</button>${letGo(p, days)}</li>`;
+  }).join('');
+  list.querySelectorAll('.strip-card').forEach(el => {
+    const id = el.dataset.id;
+    el.querySelector('.strip-name').addEventListener('click', () => openProjectModal(id, el));
+    el.querySelector('.strip-sched').addEventListener('click', e => openSchedule(id, e.currentTarget));
+    wireLetGo(el, id);
+  });
 }
 
 function focusProject(id, part) {
   const card = document.querySelector(`.board-list .board-card[data-id="${CSS.escape(id)}"]`);
   const el = card?.querySelector(`.${part || 'board-main'}:not(:disabled)`) || card?.querySelector('.board-main');
-  el?.focus({ preventScroll: !el.closest('.shown') && isMobileViewport() });
+  el?.focus({ preventScroll: isMobileViewport() });
 }
 
 function renderDoingLine() {
@@ -6321,6 +6596,7 @@ function placeProject(id, status, after) {
   const behind = after ? rest.findIndex(x => x.id === after) : -1, first = rest.findIndex(x => x.status === status);
   rest.splice(behind >= 0 ? behind + 1 : Math.max(0, first), 0, p);
   p.status = status;
+  touch(p);
   state.projects = rest;
 }
 
@@ -6331,10 +6607,11 @@ function projectUndo(ids) {
   return () => {
     for (const w of was) {
       const p = findProject(w.id);
-      if (p) p.status = w.status; else state.projects.push(w);
+      if (!p) { state.projects.push(w); continue; }
+      for (const f of ['status', 'touched', 'dropped', 'task']) if (w[f] === undefined) delete p[f]; else p[f] = w[f];
     }
     state.projects = reorder(state.projects, order);
-    save(); renderProjects();
+    save(); renderProjects(); render();
     settleDoing();
   };
 }
@@ -6359,7 +6636,7 @@ async function moveProject(id, status, after, landed) {
   if (from === status) return true; // only the order changed
   if (status === 'done') {
     const card = document.querySelector(`.board-list .board-card[data-id="${CSS.escape(id)}"]`);
-    burstFrom(card?.offsetWidth ? card : document.querySelector('#board-tabs [data-status="done"]'));
+    burstFrom(card?.offsetWidth ? card : document.getElementById('done-fold').offsetWidth ? document.getElementById('done-fold') : document.getElementById('project-modal-move'));
   }
   showUndo(out ? `Moved to Doing. ${quoted(findProject(out))} is back in Next` : `Moved to ${COLUMNS[status]}`, undo, () => {});
   return true;
@@ -6392,15 +6669,20 @@ function pick(title, text, choices, cancel, anchor) {
       if (b || (e.target === dlg && outside)) dlg.close();
     };
     dlg.onclose = () => resolve(value);
+    showMenu(anchor, 230);
+  });
+}
+function showMenu(anchor, width) {
+    const dlg = document.getElementById('board-menu');
+    dlg.style.cssText = '';
     dlg.showModal();
     if (matchMedia('(pointer: coarse)').matches) dlg.focus(); // a finger needs no ring around the first choice
     // With room for it, the menu opens at the button that asked for it
     if (!anchor || isMobileViewport()) return;
-    dlg.style.cssText = 'margin:0;width:230px;padding:14px 16px';
+    dlg.style.cssText = `margin:0;width:${width}px;padding:14px 16px`;
     const a = anchor.getBoundingClientRect(), d = dlg.getBoundingClientRect();
     dlg.style.cssText += `;left:${Math.max(16, Math.min(a.right - d.width, innerWidth - d.width - 16))}px;`
       + `top:${Math.max(16, a.bottom + 6 + d.height > innerHeight - 16 ? a.top - d.height - 6 : a.bottom + 6)}px`;
-  });
 }
 
 const askWhichLeaves = (text, cancel = 'Cancel') => pick('Doing is full', text,
@@ -6430,22 +6712,322 @@ function deleteProject(id) {
   showUndo('Project deleted', () => { undo(); render(); }, () => {});
 }
 
-// The next step becomes a task as written: no dates or tags are read out of it
-function addStepToToday(id) {
-  const p = findProject(id), step = (p?.next || '').trim();
-  if (!step) return;
-  if (openStep(p)) { showUndo('Already in today\u2019s tasks', null, () => {}); return; }
-  const task = { id: 'u' + Date.now(), text: step, done: false, projectId: id };
-  state.todos[TODAY] = [...(state.todos[TODAY] || []), task];
-  save(); gliding(render); renderProjects();
-  showUndo('Added to today', () => {
-    state.todos[TODAY] = (state.todos[TODAY] || []).filter(t => t.id !== task.id);
-    save(); render(); renderProjects();
-    if (projectModalId === id) fillProjectModal(findProject(id));
-  }, () => {});
+// ── Weekly goals ──
+// state.weeks holds up to two goals under each week's Monday. A task made from a
+// part names it in `part`. A part carried into the next week is a new one that
+// names the old in `from`, so last week's record stays as it was.
+function weekGoals(week) { return state.weeks?.[week]?.goals || []; }
+function partsDone(g) { return g.parts.filter(p => p.done).length; }
+const goalId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const weekLabel = week => [week, shiftDate(week, 6)].map(d => shortDay(d).split(', ')[1]).join(' \u2013 ');
+
+// A part and every carried copy of it, newest week first
+function partFamily(id) {
+  const all = Object.keys(state.weeks).sort().reverse()
+    .flatMap(week => weekGoals(week).flatMap(goal => goal.parts.map(part => ({ week, goal, part }))));
+  const ids = new Set([id]);
+  for (let size = 0; size !== ids.size;) {
+    size = ids.size;
+    for (const { part } of all) if (part.from && (ids.has(part.id) || ids.has(part.from))) ids.add(part.id).add(part.from);
+  }
+  return all.filter(x => ids.has(x.part.id));
+}
+// Ticks count for this week and later. A part nobody carried on is ticked where it was.
+function tickPart(id, done) {
+  const family = partFamily(id), now = family.filter(x => x.week >= weekStartDate(TODAY));
+  for (const { part } of now.length ? now : family.slice(0, 1)) part.done = done;
+}
+// Its open task from today on, or in Later
+function partTask(id) {
+  const ids = new Set(partFamily(id).map(x => x.part.id)), ours = t => !t.done && ids.has(t.part);
+  for (const day of Object.keys(state.todos).sort()) {
+    const task = day >= TODAY && state.todos[day].find(ours);
+    if (task) return { day, task };
+  }
+  const task = (state.later || []).find(ours);
+  return task ? { day: null, task } : null;
+}
+function bringToToday({ day, task }, done) {
+  if (day) state.todos[day] = state.todos[day].filter(t => t.id !== task.id);
+  else {
+    state.later = state.later.filter(t => t.id !== task.id);
+    state.deletedIds = (state.deletedIds || []).filter(x => x !== task.id);
+  }
+  const { due, time, ...rest } = task;
+  state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...rest, done }];
+}
+
+function togglePart(id) {
+  const at = partFamily(id).find(x => x.part.id === id);
+  if (!at) return;
+  const done = !at.part.done, ids = new Set(partFamily(id).map(x => x.part.id)), open = partTask(id);
+  tickPart(id, done);
+  if (done && open?.day === TODAY) open.task.done = true;
+  else if (done && open) bringToToday(open, true);
+  if (!done) for (const t of state.todos[TODAY] || []) if (ids.has(t.part)) t.done = false;
+  save();
+  if (done) {
+    playCheck();
+    burstFrom(document.querySelector(`#goals [data-part="${CSS.escape(id)}"] .check-circle`));
+  }
+  gliding(render);
+  if (done && open) celebrateIfClear();
+}
+function addPartToToday(id) {
+  const at = partFamily(id).find(x => x.part.id === id), open = partTask(id);
+  if (!at || at.part.done || open?.day === TODAY) return;
+  const undo = snapshotDay(['todos', 'later', 'deletedIds']);
+  if (open) bringToToday(open, false);
+  else state.todos[TODAY] = [...(state.todos[TODAY] || []), { id: 'u' + Date.now(), text: at.part.text, done: false, part: id }];
+  save(); gliding(render);
+  showUndo('Added to today', undo, () => {});
+}
+
+function renderGoals() {
+  const box = document.getElementById('goals'), week = weekStartDate(TODAY), next = shiftDate(week, 7), now = new Date();
+  box.hidden = !loadedOnce;
+  if (box.hidden) return;
+  const goals = weekGoals(week), ahead = weekGoals(next);
+  const nearlyNext = now.getDay() === 0 || (now.getDay() === 6 && now.getHours() >= 17);
+  const partHtml = p => {
+    const open = !p.done && partTask(p.id), here = open?.day === TODAY;
+    return `<li class="goal-part${p.done ? ' done' : ''}" data-part="${esc(p.id)}">
+      <button class="goal-check" type="button" role="checkbox" aria-checked="${!!p.done}" aria-label="${esc(p.text)}"><span class="check-circle">${CHECK_SVG}</span></button>
+      <span>${esc(p.text)}</span>${p.done ? '' : `<button class="quiet-btn goal-add" type="button" aria-label="Add ${esc(p.text)} to today"${here ? ' disabled>In today' : '>Add to today'}</button>`}</li>`;
+  };
+  const prompt = nearlyNext
+    ? ahead.length ? `<div class="goals-prompt"><span>Next week: ${ahead.map(g => esc(g.topic)).join(', ')}</span><button class="quiet-btn" type="button" data-week="${next}">Edit</button></div>`
+      : `<div class="goals-prompt"><button class="quiet-btn" type="button" data-week="${next}">Set next week\u2019s goals</button></div>`
+    : goals.length ? '' : `<div class="goals-prompt"><button class="quiet-btn" type="button" data-week="${week}">Set this week\u2019s goals</button></div>`;
+  const html = `<div class="goals-head"><h2 class="section-label">This week</h2>
+      ${Object.keys(state.weeks).some(w => w < week && weekGoals(w).length) ? '<button class="quiet-btn" type="button" data-past>Past weeks</button>' : ''}
+      ${goals.length ? `<button class="quiet-btn" type="button" data-week="${week}" aria-label="Edit this week\u2019s goals">Edit</button>` : ''}</div>
+    ${goals.map(g => {
+      const n = partsDone(g), all = goalsOpen.has(g.id), first = g.parts.find(p => !p.done);
+      return `<div class="goal" data-goal="${esc(g.id)}">
+        <button class="goal-top" type="button" aria-expanded="${all}"><b>${esc(g.topic)}</b><small>${n} of ${g.parts.length}</small>${ICONS.fold}</button>
+        <div class="goal-bar"><i style="width:${g.parts.length ? Math.round(n / g.parts.length * 100) : 0}%"></i></div>
+        <ul>${(all ? g.parts : first ? [first] : []).map(partHtml).join('')}</ul></div>`;
+    }).join('')}${prompt}`;
+  if (box.dataset.html === html) return; // a redraw would drop the keyboard's place for nothing
+  const at = document.activeElement, spot = box.contains(at) && [at.className, at.closest('[data-part]')?.dataset.part, at.closest('[data-goal]')?.dataset.goal];
+  box.dataset.html = html;
+  box.innerHTML = html;
+  box.querySelectorAll('.goal-top').forEach(b => b.addEventListener('click', () => {
+    const id = b.closest('.goal').dataset.goal;
+    if (!goalsOpen.delete(id)) goalsOpen.add(id);
+    gliding(renderGoals, '#doing-line, #todos-section, #ideas-strip, .later-main, .page > .sep, #cards-section');
+  }));
+  box.querySelectorAll('.goal-check').forEach(b => b.addEventListener('click', () => togglePart(b.closest('[data-part]').dataset.part)));
+  box.querySelectorAll('.goal-add').forEach(b => b.addEventListener('click', () => addPartToToday(b.closest('[data-part]').dataset.part)));
+  box.querySelectorAll('[data-week]').forEach(b => b.addEventListener('click', () => openGoals(b.dataset.week)));
+  box.querySelector('[data-past]')?.addEventListener('click', openPastWeeks);
+  if (spot) {
+    const row = spot[1] && box.querySelector(`[data-part="${CSS.escape(spot[1])}"] .goal-check`);
+    (row || (spot[2] && box.querySelector(`[data-goal="${CSS.escape(spot[2])}"] .goal-top`)))?.focus({ preventScroll: true });
+  }
+}
+
+const goalLine = g => `<li><span>${esc(g.topic)}</span><small>${partsDone(g)} of ${g.parts.length}</small></li>`;
+function openPastWeeks() {
+  const dlg = document.getElementById('goals-dialog'), week = weekStartDate(TODAY);
+  dlg.innerHTML = `<h2 id="goals-dialog-title">Past weeks</h2>${Object.keys(state.weeks).filter(w => w < week && weekGoals(w).length).sort().reverse()
+    .map(w => `<h3>${weekLabel(w)}</h3><ul>${weekGoals(w).map(goalLine).join('')}</ul>`).join('')}
+    <div class="goals-foot"><button class="quiet-btn" type="button" data-close>Close</button></div>`;
+  dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); };
+  dlg.showModal();
+  dlg.focus();
+}
+
+// Sets or edits a week. Parts are lines of text; a line that still reads the same
+// keeps its tick and its task.
+function openGoals(week) {
+  const dlg = document.getElementById('goals-dialog'), was = JSON.parse(JSON.stringify(weekGoals(week)));
+  if (dlg.open) return;
+  const before = shiftDate(week, -7), last = was.length ? [] : weekGoals(before), current = before === weekStartDate(TODAY);
+  const block = i => {
+    const g = was[i];
+    return `<fieldset data-i="${i}" style="border:none;min-width:0"><h3>${i ? 'Second goal (optional)' : 'Goal'}</h3>
+      <label>Topic<input type="text" maxlength="80" autocomplete="off" value="${esc(g?.topic || '')}"></label>
+      <label>Parts to cover, one per line<textarea rows="${Math.max(3, g?.parts.length || 0)}">${esc(g ? g.parts.map(p => p.text).join('\n') : '')}</textarea></label></fieldset>`;
+  };
+  dlg.innerHTML = `<h2 id="goals-dialog-title">Goals for <span class="nw">${weekLabel(week)}</span></h2>
+    ${last.length ? `<h3>${current ? 'How this week went' : 'How last week went'}</h3><ul>${last.map((g, i) => {
+      const left = g.parts.filter(p => !p.done);
+      return goalLine(g) + (left.length ? `<li class="goal-left"><span>Left: ${left.map(p => esc(p.text)).join(', ')}</span><button class="quiet-btn goals-carry" type="button" data-carry="${i}">Carry over</button></li>` : '');
+    }).join('')}</ul>` : ''}
+    ${Array.from({ length: Math.max(2, was.length) }, (_, i) => block(i)).join('')}
+    <p id="goals-error" role="alert"></p>
+    <div class="goals-foot"><button class="quiet-btn" type="button" data-close>Cancel</button><button class="sched-set" type="button" data-save>Save goals</button></div>`;
+  const blocks = [...dlg.querySelectorAll('fieldset')].map(el => ({ el, topic: el.querySelector('input'), parts: el.querySelector('textarea') }));
+  const error = text => { dlg.querySelector('#goals-error').textContent = text; };
+  const carried = [];
+  dlg.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return; // a tap outside would lose what was typed
+    if ('close' in b.dataset) { dlg.close(); return; }
+    if (b.dataset.carry) {
+      const g = last[b.dataset.carry], into = blocks.find(x => !x.topic.value.trim() && !x.parts.value.trim());
+      if (!into) { error('Both goals are filled in. Clear one first.'); return; }
+      const left = g.parts.filter(p => !p.done);
+      into.topic.value = g.topic; into.parts.value = left.map(p => p.text).join('\n');
+      into.parts.rows = Math.max(3, left.length);
+      carried.push(...left);
+      b.disabled = true; b.textContent = 'Carried over';
+      error('');
+      return;
+    }
+    if ('save' in b.dataset) saveGoals();
+  };
+  function saveGoals() {
+    const typed = blocks.map(x => ({ topic: x.topic.value.trim(), lines: x.parts.value.split('\n').map(l => l.replace(/^\s*[-*\u2022]\s+/, '').trim()).filter(Boolean) }));
+    const bad = typed.findIndex(t => !!t.topic !== !!t.lines.length);
+    if (bad >= 0) {
+      error(typed[bad].topic ? 'Add at least one part to cover.' : 'Give this goal a topic.');
+      blocks[bad][typed[bad].topic ? 'parts' : 'topic'].focus();
+      return;
+    }
+    const undo = snapshotDay(['weeks']), now = weekGoals(week); // read again: a sync may have landed since
+    const goals = typed.flatMap((t, i) => {
+      if (!t.topic) return [];
+      const seen = was[i]?.parts || [], cur = now.find(g => g.id === was[i]?.id), pool = [...(cur?.parts || seen)];
+      const take = test => { const k = pool.findIndex(test); return k < 0 ? null : pool.splice(k, 1)[0]; };
+      const same = t.lines.map(l => take(p => p.text === l));
+      const parts = t.lines.map((l, k) => {
+        const old = same[k] || (t.lines.length === seen.length && take(p => p.id === seen[k].id)); // reworded in place
+        if (old) return { ...old, text: l };
+        const from = carried.findIndex(p => p.text === l);
+        return { id: goalId(), text: l, done: false, ...(from >= 0 ? { from: carried.splice(from, 1)[0].id } : {}) };
+      });
+      const arrived = pool.filter(p => !seen.some(x => x.id === p.id)); // added on another device meanwhile
+      return [{ id: was[i]?.id || goalId(), topic: t.topic, parts: [...parts, ...arrived] }];
+    });
+    const others = now.filter(g => !was.some(x => x.id === g.id));
+    state.weeks = { ...state.weeks, [week]: { goals: [...goals, ...others] } };
+    save(); dlg.close(); gliding(render);
+    showUndo('Goals saved', undo, () => {});
+  }
+  dlg.showModal();
+  dlg.scrollTop = 0;
+  if (matchMedia('(pointer: coarse)').matches) dlg.focus(); else blocks[0].topic.focus({ preventScroll: true });
+}
+
+// The next step becomes a task as written: no dates or tags are read out of it. A
+// card has one task at a time, so scheduling again moves that one.
+function scheduleProject(id, day, time) {
+  const p = findProject(id);
+  if (!p) return;
+  const undoTodos = snapshotDay(['todos']), undoCard = projectUndo([id]), s = scheduled(p);
+  const { time: _, ...old } = s && !s.done ? s.task : {};
+  const task = { ...old, id: old.id || 'u' + Date.now(), text: stepOf(p), done: false, projectId: id, due: day, ...(time ? { time } : {}) };
+  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => t.id !== task.id || t.done);
+  state.todos[day] = [...(state.todos[day] || []), task];
+  p.task = task.id;
+  touch(p); save();
+  redrawCard(id);
+  calLinkFor = task;
+  showUndo(`Scheduled: ${whenText(day, time)}`, () => { calLinkFor = null; undoTodos(); undoCard(); redrawCard(id); }, () => {}, calOff ? calendarLink(task) : null);
+}
+function unscheduleProject(id) {
+  const p = findProject(id), s = p && scheduled(p);
+  if (!s || s.done) return;
+  const undoTodos = snapshotDay(['todos', 'deletedIds']), undoCard = projectUndo([id]);
+  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => t.id !== s.task.id);
+  state.deletedIds = [...(state.deletedIds || []).filter(x => x !== s.task.id), s.task.id]; // or an earlier copy would be carried back
+  delete p.task;
+  touch(p); save();
+  redrawCard(id);
+  showUndo('Date removed', () => { undoTodos(); undoCard(); redrawCard(id); }, () => {});
+}
+function redrawCard(id) {
+  gliding(() => { renderProjects(); render(); });
+  if (projectModalId === id && findProject(id)) fillProjectModal(findProject(id));
+}
+
+// Without the calendar connected, a link opens Google Calendar filled in instead
+let calLinkFor = null;
+function calendarLink(t) {
+  const day = d => d.replace(/-/g, '');
+  let dates = `${day(t.due)}/${day(shiftDate(t.due, 1))}`;
+  if (t.time) {
+    const [h, m] = t.time.split(':').map(Number), at = n => String(n).padStart(2, '0');
+    dates = `${day(t.due)}T${at(h)}${at(m)}00/${day(h === 23 ? shiftDate(t.due, 1) : t.due)}T${at((h + 1) % 24)}${at(m)}00`;
+  }
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: t.text, dates })}`;
+}
+function offerCalendarLink() {
+  if (calLinkFor) showUndo('Scheduled here', null, () => {}, calendarLink(calLinkFor));
+  calLinkFor = null;
+}
+
+function openSchedule(id, anchor) {
+  const p = findProject(id), dlg = document.getElementById('board-menu');
+  if (!p || dlg.open) return;
+  const now = plan(p), dow = new Date().getDay(), weekend = dow === 6 || dow === 0 ? TODAY : shiftDate(TODAY, 6 - dow), tomorrow = shiftDate(TODAY, 1);
+  // The heading takes the focus: an iPhone fills a time field in just for being focused
+  const long = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+  dlg.innerHTML = `<h2 id="board-menu-title" tabindex="-1" autofocus>Schedule ${esc(quoted(p))}</h2>
+    <label class="sched-row">Time (optional)<span class="sched-pick" data-hint="None"><input type="time" id="sched-time" value="${now?.time || ''}"></span></label>
+    <div class="board-choices" style="margin-top:4px">${[['Today', TODAY], ['Tomorrow', tomorrow], ['This weekend', weekend]].map(([l, d]) =>
+      `<button type="button" data-day="${d}">${l}<small>${long(d)}</small></button>`).join('')}</div>
+    <div class="sched-row"><label for="sched-date">Pick a date</label></div>
+    <div class="sched-row" style="min-height:0"><span class="sched-pick" data-hint="Choose" style="flex:1"><input type="date" id="sched-date" min="${TODAY}" value="${now && ![TODAY, tomorrow, weekend].includes(now.day) ? now.day : ''}"></span><button class="sched-set" type="button">Set</button></div>
+    <p id="sched-error" role="alert"></p>
+    <div style="display:flex;justify-content:space-between"><button class="quiet-btn" type="button" data-close>Cancel</button>${now ? '<button class="quiet-btn" type="button" data-clear>Remove date</button>' : ''}</div>`;
+  dlg.querySelectorAll('.sched-pick').forEach(el => {
+    const input = el.firstElementChild, show = () => el.classList.toggle('empty', !input.value);
+    show();
+    ['input', 'change'].forEach(type => input.addEventListener(type, show));
+  });
+  dlg.onclose = null;
+  dlg.onclick = e => {
+    const b = e.target.closest('button'), time = dlg.querySelector('#sched-time').value, r = dlg.getBoundingClientRect();
+    if (e.target === dlg && e.clientY && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) { dlg.close(); return; }
+    if (!b) return;
+    let day = b.dataset.day;
+    if (b.matches('.sched-set')) {
+      day = dlg.querySelector('#sched-date').value;
+      if (!day || day < TODAY) { dlg.querySelector('#sched-error').textContent = 'Pick a day from today on.'; return; }
+    }
+    dlg.close();
+    if (day) scheduleProject(id, day, time);
+    else if ('clear' in b.dataset) unscheduleProject(id);
+  };
+  showMenu(anchor, 290);
+}
+
+// Dropped cards keep their column, so a restore puts them back in it
+function dropProject(id) {
+  const p = findProject(id);
+  if (!p) return;
+  const undo = projectUndo([id]);
+  p.dropped = TODAY; save();
+  gliding(() => { renderProjects(); render(); });
+  showUndo('Moved to Archive', undo, () => {});
+}
+function restoreProject(id) {
+  const p = findProject(id);
+  if (!p) return;
+  if (p.status === 'doing' && projectsIn('doing').length >= DOING_MAX) p.status = 'next';
+  delete p.dropped;
+  touch(p); save();
+  gliding(() => { renderProjects(); render(); });
+  showUndo(`Back in ${COLUMNS[p.status]}`, null, () => {});
 }
 
 // ── Adding ──
+const newProject = (text, status) => ({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), text, status, touched: TODAY });
+document.getElementById('strip-open').addEventListener('click', () => openBoard());
+document.getElementById('strip-add').addEventListener('keydown', e => {
+  const input = e.target, text = input.value.trim();
+  if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; return; }
+  if (e.key !== 'Enter' || !text) return;
+  const p = newProject(text, 'ideas');
+  state.projects = [...(state.projects || []), p];
+  save(); renderProjects();
+  input.value = '';
+  showUndo('Added to Ideas', () => { state.projects = state.projects.filter(x => x.id !== p.id); save(); renderProjects(); }, () => {});
+});
 document.querySelectorAll('.board-add').forEach(input => input.addEventListener('keydown', async e => {
   if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; return; }
   const text = input.value.trim(), status = input.dataset.status;
@@ -6456,11 +7038,10 @@ document.querySelectorAll('.board-add').forEach(input => input.addEventListener(
     if (!out || !findProject(out)) return; // the text stays, to add elsewhere
   }
   const undo = out && projectUndo([out]);
-  const p = { id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), text, status };
+  const p = newProject(text, status);
   gliding(() => {
     if (out) placeProject(out, 'next');
-    state.projects = [p, ...(state.projects || [])];
-    placeProject(p.id, status);
+    state.projects = [...(state.projects || []), p];
     save(); renderProjects();
   });
   input.value = '';
@@ -6477,8 +7058,7 @@ function openBoard() {
   if (document.body.classList.contains('board-open')) { closeBoard(); return; } // the button again goes back
   closeGroceries(); closeRecipes(); closeMobHabits();
   boardFrom = scrollY;
-  boardAllDone = settleLater = false;
-  boardCol = projectsIn('doing').length ? 'doing' : 'next';
+  boardAllDone = settleLater = boardDone = boardArchive = false;
   document.body.classList.add('board-open');
   document.getElementById('mob-proj-btn').setAttribute('aria-pressed', 'true');
   renderProjects();
@@ -6507,15 +7087,8 @@ document.getElementById('board-more').addEventListener('click', () => {
   gliding(renderProjects);
   if (next) focusProject(next); // the button is gone
 });
-document.getElementById('board-tabs').addEventListener('click', e => {
-  const key = e.target.closest('button')?.dataset.status, keys = Object.keys(COLUMNS);
-  if (!key || key === boardCol) return;
-  const from = keys.indexOf(key) < keys.indexOf(boardCol) ? -24 : 24;
-  boardCol = key;
-  renderProjects();
-  if (!REDUCED_MOTION.matches) document.querySelector('.board-col.shown').animate(
-    [{ transform: `translateX(${from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: GLIDE_EASE });
-});
+document.getElementById('done-fold').addEventListener('click', () => { boardDone = !boardDone; gliding(renderProjects); });
+document.getElementById('archive-fold').addEventListener('click', () => { boardArchive = !boardArchive; renderProjects(); });
 
 // ── A project, opened ──
 function openProjectModal(id, source) {
@@ -6536,13 +7109,9 @@ function fillProjectModal(p) {
   if (next.value.trim() !== (p.next || '')) next.value = p.next || '';
   projectModalNotes.sync(p.notes || '');
   document.getElementById('project-modal-move').textContent = `In ${COLUMNS[p.status]}. Move to\u2026`;
-  fillTodayButton(p);
-}
-function fillTodayButton(p) {
-  const b = document.getElementById('project-modal-today');
+  const b = document.getElementById('project-modal-sched'), at = plan(p);
   b.hidden = p.status === 'done';
-  b.disabled = !p.next || !!openStep(p);
-  b.textContent = openStep(p) ? 'Next step is in today' : 'Add next step to today';
+  b.innerHTML = `${ICONS.date}${at ? esc(whenText(at.day, at.time)) : 'Schedule'}`;
 }
 function closeProjectModal() {
   const id = projectModalId;
@@ -6553,30 +7122,27 @@ function closeProjectModal() {
   document.querySelectorAll('.page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = false; });
   gliding(() => { renderProjects(); render(); });
   if (document.body.classList.contains('board-open')) focusProject(id);
-  else document.querySelector(`#doing-line [data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  else document.querySelector(`#doing-line [data-id="${CSS.escape(id)}"], #strip-list [data-id="${CSS.escape(id)}"] .strip-name`)?.focus({ preventScroll: true });
 }
 const projectModalNotes = attachRichNotes(document.getElementById('project-modal-notes'), text => {
   const p = findProject(projectModalId);
-  if (p) { p.notes = text; scheduleSave(); }
+  if (p) { p.notes = text; touch(p); scheduleSave(); }
 });
 attachNoteTools(projectModalNotes, document.getElementById('project-modal-tools'));
 document.getElementById('project-modal-title').addEventListener('input', e => {
   const p = findProject(projectModalId), text = e.target.value.trim();
-  if (p && text) { p.text = text; scheduleSave(); }
+  if (p && text) { p.text = text; touch(p); scheduleSave(); }
 });
 document.getElementById('project-modal-next').addEventListener('input', e => {
   const p = findProject(projectModalId);
-  if (p) { p.next = e.target.value.trim(); fillTodayButton(p); scheduleSave(); }
+  if (p) { p.next = e.target.value.trim(); touch(p); scheduleSave(); }
 });
 ['title', 'next'].forEach(f => document.getElementById(`project-modal-${f}`).addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
 }));
 document.getElementById('project-modal-close').addEventListener('click', closeProjectModal);
 closeOnBackdrop('project-modal-backdrop', closeProjectModal);
-document.getElementById('project-modal-today').addEventListener('click', () => {
-  addStepToToday(projectModalId);
-  fillTodayButton(findProject(projectModalId));
-});
+document.getElementById('project-modal-sched').addEventListener('click', e => openSchedule(projectModalId, e.currentTarget));
 document.getElementById('project-modal-move').addEventListener('click', e => openMoveMenu(projectModalId, e.currentTarget));
 document.getElementById('project-modal-delete').addEventListener('click', () => {
   const id = projectModalId;
@@ -6592,6 +7158,7 @@ document.addEventListener('keydown', e => {
 // ── Dragging: between columns, within one, or onto the bin ──
 function startProjectDrag(startEvent, itemEl, id) {
   const bin = document.getElementById('todo-complete-bin');
+  itemEl.style.rotate = 'none'; // a note straightens while it is held
   const start = itemEl.getBoundingClientRect(), startX = startEvent.clientX, startY = startEvent.clientY;
   const from = itemEl.dataset.status, wasAfter = itemEl.previousElementSibling?.dataset.id;
   setBinMode('remove');
@@ -6626,7 +7193,11 @@ function startProjectDrag(startEvent, itemEl, id) {
     const list = col.querySelector('.board-list');
     list.querySelector('.board-empty')?.setAttribute('hidden', '');
     if (col.dataset.status === 'done' && from !== 'done') { list.prepend(placeholder); return; } // finished projects enter at the top
-    const below = [...list.querySelectorAll('.board-card')].find(c => { const r = c.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    const wide = col.getBoundingClientRect().width;
+    const below = [...list.querySelectorAll('.board-card')].find(c => {
+      const r = c.getBoundingClientRect();
+      return r.width < wide * 0.6 ? e.clientY < r.top || (e.clientY < r.bottom && e.clientX < r.left + r.width / 2) : e.clientY < r.top + r.height / 2;
+    });
     if (below ? placeholder.nextElementSibling !== below : list.lastElementChild !== placeholder) list.insertBefore(placeholder, below || null);
   }
 

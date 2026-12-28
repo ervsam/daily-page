@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { json, signedIn } from '../lib/session.mjs';
 import { calendarReady, colorFor, events } from '../lib/google.mjs';
 
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const nextDay = d => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 // Google lets the caller choose an event id (letters a-v and digits), so each task
@@ -43,22 +44,28 @@ async function list(req) {
   return json({ ok: true, rev: revOf((await res.json().catch(() => ({}))).record || body) });
 }
 
-// Dated tasks as all-day events. One way only: edits made in Google Calendar stay.
+// Dated tasks as all-day events, or an hour long when they have a time. One way only: edits made in Google Calendar stay.
 async function calendar(req) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!calendarReady()) return json({ connected: false });
   const { upsert = [], remove = [] } = await req.json();
   if (upsert.length + remove.length > 25) return json({ error: 'too many' }, 400);
   const done = [];
-  for (const { id, title, date } of upsert) {
+  for (const { id, title, date, time, zone } of upsert) {
     if (typeof id !== 'string' || !id || !DATE.test(date) || typeof title !== 'string') continue;
+    const timed = TIME.test(time) && typeof zone === 'string' && zone;
+    const until = timed && `${String((Number(time.slice(0, 2)) + 1) % 24).padStart(2, '0')}${time.slice(2)}`;
     const body = {
       id: eventId(id), status: 'confirmed', summary: title.slice(0, 300), ...colorFor(title),
-      start: { date }, end: { date: nextDay(date) },
-      transparency: 'transparent', reminders: { useDefault: false, overrides: [] },
+      start: timed ? { dateTime: `${date}T${time}:00`, timeZone: zone } : { date },
+      end: timed ? { dateTime: `${until < time ? nextDay(date) : date}T${until}:00`, timeZone: zone } : { date: nextDay(date) },
+      transparency: timed ? 'opaque' : 'transparent', reminders: { useDefault: false, overrides: [] },
     };
     let res = await events('POST', '', body);
-    if (res.status === 409) res = await events('PATCH', body.id, body); // already there, or removed earlier
+    if (res.status === 409) { // already there, or removed earlier. A patch merges, so the other kind of start is cleared
+      const off = timed ? { date: null } : { dateTime: null, timeZone: null };
+      res = await events('PATCH', body.id, { ...body, start: { ...body.start, ...off }, end: { ...body.end, ...off } });
+    }
     if (res.ok) done.push(id); else console.error('calendar upsert:', res.status);
   }
   for (const id of remove) {
