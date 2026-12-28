@@ -301,11 +301,6 @@
     .hint-tag:hover { color: var(--muted); }
     .todo-edit-hint { list-style: none; }
 
-    .sep {
-      height: 0;
-      margin: 44px 0 0;
-    }
-
     .dot {
       width: 7px;
       height: 7px;
@@ -1158,14 +1153,7 @@
       border-bottom: 1px solid var(--accent); padding: 0; outline: none;
     }
 
-    /* Cards */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-auto-rows: minmax(142px, auto);
-      gap: 10px;
-    }
-    @media (max-width: 960px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* Cards of the board */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1193,9 +1181,8 @@
     .card.settling   { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
     .card.completing { transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.32s ease; }
 
-    /* Cross-section drop targets — cards <-> todos conversion */
-    #todos-section.cross-drop-hover,
-    #cards-section.cross-drop-hover {
+    /* A task held over the ideas, to become one */
+    #ideas-strip.cross-drop-hover {
       outline: 2px dashed var(--accent);
       outline-offset: 6px;
       border-radius: 8px;
@@ -1272,46 +1259,10 @@
     }
     .rn-line[data-list="number"]::before { width: 22px; }
 
-    .card-notes {
-      height: 80px;
-      overflow-y: auto;
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--text);
-      cursor: text;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .card-notes::-webkit-scrollbar { display: none; }
-    .card-notes.has-more:not(:focus) { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
-
-    .card-expand {
-      position: absolute;
-      top: 3px; right: 5px;
-      z-index: 2;
-      background: none;
-      border: none;
-      padding: 3px 6px;
-      line-height: 1;
-      font-size: 12px;
-      color: var(--faint);
-      cursor: pointer;
-      transition: color 0.15s;
-    }
-    .card-expand:hover { color: var(--accent); }
-    /* A tap on the card body already opens the modal on a phone */
-    @media (max-width: 960px) { .card-expand { display: none; } }
-
-    /* The handle, its color dots and the expand button are chrome, not
-       content -- on a pointer device they stay out of the way until the card
-       is hovered. Touch devices have no hover, so they stay visible there. */
+    /* On a pointer device the handle stays out of the way until the card is hovered */
     @media (hover: hover) and (pointer: fine) {
-      .card-handle, .card-expand {
-        opacity: 0;
-        transition: opacity 0.15s, color 0.15s;
-      }
-      .card:hover .card-handle,
-      .card:hover .card-expand { opacity: 1; }
+      .card-handle { opacity: 0; transition: opacity 0.15s, color 0.15s; }
+      .card:hover .card-handle { opacity: 1; }
     }
 
     .card-placeholder {
@@ -1321,23 +1272,6 @@
       background: transparent;
       pointer-events: none;
     }
-
-    .cards-add-btn {
-      background: none;
-      border: 1.5px dashed var(--faint);
-      border-radius: 8px;
-      color: var(--faint);
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.05em;
-      padding: 10px;
-      cursor: pointer;
-      transition: all 0.15s;
-      font-family: inherit;
-      text-align: center;
-      min-height: 60px;
-    }
-    .cards-add-btn:hover { border-color: var(--muted); color: var(--muted); }
 
     /* Daily why */
     .daily-why-wrap {
@@ -1594,10 +1528,6 @@
     /* Theme change. The default 0.25s is mostly gone before the first frame. */
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
     .grow-ghost { position: fixed; z-index: 301; background: var(--bg); border-radius: 20px; pointer-events: none; }
-    .card-modal-colors { display: none; }
-    .card-modal-colors button { width: 38px; height: 40px; border: none; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .card-modal-colors button::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--swatch); }
-    .card-modal-colors button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--swatch); }
     .card-modal-close {
       position: absolute;
       top: 12px; right: 14px;
@@ -1853,26 +1783,6 @@
     .todo-complete-bin.remove-mode.hover { background: var(--card-red); border-color: var(--card-red); color: var(--bg); }
     @media (max-width: 960px) { .todo-complete-bin { bottom: 84px; } }
 
-    /* Card title */
-    .card-title {
-      display: block;
-      width: 100%;
-      border: none;
-      background: none;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--text);
-      outline: none;
-      padding: 0 22px 4px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 6px;
-      user-select: text;
-      -webkit-touch-callout: default;
-    }
-    .card-title::placeholder { color: var(--faint); font-weight: 400; }
-    .card-title.empty { border-bottom-color: transparent; padding-bottom: 0; margin-bottom: 2px; }
     .card-placeholder { height: 150px; }
 
     /* Undo toast */
@@ -1936,8 +1846,6 @@
     .focus-exit-btn:hover { color: var(--muted); }
     body.focus-mode .projects-sidebar { display: none !important; }
     body.focus-mode .pomo             { display: none !important; }
-    body.focus-mode #cards-section    { display: none !important; }
-    body.focus-mode .sep              { display: none !important; }
     @media (max-width: 960px) { body.focus-mode .focus-exit-btn { display: block; } }
 
     /* ── Check-off animation ─────────────────────────────────────────── */
@@ -2157,35 +2065,6 @@
       --card-purple: #7c5cbf;
       --card-green:  #5a8a6a;
     }
-    .card[data-color="red"]    { border-left: 2px solid var(--card-red);    }
-    .card[data-color="yellow"] { border-left: 2px solid var(--card-yellow); }
-    .card[data-color="blue"]   { border-left: 2px solid var(--card-blue);   }
-    .card[data-color="purple"] { border-left: 2px solid var(--card-purple); }
-    .card[data-color="green"]  { border-left: 2px solid var(--card-green);  }
-    .card-colors {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      display: flex;
-      gap: 3px;
-      align-items: center;
-      opacity: 0;
-      transition: opacity 0.12s;
-      pointer-events: none;
-    }
-    .card:hover .card-colors { opacity: 1; pointer-events: auto; }
-    .card-color-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: transform 0.1s;
-      flex-shrink: 0;
-    }
-    .card-color-dot:hover { transform: scale(1.3); }
-    .card-color-dot.active { border-color: var(--text); }
 
     /* Skeleton loading */
     .skeleton-row {
@@ -2222,7 +2101,7 @@
        Takes the page's place, so the page itself scrolls and drags work as
        they do on the list. */
     /* --muted is too faint to read as words you act on, most of all in dark */
-    .board, .board-menu, .board-modal, .doing-line, .ideas-strip, .goals { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
+    .board, .board-menu, .board-modal, .ideas-strip, .doing, .goals { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
     .board-card.dragging, .board-card.settling, .board-card.completing { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
     .board { display: none; max-width: 1180px; margin: 0 auto; padding: 56px 40px 96px; -webkit-user-select: none; user-select: none; }
     .board-add { -webkit-user-select: text; user-select: text; }
@@ -2253,6 +2132,11 @@
     .board-add::placeholder { color: var(--soft); }
 
     .board-card { list-style: none; padding: 0; overflow: visible; }
+    .board-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; max-width: 320px; }
+    .board-progress .bar { flex: 1; margin: 0; }
+    .board-progress small { font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .board-card[data-status="doing"] .bar, .board-card[data-status="ideas"] .bar { background: color-mix(in srgb, var(--text) 14%, transparent); }
+    .board-note { font-size: 13px; line-height: 1.4; margin-top: 4px; color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
     .board-card .card-handle { position: absolute; top: 0; left: 0; right: 0; height: 18px; margin: 0; opacity: 0; transition: opacity 0.15s; }
     .board-card:hover .card-handle { opacity: 1; }
     .board-main { cursor: pointer; border-radius: 4px; }
@@ -2279,11 +2163,23 @@
     /* Sticky notes. `rotate` leaves transform free for dragging and gliding. */
     .board-col[data-status="ideas"] .board-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
     .board-card[data-status="ideas"] { background: var(--note); border: none; border-radius: 2px; padding: 16px 14px 8px; min-height: 124px; display: flex; flex-direction: column; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-    .board-col .board-card[data-status="ideas"]:nth-child(odd)  { rotate: -1.2deg; }
-    .board-col .board-card[data-status="ideas"]:nth-child(even) { rotate: 1deg; }
-    .board-col .board-card[data-status="ideas"]:nth-child(3n)   { rotate: 0.7deg; }
+    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(odd)  { rotate: -1.2deg; }
+    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(even) { rotate: 1deg; }
+    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(3n)   { rotate: 0.7deg; }
     .board-card[data-status="ideas"] .board-main { flex: 1; }
     .board-card[data-status="ideas"] .board-tools { justify-content: space-between; gap: 6px; margin-top: 6px; }
+    /* Schedule and Move come up under the mouse or the keyboard. A finger can't
+       hover: there a tap opens the note, which has both. */
+    @media (hover: hover) and (pointer: fine) {
+      .board-card[data-status="ideas"] .board-tools { opacity: 0; transition: opacity 0.15s; }
+      .board-card[data-status="ideas"]:is(:hover, :focus-within) .board-tools { opacity: 1; }
+    }
+    @media not all and (hover: hover) and (pointer: fine) {
+      .board-card[data-status="ideas"] .board-tools { display: none; }
+    }
+    .board-card[data-status="ideas"] .board-letgo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding: 10px 0 6px; border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent); }
+    .board-card[data-status="ideas"] .board-letgo > span { grid-column: 1 / -1; }
+    .board-card[data-status="ideas"] .board-letgo .quiet-btn { min-height: 34px; padding: 0; text-align: center; text-decoration: none; border: 1px solid color-mix(in srgb, var(--text) 32%, transparent); border-radius: 8px; }
     .board-card[data-status="ideas"].waiting { border-bottom: 3px solid var(--wait); }
     .board-col[data-status="ideas"] .board-add { border-radius: 2px; min-height: 124px; text-align: center; padding: 8px; }
     .board-col[data-status="ideas"] .board-empty { display: none; }
@@ -2310,61 +2206,92 @@
     .board-archive li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-size: 14px; overflow-wrap: anywhere; }
     .quiet-btn:disabled { text-decoration: none; cursor: default; color: var(--soft, var(--muted)); }
     .board-list .card-placeholder { list-style: none; }
-    .board :focus-visible, .board-menu :not(h2):focus-visible, .doing-line :focus-visible, .ideas-strip button:focus-visible, .board-modal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .board :focus-visible, .board-menu :not(h2):focus-visible, .ideas-strip :focus-visible, .board-modal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .board .board-add:focus-visible, .board #board-title:focus-visible { outline: none; }
 
-    /* Weekly goals, above the day */
+    /* Doing: this week's goals, above the day */
+    .doing[hidden] { display: none; }
+    .bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 4px 0; }
+    .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s ease; }
+    .step.done textarea { color: var(--soft); text-decoration: line-through; }
+    .step-check { display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; margin-left: -6px; flex-shrink: 0; background: none; border: none; padding: 0; cursor: pointer; }
+    .step.done .check-circle { background: var(--accent); border-color: var(--accent); }
+    .step.done .check-icon { display: block; }
+    .doing button:focus-visible, .goals button:focus-visible, .goal-line button:focus-visible, .week-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .board-menu.week-dialog { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - var(--kb, 0px) - 32px); overflow-y: auto; }
+    .week-dialog h3 { font-size: 13px; font-weight: 600; margin: 18px 0 4px; display: flex; justify-content: space-between; gap: 12px; }
+    .week-dialog h3 span { font-weight: 400; color: var(--soft); white-space: nowrap; }
+    .week-dialog ul { list-style: none; }
+    .learned { font-size: 14px; line-height: 1.45; padding: 6px 0; overflow-wrap: anywhere; }
+    .week-dialog h4 { font-size: 13px; font-weight: 600; margin: 8px 0 0; overflow-wrap: anywhere; }
+    .learned small { font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .learned.reached small { color: var(--accent); }
+    .learned q { display: block; color: var(--soft); font-style: italic; quotes: '\201C' '\201D'; }
+    .line-input { display: block; width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--faint); border-radius: 8px; padding: 9px 10px; margin-top: 6px; outline: none; }
+    .line-input:focus { border-color: var(--accent); }
+    .line-input::placeholder, .step-new::placeholder { color: var(--soft); }
+    /* What is in Doing, between today's tasks and the ideas */
+    .doing { margin-top: 36px; }
+    .doing ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .doing-head { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: var(--doing); }
+    .doing-head .section-label { margin: 0; color: inherit; }
+    .doing-head .icon { width: 16px; height: 16px; }
+    .doing li { display: flex; align-items: center; gap: 12px; background: var(--doing-bg); border: 1.5px solid var(--doing); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+    .doing-open { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; font: inherit; font-size: 13px; line-height: 1.4; text-align: left; color: var(--soft); background: none; border: none; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
+    .doing-open b { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--text); }
+    .doing-open .board-progress { align-self: stretch; margin-top: auto; padding-top: 8px; }
+    .doing-open .bar { background: color-mix(in srgb, var(--text) 14%, transparent); }
+    .doing-open .board-progress small { font-size: 12px; }
+    .doing .quiet-btn { color: var(--text); white-space: nowrap; font-size: 13px; min-height: 34px; padding: 0 11px; text-decoration: none; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 8px; }
+    .doing-all { font-size: 12px; color: var(--soft); white-space: nowrap; }
+
+    /* This week's goals, above the day */
     .goals { margin: 0 0 32px; }
     .goals[hidden] { display: none; }
-    .goals-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
-    .goals-head .section-label { margin: 0; flex: 1; white-space: nowrap; }
-    .goals .quiet-btn { color: var(--soft); white-space: nowrap; }
-    .goal + .goal { margin-top: 16px; }
-    .goal-top { display: flex; align-items: baseline; gap: 12px; width: 100%; font: inherit; font-size: 15px; font-weight: 500; line-height: 1.35; text-align: left; background: none; border: none; padding: 4px 0; color: var(--text); cursor: pointer; }
-    .goal-top b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-    .goal-top small { font-size: 13px; font-weight: 400; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .goal-top .icon { width: 15px; height: 15px; align-self: center; color: var(--soft); transition: transform 0.2s; }
-    .goal-top[aria-expanded="true"] .icon { transform: rotate(180deg); }
-    .goal-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 2px 0 4px; }
-    .goal-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s ease; }
-    .goal ul { list-style: none; }
-    .goal-part { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.35; }
-    .goal-part > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .goal-part.done > span { color: var(--soft); text-decoration: line-through; }
-    .goal-part .quiet-btn:disabled { text-decoration: none; }
-    .goal-check { display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; margin-left: -6px; background: none; border: none; padding: 0; cursor: pointer; }
-    .goal-part.done .check-circle { background: var(--accent); border-color: var(--accent); }
-    .goal-part.done .check-icon { display: block; }
-    .goals-prompt { margin-top: 10px; font-size: 14px; color: var(--soft); display: flex; align-items: center; gap: 14px; }
-    .goals-prompt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .goals :focus-visible, .goals-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .board-menu.goals-dialog { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
-    .goals-dialog h3 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
-    .goals-dialog li { list-style: none; display: flex; align-items: baseline; gap: 12px; font-size: 14px; line-height: 1.5; padding: 3px 0; }
-    .goals-dialog li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .goals-dialog li small { font-size: 13px; color: var(--soft); white-space: nowrap; }
-    .goals-dialog .goal-left { color: var(--soft); font-size: 13px; padding: 0 0 6px; align-items: center; margin-top: -6px; }
-    .goals-dialog .goals-carry { margin: 0; white-space: nowrap; }
-    .goals-dialog label { display: block; font-size: 13px; color: var(--soft); margin-top: 8px; }
-    .goals-dialog :is(input, textarea) { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; line-height: 1.4; color: var(--text); background: var(--bg); border: 1px solid var(--faint); border-radius: 8px; padding: 9px 10px; outline: none; resize: vertical; }
-    .goals-dialog :is(input, textarea):focus { border-color: var(--accent); }
-    .goals-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .goals-head { display: flex; align-items: center; gap: 16px; }
+    .goals-head .section-label { margin: 0; flex: 1; }
+    .goals-head .quiet-btn { color: var(--soft); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .goals ul { list-style: none; margin-top: 4px; }
+    .goals ul:empty { display: none; }
+    .goals .goal-line { min-height: 38px; font-size: 15px; }
+    .goals .goal-line.ask { padding: 4px 0; }
+    .goals .goal-line.ask .goal-text { flex: 1 1 55%; }
+    .goal-in { font-size: 12px; color: var(--soft); white-space: nowrap; }
+
+    /* One goal: on the main page, on the board and inside the project */
+    .goal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; font-size: 14px; line-height: 1.35; }
+    .goal-line .step-check { width: 20px; height: 32px; margin: 0; }
+    .goal-text { flex: 1; min-width: 0; font: inherit; text-align: left; color: var(--text); background: none; border: none; padding: 5px 0; cursor: pointer; overflow-wrap: anywhere; }
+    .goal-text > div { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* Safari won't clamp a button itself */
+    .goal-text small { font-size: 13px; color: var(--soft); }
+    .goal-line .check-circle { border-color: color-mix(in srgb, var(--text) 42%, transparent); }
+    .goal-line.done .check-circle { background: var(--accent); border-color: var(--accent); }
+    .goal-line.done .check-icon { display: block; }
+    .goal-line.done .goal-text span { text-decoration: line-through; color: var(--soft); }
+    .goal-line .quiet-btn { color: var(--soft); font-size: 13px; white-space: nowrap; }
+    .goal-line.ask .goal-text { cursor: default; }
+    .goal-line.ask { gap: 4px 10px; }
+    .small-btn { position: relative; flex-shrink: 0; font: inherit; font-size: 13px; line-height: 1; color: var(--text); white-space: nowrap; height: 28px; padding: 0 10px; background: none; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 8px; cursor: pointer; }
+    .small-btn::after { content: ''; position: absolute; inset: -8px -5px; }
+    .board-card .goal-line { margin-top: 6px; }
+    .board-rest { cursor: pointer; }
+    #project-goal .goal-line { border-bottom: 1px solid var(--border); padding: 4px 0; margin-bottom: 6px; }
+    #project-goal .goal-text { font-size: 16px; }
+    .goal-type { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .goal-type .line-input { flex: 1; min-width: 0; margin: 0; }
+    .week-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .week-foot .quiet-btn { margin: 0; }
 
     /* Ideas under today's tasks */
     .ideas-strip { margin-top: 36px; }
     .ideas-strip[hidden] { display: none; }
-    .strip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .strip-head .section-label { margin: 0; }
-    .ideas-strip ul { list-style: none; }
-    .strip-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 40px; padding: 4px 0 4px 12px; margin-bottom: 4px; }
-    .strip-card.waiting::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--wait); }
-    .strip-name { flex: 1; min-width: 0; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; background: none; border: none; padding: 6px 0; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
-    .strip-name small { display: block; font-size: 12px; color: var(--soft); }
-    .strip-card .board-letgo { flex-basis: 100%; }
+    .strip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .strip-head .section-label { margin: 0; flex: 1; }
     .ideas-strip .quiet-btn { color: var(--soft); white-space: nowrap; }
-    .strip-add { width: 100%; font: inherit; font-size: 14px; color: var(--text); background: none; border: none; border-bottom: 1px solid var(--border); outline: none; padding: 10px 0 10px 12px; }
-    .strip-add:focus { border-bottom-color: var(--accent); }
-    .strip-add::placeholder { color: var(--soft); }
+    .notes { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .notes:empty { display: none; }
+    #strip-more { margin-top: 14px; }
+    #strip-more[hidden] { display: none; }
 
     /* Schedule */
     .sched-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; }
@@ -2381,34 +2308,42 @@
     .undo-toast a { color: inherit; white-space: nowrap; }
 
     /* "Move to" and "Doing is full" */
-    .board-menu { outline: none; padding: 20px; width: min(320px, calc(100vw - 32px)); }
+    .board-menu { max-height: calc(100dvh - var(--kb, 0px) - 32px); outline: none; padding: 20px; width: min(320px, calc(100vw - 32px)); }
     .board-menu h2 { outline: none; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
     .board-menu p { font-size: 13px; color: var(--soft); margin-top: 4px; }
     .board-choices { display: grid; margin-top: 12px; border-top: 1px solid var(--border); }
+    .board-choices:empty { display: none; }
     .board-choices button { font: inherit; font-size: 14px; text-align: left; padding: 11px 4px; border: none; border-bottom: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
     .board-choices button:hover { color: var(--accent); }
     .board-choices button:disabled { color: var(--muted); cursor: default; }
     .board-choices small { display: block; white-space: nowrap; font-size: 12px; color: var(--soft); margin-top: 2px; }
     .board-menu .quiet-btn { margin-top: 10px; }
 
-    /* The pop-up of a project: a card's, plus the next step and its actions */
-    .board-modal .card-modal-title { padding-right: 32px; }
-    .board-field { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-    .board-field label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); flex-shrink: 0; }
-    .board-field input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: none; border: none; outline: none; padding: 4px 0 12px; }
-    .board-field:focus-within, .board-modal .card-modal-title:focus { border-bottom-color: var(--accent); }
-    .board-field input::placeholder { color: var(--soft); }
-    .board-modal .card-modal-text { min-height: 140px; }
+    /* A project, opened */
+    .board-modal .card-modal-title { padding-right: 32px; flex-shrink: 0; }
+    .board-modal .card-modal-title:focus { border-bottom-color: var(--accent); }
+    .project-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-right: -14px; padding-right: 14px; }
+    .board-modal .card-modal-text { min-height: 100px; overflow: visible; }
+    .board-modal [hidden] { display: none; }
+    .steps-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; font-size: 13px; }
+    .steps-head h3 { font-size: 13px; font-weight: 600; }
+    .steps-head span { color: var(--soft); font-variant-numeric: tabular-nums; }
+    .steps { list-style: none; }
+    .step { display: flex; align-items: flex-start; gap: 4px; border-bottom: 1px solid var(--border); background: var(--bg); }
+    .step.dragging { position: relative; z-index: 1; box-shadow: 0 4px 14px rgba(0,0,0,0.16); }
+    .step-grip { width: 22px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--faint); cursor: grab; touch-action: none; }
+    .step-grip svg { pointer-events: none; }
+    .step-check { height: 40px; margin-left: 0; }
+    .step-main { flex: 1; min-width: 0; padding: 9px 0; }
+    .step-main textarea { display: block; width: 100%; font: inherit; font-size: 16px; line-height: 22px; color: var(--text); background: none; border: none; outline: none; padding: 0; resize: none; overflow: hidden; }
+    .step-main q { display: block; font-size: 13px; line-height: 1.4; color: var(--soft); font-style: italic; quotes: '\201C' '\201D'; overflow-wrap: anywhere; }
+    .step .quiet-btn { min-height: 40px; color: var(--soft); white-space: nowrap; padding: 0 6px; }
+    .step-more { text-decoration: none; border-bottom: none; font-size: 18px; }
+    .step-new { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: none; border: none; border-bottom: 1px solid var(--border); outline: none; padding: 10px 0 10px 28px; margin-bottom: 14px; }
+    .step-new:focus { border-bottom-color: var(--accent); }
+    .idea-hint { font-size: 13px; color: var(--soft); margin-bottom: 8px; }
     .board-modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding-top: 14px; flex-shrink: 0; }
     .board-modal-actions .quiet-btn:last-child { margin-left: auto; }
-
-    /* What is in Doing, above today's tasks */
-    .doing-line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline; margin: 0 0 28px; font-size: 13px; line-height: 1.4; }
-    .doing-line[hidden] { display: none; }
-    .doing-line > span { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); flex-shrink: 0; }
-    .doing-line button { grid-column: 2; justify-self: start; max-width: 100%; font: inherit; text-align: left; background: none; border: none; padding: 0; min-width: 0; color: var(--soft); cursor: pointer; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .doing-line button b { font-weight: 600; color: var(--text); }
-    .doing-line button:hover b { color: var(--accent); }
 
     @media (max-width: 960px) {
       .board { max-width: 560px; padding: 56px 28px 96px; }
@@ -2422,23 +2357,29 @@
       .board-card[data-status="next"] .board-tools { grid-column: 2; }
       .board-name { font-size: 16px; }
       .board-step, .board-when { font-size: 14px; }
-      .board-tools .quiet-btn, .board-letgo .quiet-btn { min-height: 44px; }
+      .board-tools .quiet-btn, .board-letgo .quiet-btn, .board-card[data-status="ideas"] .board-letgo .quiet-btn { min-height: 44px; }
       .board-tools .board-move { min-width: 40px; }
-      .strip-card { min-height: 48px; }
-      .goals .quiet-btn, .goals-dialog .quiet-btn, .goal-top { min-height: 44px; }
-      .goal-part { min-height: 48px; font-size: 15px; }
-      .goal-top { font-size: 16px; align-items: center; }
-      .goal-check { width: 44px; height: 44px; margin-left: -12px; margin-right: -6px; }
-      .strip-name { font-size: 15px; min-height: 44px; }
-      .ideas-strip .quiet-btn { min-height: 44px; }
-      .strip-add { font-size: 16px; min-height: 48px; }
+      .doing ul { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .doing-open { font-size: 14px; }
+      .doing-open b { font-size: 17px; }
+      .goals { margin-bottom: 26px; }
+      .goals ul { margin-top: 0; }
+      .goal-line .step-check { width: 20px; height: 32px; margin: 0; }
+      :is(.board-card, #project-goal) .goal-line { min-height: 44px; }
+      .board-menu { bottom: var(--kb, 0px); }
+      .doing .quiet-btn, .goals-head .quiet-btn, .week-dialog .quiet-btn, .ideas-strip .quiet-btn { min-height: 44px; }
+      .step-check { width: 44px; height: 44px; margin-left: -12px; margin-right: -6px; }
+      .step .step-check { width: 40px; margin: 0; }
+      .step-grip, .step .quiet-btn { height: 44px; min-height: 44px; }
+      .step .quiet-btn { min-width: 40px; }
+      .step-main { padding: 11px 0; }
+      .step-new { min-height: 48px; }
+      .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
       .sched-set { min-height: 44px; }
       .board-choices button { font-size: 16px; padding: 12px 4px; }
-      .doing-line { gap: 0 12px; }
-      .doing-line button { margin: 6px 0; } /* padding would show the top of a clamped third line */
       .mob-tab-btn[aria-pressed="true"] { color: var(--accent); }
       .board-modal .card-modal { padding-top: 28px; }
-      .board-modal .card-modal-text { min-height: 60px; }
+      .board-modal .card-modal-text { min-height: 80px; }
       .board-modal-actions .quiet-btn { min-height: 44px; }
     }
 
@@ -2472,7 +2413,6 @@
       .card-modal-backdrop { padding: calc(var(--vv-top, 0px) + var(--notice-h, 0px) + 16px) 16px calc(var(--kb, 0px) + 16px); }
       .kb-up .notice.warn p { display: none; } /* room to see what is being typed */
       .card-modal { max-height: 100%; min-height: min(380px, 100%); }
-      .card-modal-text { min-height: 0; }
       /* Fixed, these two sat on top of whatever task scrolled under them */
       .theme-btn, .sync-dot { position: absolute; }
       #recipes-detail-view .note-tools { position: sticky; bottom: -20px; padding-bottom: 12px; background: var(--surface); }
@@ -2623,8 +2563,9 @@
 
   <div class="close-row" id="close-row" hidden></div>
 
-  <section class="goals" id="goals" aria-label="Weekly goals" hidden></section>
-  <div class="doing-line" id="doing-line" role="group" aria-label="Projects in Doing" hidden></div>
+  <section class="goals" id="goals" aria-labelledby="goals-title" hidden>
+    <div class="goals-head"><h2 class="section-label" id="goals-title">This week’s goals</h2><button class="quiet-btn" id="goal-add" type="button" aria-haspopup="dialog">+ Goal</button><button class="quiet-btn" id="goals-weeks" type="button" aria-haspopup="dialog"></button></div>
+    <ul id="goals-list"></ul></section>
 
   <div id="todos-section">
     <div class="past-badge" id="past-badge" style="display:none">viewing past<button class="past-edit-btn" id="past-edit-btn" type="button">Edit history</button></div>
@@ -2660,19 +2601,17 @@
     </div></div>
   </div>
 
+  <section class="doing" id="doing" aria-labelledby="doing-title" hidden>
+    <div class="doing-head"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11c2.3-3.3.2-7.8-1-9 0 3.4-2.2 5.3-3.700 6.700S5 12.300 5 14.300C5 18 8.100 21 12 21s7-3 7-6.700c0-1.700-1.200-4.400-2.300-5.600-2.100 3.400-3.300 3.400-4.700 2.300z"/></svg><h2 class="section-label" id="doing-title">Doing</h2></div>
+    <ul id="doing-list"></ul></section>
+
   <section class="ideas-strip" id="ideas-strip" aria-labelledby="strip-title" hidden>
-    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="sched-set" id="strip-open" type="button">Open board</button></div>
-    <ul id="strip-list"></ul>
-    <input class="strip-add" id="strip-add" placeholder="Add an idea…" aria-label="Add an idea" autocomplete="off" enterkeyhint="done">
+    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="sched-set" id="strip-add" type="button">+ Add idea</button><button class="sched-set" id="strip-open" type="button">Open board</button></div>
+    <ul class="notes" id="strip-list"></ul>
+    <button class="quiet-btn" id="strip-more" type="button" hidden></button>
   </section>
   <div class="tomorrow-panel upcoming-host later-main"></div>
   <div class="tomorrow-panel later-host later-main"></div>
-  <div class="sep"></div>
-
-  <div id="cards-section">
-    <div class="section-label">Cards</div>
-    <div id="cards-grid" class="cards-grid"></div>
-  </div>
 </div>
 
 <!-- Projects board: takes the page's place while open. The columns are built once
@@ -2737,23 +2676,21 @@
   </div>
 </div>
 
-<!-- Mobile-only card focused-edit modal -->
-<div class="card-modal-backdrop" id="card-modal-backdrop">
-  <div class="card-modal" id="card-modal">
-    <div class="card-modal-colors" id="card-modal-colors" role="group" aria-label="Card color"></div>
-    <button class="card-modal-close" id="card-modal-close" aria-label="Close card">×</button>
-    <input class="card-modal-title" id="card-modal-title" placeholder="Title…" autocomplete="off" />
-    <div class="card-modal-text rnotes" id="card-modal-text" contenteditable="true" data-placeholder="Notes…"></div>
-    <div class="note-tools" id="card-modal-tools" role="toolbar" aria-label="Formatting"></div>
-  </div>
-</div>
-
 <div class="card-modal-backdrop board-modal" id="project-modal-backdrop">
   <div class="card-modal" id="project-modal" role="dialog" aria-modal="true" aria-label="Project">
     <button class="card-modal-close" id="project-modal-close" type="button" aria-label="Close project">×</button>
     <input class="card-modal-title" id="project-modal-title" aria-label="Title" placeholder="Title…" autocomplete="off" />
-    <div class="board-field"><label for="project-modal-next">NEXT:</label><input id="project-modal-next" placeholder="Next step" autocomplete="off" /></div>
+    <div class="project-scroll">
+    <div id="project-work">
+      <div id="project-goal"></div>
+      <div class="steps-head"><h3>Tasks</h3><span id="steps-count"></span></div>
+      <div class="bar" id="steps-bar"><i></i></div>
+      <ul class="steps" id="steps"></ul>
+      <input class="step-new" id="step-new" placeholder="Add a task…" aria-label="Add a task" autocomplete="off" enterkeyhint="done">
+    </div>
+    <p class="idea-hint" id="idea-hint">Move it to Next or Doing to give it tasks.</p>
     <div class="card-modal-text rnotes" id="project-modal-notes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notes" data-placeholder="Notes…"></div>
+    </div>
     <div class="note-tools" id="project-modal-tools" role="toolbar" aria-label="Formatting"></div>
     <div class="board-modal-actions">
       <button class="quiet-btn" id="project-modal-sched" type="button">Schedule</button>
@@ -2763,7 +2700,7 @@
   </div>
 </div>
 
-<dialog class="day-close board-menu goals-dialog" id="goals-dialog" aria-labelledby="goals-dialog-title" tabindex="-1"></dialog>
+<dialog class="day-close board-menu week-dialog" id="week-dialog" aria-labelledby="week-dialog-title" tabindex="-1"></dialog>
 <dialog class="day-close board-menu" id="board-menu" aria-labelledby="board-menu-title" tabindex="-1"></dialog>
 
 <div class="undo-toast" id="undo-toast">
@@ -3021,7 +2958,7 @@ function mergeLists(was, mine, theirs) {
 // without a word. A field changed on both devices keeps this device's value and
 // offers the other. Notes keep the lines of both. A project deleted on one device
 // and changed on the other is kept.
-const PROJECT_FIELDS = { text: 'Name', next: 'Next step', status: 'Column' };
+const PROJECT_FIELDS = { text: 'Name', status: 'Column' };
 function mergeProjects(was = [], mine = [], theirs = [], merged = []) {
   const [W, M, T] = [was, mine, theirs].map(list => new Map(list.map(p => [p.id, p])));
   const out = merged.map(p => {
@@ -3175,6 +3112,8 @@ const state = { ...DEFAULTS, deletedIds: [] };
 
 // The board's columns. A project saved before the board has no column: a finished
 // one belongs in Done, and an open one goes in Next.
+const plainText = s => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const plainLine = s => s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, '').trim();
 const COLUMNS = { ideas: 'Ideas', next: 'Next', doing: 'Doing', done: 'Done' };
 const withColumn = ({ done, ...p }) => ({ ...p, status: COLUMNS[p.status] ? p.status : done ? 'done' : 'next' });
 
@@ -3204,7 +3143,59 @@ function normalise(incoming) {
     );
   }
   merged.projects = Array.isArray(merged.projects) ? merged.projects.map(withColumn) : [];
+  stepsFromNext(merged);
+  projectsFromCards(merged);
   return merged;
+}
+
+// ── Lists saved before projects had tasks ──
+// Every device works these out alike, ids included, so converting needs no save of
+// its own and two devices can't end up with it twice.
+
+// The one "next step" becomes the first task, and a task made from it is tied to it
+function stepsFromNext(doc) {
+  for (const p of doc.projects) {
+    if (p.next === undefined) continue;
+    const text = p.next.trim();
+    delete p.next;
+    if (!text) continue;
+    let step = (p.steps || []).find(x => plainText(x.text) === plainText(text));
+    if (!step) p.steps = [step = { id: `${p.id}-n`, text }, ...(p.steps || [])];
+    for (const day of Object.keys(doc.todos).sort()) for (const t of doc.todos[day]) {
+      if (t.step || (t.id !== p.task && t.projectId !== p.id) || plainText(t.text) !== plainText(text)) continue;
+      Object.assign(t, { projectId: p.id, step: step.id });
+      if (t.done) step.done = day;
+      if (t.id === p.task) delete p.task;
+    }
+  }
+}
+
+// The old Cards. One named like a project gives it its lines as tasks, and every
+// other becomes a sticky note in Ideas. Two hashes stand for one card and the
+// project its text was asked to go to; this file is public, so no names.
+function projectsFromCards(doc) {
+  for (const c of doc.cards || []) {
+    const text = (c.text || '').trim(), named = (c.title || '').trim(), key = plainText(named);
+    if (!text && !named) continue;
+    const same = key && doc.projects.find(p => plainText(p.text) === key && p.id !== `n-${c.id}`);
+    if (same) {
+      text.split('\n').map(plainLine).forEach((line, i) => {
+        const has = (same.steps || []).some(x => plainText(x.text) === plainText(line)
+          || (/^cluster tap still wrong\W*$/i.test(line) && /cluster tap/i.test(x.text))); // one bug, written down twice
+        if (line && !has) same.steps = [...(same.steps || []), { id: `${c.id}-${i}`, text: line }];
+      });
+      continue;
+    }
+    const home = dayHash(key) === 972011745 && doc.projects.find(p => dayHash(plainText(p.text)) === 1445772871);
+    const note = home || doc.projects.find(p => p.id === `n-${c.id}`);
+    if (note) {
+      if (!(note.notes || '').includes(text)) note.notes = [note.notes, text].filter(Boolean).join('\n');
+      continue;
+    }
+    const [first, ...rest] = text.split('\n');
+    doc.projects.push({ id: `n-${c.id}`, text: named || plainLine(first), notes: named ? text : rest.join('\n').trim(), status: 'ideas' });
+  }
+  doc.cards = [];
 }
 
 // Drop data older than 90 days to stay within JSONBin's 10 KB free-plan limit
@@ -3523,7 +3514,7 @@ function bringBack(id) {
 }
 function snapshotDay(keys = ['todos', 'later', 'deletedIds', 'closed']) {
   const snap = JSON.stringify(Object.fromEntries(keys.map(k => [k, state[k] ?? null])));
-  return () => { Object.assign(state, JSON.parse(snap)); save(); render(); if (keys.includes('cards')) renderCards(); };
+  return () => { Object.assign(state, JSON.parse(snap)); save(); render(); };
 }
 
 function renderLater() {
@@ -3756,7 +3747,7 @@ function renderTomorrowPanel() {
 // curve that opens fast has done most of its moving by then
 const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 let glides = [];
-function gliding(redraw, what = '#todo-list .todo-item, #add-row, #goals, #doing-line, #ideas-strip, .later-main, .page > .sep, #cards-section, .board-list > .board-card') {
+function gliding(redraw, what = '#todo-list .todo-item, #add-row, #goals, #doing, #ideas-strip, .later-main, .board-list > .board-card') {
   const rows = () => [...document.querySelectorAll(what)].filter(el => el.offsetWidth);
   const key  = el => el.dataset.id || el.id || el.className.replace(' open', '');
   const was  = new Map(rows().map(el => [key(el), el.getBoundingClientRect()]));
@@ -3775,7 +3766,7 @@ function gliding(redraw, what = '#todo-list .todo-item, #add-row, #goals, #doing
 
 function render() {
   renderGoals();
-  renderDoingLine();
+  renderDoing();
   renderStrip();
   if (todoEdit) todoEdit.commit(true); // the redraw removes the open editor, so keep its text
   const isPast = viewDate < TODAY;
@@ -3827,7 +3818,7 @@ function render() {
   // so unticking a task puts it back where it was.
   const ordered = [...todos].sort((a, b) => Number(!!a.done) - Number(!!b.done));
   list.innerHTML = ordered.map(t => {
-    const projName = t.projectId ? getProjectName(t.projectId) : t.part ? partFamily(t.part)[0]?.goal.topic || '' : '';
+    const projName = t.projectId ? getProjectName(t.projectId) : '';
     return `
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
       ${!locked ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
@@ -3838,7 +3829,7 @@ function render() {
         ${t.next && t.next.trim() ? `<div class="todo-next"><span class="todo-next-label">NEXT:</span> ${esc(t.next)}</div>` : ''}
       </div>
       ${t.time && !t.done ? `<span class="todo-time">${clock(t.time)}</span>` : ''}
-      ${projName ? `<span class="todo-proj-tag">${esc(projName.length > 13 ? projName.slice(0, 12).trim() + '\u2026' : projName)}</span>` : ''}
+      ${projName ? projTag(projName) : ''}
       ${t.pomoCount ? `<span class="todo-pomo-count">${t.pomoCount}</span>` : ''}
       ${!isPast && !t.done ? `<button class="todo-pomo-btn${POMO.currentTaskId === t.id ? ' active' : ''}" title="${POMO.currentTaskId === t.id ? 'Cancel focus session' : 'Start focus session'}" tabindex="-1">${POMO.currentTaskId === t.id ? POMO_STOP : POMO_PLAY}</button>` : ''}
       ${!isPast && !t.done ? `<button class="btn-tomorrow" title="Move to tomorrow" tabindex="-1">→</button>` : ''}
@@ -3863,7 +3854,8 @@ function render() {
       const cur = live();
       if (!cur) return;
       cur.done = !cur.done;
-      if (cur.part) tickPart(cur.part, cur.done);
+      const step = tickStepOf(cur, viewDate);
+      if (step) askAboutGoal(cur.projectId, cur.step);
       save();
       if (cur.done) {
         playCheck();
@@ -3879,7 +3871,7 @@ function render() {
           const current = live();
           gliding(render);
           if (current && current.done) celebrateIfClear();
-          if (!isPast && current && current.done) promptNext(current);
+          if (!isPast && current && current.done && !weekOfGoal(findStep(current.projectId, current.step))) promptNext(current);
         }, 230);
       } else {
         if (nextAfter === id) endNext();
@@ -4111,7 +4103,9 @@ function beginTodoEdit(todoId, opts = {}) {
         if (parsed.targetDate !== day) moved = { to: parsed.targetDate, undo: snapshotDay() };
         todo.text = parsed.text;
         if (parsed.mins)      todo.mins      = parsed.mins;
-        if (parsed.projectId) todo.projectId = parsed.projectId;
+        if (parsed.projectId && parsed.projectId !== todo.projectId) { todo.projectId = parsed.projectId; delete todo.step; }
+        const step = findStep(todo.projectId, todo.step);
+        if (step) step.text = parsed.text; // one task, wherever it is edited
         if (parsed.dated) todo.due = parsed.targetDate;
         if (moved) {
           state.todos[day] = (state.todos[day] || []).filter(x => x.id !== todoId);
@@ -4976,109 +4970,10 @@ function attachNoteTools(notes, host) {
   });
 }
 
-// ── Cards ─────────────────────────────────────────────────────────
-
-const COLOR_NAMES = ['green','blue','yellow','red','purple'];
-
-function renderCards() {
-  const grid  = document.getElementById('cards-grid');
-  const cards = state.cards || [];
-
-  grid.innerHTML = cards.map(c => `
-    <div class="card" data-id="${esc(c.id)}"${c.color ? ` data-color="${esc(c.color)}"` : ''}>
-      <div class="card-handle">
-        <div class="card-colors">
-          ${COLOR_NAMES.map(col => `<div class="card-color-dot${c.color === col ? ' active' : ''}" data-color="${col}" style="background:var(--card-${col})" title="${col}"></div>`).join('')}
-        </div>
-        ${DRAG_SVG}
-      </div>
-      <button class="card-expand" type="button" title="Expand card" aria-label="Expand card">\u2922</button>
-      <input class="card-title${c.title ? '' : ' empty'}" placeholder="Title…" value="${esc(c.title || '')}">
-      <div class="card-notes rnotes" contenteditable="true" data-placeholder="Notes…">${rnRender(rnParse(c.text))}</div>
-    </div>
-  `).join('');
-
-  grid.querySelectorAll('.card').forEach(card => {
-    const id = card.dataset.id;
-
-    const handle = card.querySelector('.card-handle');
-    // Above phone width the title and notes are edited in place, where holding
-    // selects text, so there only the rest of the card can be held.
-    wireDrag(card, handle, e => startCardDrag(e, handle, card, id), isMobileViewport() ? '' : '.card-notes');
-
-    const titleEl = card.querySelector('.card-title');
-    titleEl.addEventListener('input', () => {
-      const c = (state.cards || []).find(x => x.id === id);
-      if (c) {
-        c.title = titleEl.value;
-        titleEl.classList.toggle('empty', !titleEl.value.trim());
-        scheduleSave();
-      }
-    });
-
-    const notesEl = card.querySelector('.card-notes');
-    notesEl.richNotes = attachRichNotes(notesEl, text => {
-      const c = (state.cards || []).find(x => x.id === id);
-      if (c) { c.text = text; scheduleSave(); }
-    });
-
-    card.querySelector('.card-expand').addEventListener('click', e => {
-      e.stopPropagation();
-      openCardModal(id);
-    });
-
-    // On mobile, editing a small card in place is cramped, so a tap opens a
-    // focused modal instead. CSS lets taps through the title and notes there.
-    card.addEventListener('click', e => {
-      if (isMobileViewport() && !e.target.closest('.card-handle')) openCardModal(id);
-    });
-
-    card.querySelectorAll('.card-color-dot').forEach(dot => {
-      dot.addEventListener('click', e => {
-        e.stopPropagation();
-        const c = (state.cards || []).find(x => x.id === id);
-        if (c) {
-          c.color = c.color === dot.dataset.color ? null : dot.dataset.color;
-          save(); renderCards();
-        }
-      });
-    });
-  });
-
-  // Add Card button lives inside the grid as a natural grid cell
-  const addBtn = document.createElement('button');
-  addBtn.className = 'cards-add-btn';
-  addBtn.textContent = '+ Add Card';
-  addBtn.addEventListener('click', () => {
-    const id = 'c' + Date.now();
-    if (!state.cards) state.cards = [];
-    state.cards.push({ id, title: '', text: '' });
-    save(); renderCards();
-    if (isMobileViewport()) { openCardModal(id); cardModalNew = true; return; }
-    requestAnimationFrame(() => document.querySelector(`[data-id="${id}"] .card-title`)?.focus());
-  });
-  grid.appendChild(addBtn);
-}
+// ── Pop-ups and dragging ────────────────────────────────────────
 
 function isMobileViewport() {
   return window.matchMedia('(max-width: 960px)').matches;
-}
-
-let cardModalId = null;
-let cardModalNew = false; // opened by Add Card, so closing it blank adds nothing
-
-function openCardModal(id) {
-  const c = (state.cards || []).find(x => x.id === id);
-  if (!c) return;
-  cardModalId = id;
-  cardModalNew = false;
-  const titleEl = document.getElementById('card-modal-title');
-  titleEl.value = c.title || '';
-  cardModalNotes.set(c.text || '');
-  showCardModalColor(c);
-  document.getElementById('card-modal-backdrop').classList.add('open');
-  growFrom(document.querySelector(`#cards-grid .card[data-id="${CSS.escape(id)}"]`), document.getElementById('card-modal'));
-  requestAnimationFrame(() => (c.title ? cardModalNotes.focusLine() : titleEl.focus()));
 }
 
 // Opens a pop-up out of the item it belongs to. What grows is an empty stand-in:
@@ -5100,58 +4995,6 @@ function growFrom(source, box) {
   box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 380 });
 }
 
-// Colours are picked here on a phone, where the dots on the card itself are too
-// small to tap
-function showCardModalColor(c) {
-  document.querySelectorAll('#card-modal-colors button').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.color === c.color)));
-}
-document.getElementById('card-modal-colors').append(...COLOR_NAMES.map(col => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.dataset.color = col;
-  b.setAttribute('aria-label', `${col[0].toUpperCase()}${col.slice(1)} card`);
-  b.style.setProperty('--swatch', `var(--card-${col})`);
-  b.addEventListener('mousedown', e => e.preventDefault()); // keep the keyboard up
-  b.addEventListener('click', () => {
-    const c = (state.cards || []).find(x => x.id === cardModalId);
-    if (!c) return;
-    c.color = c.color === col ? null : col; // tapping the current colour clears it
-    save(); showCardModalColor(c);
-  });
-  return b;
-}));
-
-function closeCardModal() {
-  const c = (state.cards || []).find(x => x.id === cardModalId);
-  if (c && cardModalNew && !(c.title || '').trim() && !(c.text || '').trim()) {
-    state.cards = state.cards.filter(x => x !== c);
-    save();
-  }
-  cardModalId = null;
-  document.activeElement?.blur?.(); // puts the phone keyboard away
-  document.getElementById('card-modal-backdrop').classList.remove('open');
-  renderCards();
-}
-
-document.getElementById('card-modal-title').addEventListener('input', () => {
-  const c = (state.cards || []).find(x => x.id === cardModalId);
-  if (!c) return;
-  c.title = document.getElementById('card-modal-title').value;
-  scheduleSave();
-});
-const cardModalNotes = attachRichNotes(document.getElementById('card-modal-text'), text => {
-  const c = (state.cards || []).find(x => x.id === cardModalId);
-  if (!c) return;
-  c.text = text;
-  scheduleSave();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && cardModalId) closeCardModal();
-});
-attachNoteTools(cardModalNotes, document.getElementById('card-modal-tools'));
-document.getElementById('card-modal-close').addEventListener('click', closeCardModal);
-
 // Closes on a click that both starts and ends outside, so selecting text and
 // letting go past the edge doesn't close what you were editing.
 function closeOnBackdrop(id, close) {
@@ -5160,7 +5003,6 @@ function closeOnBackdrop(id, close) {
   el.addEventListener('pointerdown', e => { from = e.target; });
   el.addEventListener('click', e => { if (e.target === el && from === el) close(); from = null; });
 }
-closeOnBackdrop('card-modal-backdrop', closeCardModal);
 
 // The phone keyboard covers the page without resizing it. Publish what is still
 // visible so an open sheet or card can sit above the keyboard.
@@ -5194,7 +5036,7 @@ function lift(el) {
 
 function wireDrag(item, handle, startDrag, noHold) {
   handle?.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.card-colors')) return;
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     startDrag(e);
@@ -5241,160 +5083,6 @@ function wireDrag(item, handle, startDrag, noHold) {
   item.addEventListener('contextmenu', e => { if (held) e.preventDefault(); });
 }
 
-// Grid-level drag handlers — attached once, not inside renderCards
-// ── Card drag: reorder (grid-aware), or drop on the bin to delete ──
-
-function startCardDrag(startEvent, handleEl, itemEl, id) {
-  const grid = document.getElementById('cards-grid');
-  const bin  = document.getElementById('todo-complete-bin');
-  const todosSection = document.getElementById('todos-section');
-  // Only today's list is a valid drop target -- past days hide their add-row
-  // the same way, so keep this consistent with that existing restriction.
-  const todoDropEnabled = viewDate === TODAY;
-  setBinMode('remove');
-  const startRect = itemEl.getBoundingClientRect();
-  const startX = startEvent.clientX, startY = startEvent.clientY;
-
-  const placeholder = document.createElement('div');
-  placeholder.className = 'card-placeholder';
-  placeholder.style.height = startRect.height + 'px';
-  itemEl.parentNode.insertBefore(placeholder, itemEl);
-
-  itemEl.style.left   = startRect.left + 'px';
-  itemEl.style.top    = startRect.top + 'px';
-  itemEl.style.width  = startRect.width + 'px';
-  itemEl.style.margin = '0';
-  itemEl.classList.add('dragging');
-  document.body.appendChild(itemEl);
-  lift(itemEl);
-  bin.classList.add('visible');
-
-  let overBin = false, overTodos = false, lastDx = 0, lastDy = 0, lastMove = null;
-  const edge = edgeScroll(() => onMove(lastMove));
-
-  function onMove(e) {
-    lastMove = e;
-    const dx = e.clientX - startX, dy = e.clientY - startY;
-    lastDx = dx; lastDy = dy;
-    const rot = Math.max(-6, Math.min(6, dx * 0.06));
-    itemEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) ${LIFT}`;
-
-    const br = bin.getBoundingClientRect();
-    const nowOverBin = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
-    if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
-    edge.at(e.clientY, overBin);
-    if (overBin) {
-      if (overTodos) { overTodos = false; todosSection.classList.remove('cross-drop-hover'); }
-      return;
-    }
-
-    if (todoDropEnabled) {
-      const tr = todosSection.getBoundingClientRect();
-      const nowOverTodos = e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom;
-      if (nowOverTodos !== overTodos) { overTodos = nowOverTodos; todosSection.classList.toggle('cross-drop-hover', overTodos); }
-      if (overTodos) return;
-    }
-
-    const under  = document.elementFromPoint(e.clientX, e.clientY);
-    const target = under?.closest('.card');
-    if (target && target !== itemEl) {
-      const r = target.getBoundingClientRect();
-      const sameRow      = e.clientY >= r.top && e.clientY <= r.bottom;
-      const insertBefore = sameRow ? (e.clientX < r.left + r.width / 2) : (e.clientY < r.top + r.height / 2);
-      if (insertBefore) target.parentNode.insertBefore(placeholder, target);
-      else target.after(placeholder);
-    } else if (!target) {
-      if (placeholder.parentNode !== grid) grid.appendChild(placeholder);
-    }
-  }
-
-  function settleAndCleanup(transitionClass, applyFinalStyles, after) {
-    itemEl.classList.remove('dragging');
-    itemEl.classList.add(transitionClass);
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      placeholder.remove();
-      itemEl.remove();
-      after();
-    };
-    itemEl.addEventListener('transitionend', finish, { once: true });
-    setTimeout(finish, 600);
-    requestAnimationFrame(applyFinalStyles);
-  }
-
-  function finish() {
-    document.removeEventListener('pointermove', onMove, true);
-    document.removeEventListener('pointerup', finish, true);
-    document.removeEventListener('pointercancel', finish, true);
-    edge.stop();
-    bin.classList.remove('visible', 'hover');
-    todosSection.classList.remove('cross-drop-hover');
-
-    const cardNow  = (state.cards || []).find(x => x.id === id);
-    const cardText = cardNow ? [cardNow.title, cardNow.text].map(s => (s || '').trim()).filter(Boolean).join('\n\n') : '';
-
-    if (overBin) {
-      const br  = bin.getBoundingClientRect();
-      const cur = itemEl.getBoundingClientRect();
-      const tx  = lastDx + (br.left + br.width / 2)  - (cur.left + cur.width / 2);
-      const ty  = lastDy + (br.top  + br.height / 2) - (cur.top  + cur.height / 2);
-      settleAndCleanup('completing', () => {
-        itemEl.style.transform = `translate(${tx}px, ${ty}px) scale(0.25)`;
-        itemEl.style.opacity   = '0';
-      }, () => {
-        const cards = state.cards || [];
-        const idx   = cards.findIndex(x => x.id === id);
-        const item  = cards[idx];
-        state.cards = cards.filter(x => x.id !== id);
-        save(); renderCards();
-        showUndo('Card deleted',
-          () => { state.cards = state.cards || []; state.cards.splice(idx, 0, item); save(); renderCards(); },
-          () => {}
-        );
-      });
-    } else if (overTodos && cardText) {
-      settleAndCleanup('completing', () => {
-        itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
-        itemEl.style.opacity   = '0';
-      }, () => {
-        const undo = snapshotDay(['todos', 'cards']);
-        state.cards = (state.cards || []).filter(x => x.id !== id);
-        if (!state.todos[viewDate]) state.todos[viewDate] = [];
-        state.todos[viewDate].push({ id: 'u' + Date.now(), text: cardText, done: false });
-        save(); renderCards(); gliding(render);
-        showUndo('Card turned into a task', undo, () => {});
-      });
-    } else {
-      const phRect = placeholder.getBoundingClientRect();
-      const tx = phRect.left - startRect.left, ty = phRect.top - startRect.top;
-
-      const newOrderIds = [];
-      for (const child of grid.children) {
-        if (child === placeholder) newOrderIds.push(id);
-        else if (child.classList.contains('card') && child.dataset.id !== id) newOrderIds.push(child.dataset.id);
-      }
-      if (!newOrderIds.includes(id)) newOrderIds.push(id);
-      const cur  = state.cards || [];
-      const next = reorder(cur, newOrderIds);
-      const orderChanged = next.some((x, i) => x !== cur[i]);
-      state.cards = next;
-
-      settleAndCleanup('settling', () => {
-        itemEl.style.transform = `translate(${tx}px, ${ty}px) rotate(0deg)`;
-      }, () => {
-        if (orderChanged) save();
-        renderCards();
-      });
-    }
-  }
-
-  document.addEventListener('pointermove', onMove, true);
-  document.addEventListener('pointerup', finish, true);
-  document.addEventListener('pointercancel', finish, true);
-}
-
 // ── Todo drag: reorder, or drop on the completion bin ──────────────
 
 // Puts the items named in ids into that order, within the slots they already
@@ -5430,7 +5118,8 @@ function edgeScroll(onScroll) {
 function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   const list = document.getElementById('todo-list');
   const bin  = document.getElementById('todo-complete-bin');
-  const cardsSection = document.getElementById('cards-section');
+  const ideas = document.getElementById('ideas-strip');
+  const canBeIdea = !(state.todos[viewDate] || []).find(x => x.id === id)?.step; // a project's task stays one
   setBinMode('complete');
   const startRect = itemEl.getBoundingClientRect();
   const startX = startEvent.clientX, startY = startEvent.clientY;
@@ -5449,7 +5138,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
   lift(itemEl);
   bin.classList.add('visible');
 
-  let overBin = false, overCards = false, lastDx = 0, lastDy = 0, lastMove = null;
+  let overBin = false, overIdeas = false, lastDx = 0, lastDy = 0, lastMove = null;
   const edge = edgeScroll(() => onMove(lastMove));
 
   function onMove(e) {
@@ -5464,14 +5153,14 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     if (nowOverBin !== overBin) { overBin = nowOverBin; bin.classList.toggle('hover', overBin); }
     edge.at(e.clientY, overBin);
     if (overBin) {
-      if (overCards) { overCards = false; cardsSection.classList.remove('cross-drop-hover'); }
+      if (overIdeas) { overIdeas = false; ideas.classList.remove('cross-drop-hover'); }
       return;
     }
 
-    const cr = cardsSection.getBoundingClientRect();
-    const nowOverCards = e.clientX >= cr.left && e.clientX <= cr.right && e.clientY >= cr.top && e.clientY <= cr.bottom;
-    if (nowOverCards !== overCards) { overCards = nowOverCards; cardsSection.classList.toggle('cross-drop-hover', overCards); }
-    if (overCards) return;
+    const cr = ideas.getBoundingClientRect();
+    const nowOverIdeas = canBeIdea && e.clientX >= cr.left && e.clientX <= cr.right && e.clientY >= cr.top && e.clientY <= cr.bottom;
+    if (nowOverIdeas !== overIdeas) { overIdeas = nowOverIdeas; ideas.classList.toggle('cross-drop-hover', overIdeas); }
+    if (overIdeas) return;
 
     const under  = document.elementFromPoint(e.clientX, e.clientY);
     const target = under?.closest('.todo-item');
@@ -5507,7 +5196,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
     document.removeEventListener('pointercancel', finish, true);
     edge.stop();
     bin.classList.remove('visible', 'hover');
-    cardsSection.classList.remove('cross-drop-hover');
+    ideas.classList.remove('cross-drop-hover');
 
     const todoNow = (state.todos[viewDate] || []).find(x => x.id === id);
 
@@ -5523,7 +5212,7 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         const t = (state.todos[viewDate] || []).find(x => x.id === id);
         if (t) {
           t.done = true;
-          if (t.part) tickPart(t.part, true);
+          if (tickStepOf(t, viewDate)) askAboutGoal(t.projectId, t.step);
           playCheck();
           burstFrom(bin);
           // Keep every duplicate of this id (from earlier carryovers) in sync —
@@ -5537,17 +5226,16 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
         render();
         if (t) celebrateIfClear();
       });
-    } else if (overCards && todoNow && todoNow.text.trim()) {
+    } else if (overIdeas && todoNow && todoNow.text.trim()) {
       settleAndCleanup('completing', () => {
         itemEl.style.transform = `translate(${lastDx}px, ${lastDy}px) scale(0.4)`;
         itemEl.style.opacity   = '0';
       }, () => {
-        const undo = snapshotDay(['todos', 'cards']);
+        const undo = snapshotDay(['todos', 'projects']);
         state.todos[viewDate] = (state.todos[viewDate] || []).filter(x => x.id !== id);
-        if (!state.cards) state.cards = [];
-        state.cards.push({ id: 'c' + Date.now(), title: todoNow.text.trim(), text: '' });
-        save(); render(); renderCards();
-        showUndo('Task turned into a card', undo, () => {});
+        state.projects = [...(state.projects || []), newProject(todoNow.text.trim(), 'ideas')];
+        save(); render(); renderProjects();
+        showUndo('Task turned into an idea', () => { undo(); renderProjects(); }, () => {});
       });
     } else {
       const phRect = placeholder.getBoundingClientRect();
@@ -5593,7 +5281,7 @@ function goToDay(day) {
   if (day === viewDate) return;
   const from = day < viewDate ? -24 : 24;
   viewDate = day;
-  gliding(() => { render(); renderWhy(); }, '#ideas-strip, .later-main, .page > .sep, #cards-section');
+  gliding(() => { render(); renderWhy(); }, '#ideas-strip, .later-main');
   if (REDUCED_MOTION.matches) return;
   document.querySelectorAll('#date-label, .daily-why-wrap, #todos-section').forEach(el => el.animate(
     [{ transform: `translateX(${from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
@@ -5635,10 +5323,9 @@ const MOVE_TIMER = {
 
 const groceryRemovals = new Map(); // item id -> timer, while a ticked item waits to be removed
 const textRuler = document.createElement('canvas').getContext('2d'); // measures grocery names, same reason as below
-const DOING_MAX = 2, DONE_SHOWN = 10;
+const STRIP_MAX = 6, DOING_MAX = 2, DONE_SHOWN = 10;
 // Cards from before the waiting line count from the day it arrived, which needs nothing written
 const WAIT_FROM = '2026-12-28', WAIT_DAYS = 3, LET_GO_DAYS = 14;
-const goalsOpen = new Set(); // goals showing all their parts
 let boardDone = false, boardArchive = false; // which folded lists are open
 let boardAllDone = false;  // Done is showing every project
 let projectModalId = null;
@@ -5675,7 +5362,7 @@ document.getElementById('board-cols').innerHTML = ['doing', 'ideas', 'next', 'do
 
 function paintAll() {
   paintLater = false;
-  render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderRecipesPreview(); renderAllHabits(); renderCards();
+  render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderRecipesPreview(); renderAllHabits();
 }
 
 // A redraw the user didn't ask for (a refresh, a timer running out) must not
@@ -5687,7 +5374,7 @@ function busyEditing() {
   return pressing
     || !!document.querySelector('.dragging, .settling, .completing, .habit-dragging')
     || !!(a && a.matches('input, textarea, [contenteditable="true"]')
-          && a.closest('#todo-list, #cards-grid, #grocery-list, #sidebar-habits, #mob-habits-content'));
+          && a.closest('#todo-list, #grocery-list, #sidebar-habits, #mob-habits-content'));
 }
 function paintWhenFree() {
   if (busyEditing()) paintLater = true; else paintAll();
@@ -5713,17 +5400,17 @@ document.addEventListener('pointerup', () => { retryPaint(80); retryPaint(700); 
 })();
 
 // Merges a copy from the server with anything changed here, and redraws
-const BACKUP_KEY = 'daily-backup-before-goals';
+const BACKUP_KEY = 'daily-backup-before-tasks';
 function takeRemote({ record, rev }) {
   const ready = stateReady;
   stateReady = false; // carryOver() saves, and that must wait for the merge to finish
   try {
     const remote = record || {}, first = !loadedOnce, before = JSON.stringify(state);
     if (Array.isArray(remote.habits) || remote.todos) {
-      // The list as it was before goals and ideas first touched it, kept once per device
+      // The list as it was before projects had tasks, kept once per device
       try { if (!localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, JSON.stringify(remote)); } catch {}
       const theirs = normalise(remote), mine = JSON.parse(before);
-      // A tab still on the version before goals drops them when it saves. That is not a delete.
+      // A tab still on the version before weekly goals drops them when it saves. That is not a delete.
       const merged = merge3(base, mine, remote.weeks || !base?.weeks ? theirs : { ...theirs, weeks: base.weeks });
       merged.projects = mergeProjects(base?.projects, mine.projects, theirs.projects, merged.projects);
       setState(merged);
@@ -5736,7 +5423,7 @@ function takeRemote({ record, rev }) {
     carryOver();
     updateCache();
     if (first || JSON.stringify(state) !== before) { refreshOpenEditors(); paintWhenFree(); }
-    else { renderCloseRow(); renderGoals(); } // these depend on the time of day too
+    else { renderCloseRow(); } // these depend on the time of day too
     showClashes();
     settleDoing();
   } finally { stateReady = ready; }
@@ -5779,27 +5466,10 @@ function refreshOpenEditors() {
     const p = findProject(projectModalId);
     if (p) fillProjectModal(p); else closeProjectModal();
   }
-  if (cardModalId) {
-    const c = (state.cards || []).find(x => x.id === cardModalId);
-    if (!c) closeCardModal();
-    else {
-      const title = document.getElementById('card-modal-title');
-      if (title.value !== (c.title || '')) title.value = c.title || '';
-      cardModalNotes.sync(c.text || '');
-      showCardModalColor(c);
-    }
-  }
   if (recipeDetailId) {
     const r = (state.recipes || []).find(x => x.id === recipeDetailId);
     if (r) recipeNotes.sync(r.note || ''); else closeRecipeDetail();
   } else renderRecipes();
-  const card = document.activeElement?.closest?.('#cards-grid .card');
-  const c = card && (state.cards || []).find(x => x.id === card.dataset.id);
-  if (c) {
-    const title = card.querySelector('.card-title');
-    if (title.value !== (c.title || '')) title.value = c.title || '';
-    card.querySelector('.card-notes').richNotes.sync(c.text || '');
-  }
 }
 
 // What mergeProjects could not settle by itself waits here until it is answered
@@ -5863,7 +5533,7 @@ window.addEventListener('online', refreshIfOld);
 // That is safe: a save made from an old copy is refused and merged, not written.
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 function refreshIfOld() {
-  renderCloseRow(); renderGoals(); // the hour may have moved on
+  renderCloseRow(); // the hour may have moved on
   if (loadedOnce && (saveTimer || saving)) return; // that save does its own check
   if (unsynced() || !loadedOnce || Date.now() - lastFetch >= CHECK_EVERY_MS) refreshFromRemote();
 }
@@ -5883,7 +5553,7 @@ setInterval(() => {
   // by carryOver, so the honest fix is a reload rather than a re-fetch.
   if (dateStr(0) !== TODAY) { reloadForNewDay(); return; }
   if (unsynced()) refreshFromRemote(); // a save that failed gets another try
-  else { renderCloseRow(); renderGoals(); }
+  else { renderCloseRow(); }
 }, CHECK_EVERY_MS);
 
 // Fallback: tap the sync dot to force a refresh without reopening the app
@@ -6430,20 +6100,79 @@ const quoted = p => `\u201C${p.text}\u201D`;
 // A card remembers the day it was last touched, or counts from WAIT_FROM.
 function touch(p) { p.touched = TODAY; }
 function daysSince(day) { return Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(day)) / 86400000)); }
-function stepOf(p) { return (p.next || '').trim() || p.text; }
 
-// Where the card's task stands: { day, time, done, task }, or null without one. It
-// is read from the task itself, so moving or finishing that anywhere shows here.
-function scheduled(p) {
-  const ours = t => p.task ? t.id === p.task : t.projectId === p.id && t.text.trim() === stepOf(p);
-  if (p.task && ((state.deletedIds || []).includes(p.task) || (state.later || []).some(t => t.id === p.task))) return null;
-  let found = null;
-  for (const d of Object.keys(state.todos).sort()) for (const t of state.todos[d]) {
-    if (!ours(t) || (!p.task && d < TODAY)) continue;
-    if (t.done) return { day: d, done: true, task: t };
-    found = { day: t.due || d, time: t.time, done: false, task: t };
+// ── A project's tasks ──
+// { id, text, done, goal, learned }: `done` is the day it was checked off, `goal` the
+// weeks it was the goal of, by their Monday, and `learned` the line written about it
+// then. A task of the day made from one names
+// it in `step`, so either can be checked off.
+function stepsOf(p) { return p.steps || []; }
+function findStep(projectId, stepId) { const p = stepId && findProject(projectId); return p ? stepsOf(p).find(x => x.id === stepId) : undefined; }
+// The first open task. This week's goal has its own line, so it only comes last
+function nextStep(p) {
+  const open = stepsOf(p).filter(x => !x.done), goal = goalOf(p);
+  return open.find(x => x !== goal) || open[0];
+}
+function newStep(text) { return { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text }; }
+
+function markStep(p, step, day) { // no day: not done
+  if (day) step.done = day; else delete step.done;
+  touch(p);
+}
+// A task of the day was ticked or unticked: so is the project's
+function tickStepOf(t, day) {
+  const step = findStep(t.projectId, t.step);
+  if (step) markStep(findProject(t.projectId), step, t.done ? day : null);
+  return step;
+}
+// The open task of the day made from it: { day, task }, with no day in Later
+function stepTask(stepId) {
+  const ours = t => !t.done && t.step === stepId;
+  for (const day of Object.keys(state.todos).sort()) {
+    const task = day >= TODAY && state.todos[day].find(ours);
+    if (task) return { day, task };
   }
-  return found;
+  const task = (state.later || []).find(ours);
+  return task ? { day: null, task } : null;
+}
+function takeOut({ day, task }) {
+  if (day) { state.todos[day] = state.todos[day].filter(t => t !== task); return; }
+  state.later = state.later.filter(t => t !== task);
+  state.deletedIds = (state.deletedIds || []).filter(x => x !== task.id);
+}
+function toggleStep(projectId, stepId, from) {
+  const p = findProject(projectId), step = findStep(projectId, stepId);
+  if (!step) return;
+  const open = stepTask(stepId), done = !step.done;
+  markStep(p, step, done ? TODAY : null);
+  if (done && open?.day === TODAY) open.task.done = true;
+  else if (done && open) { // finished ahead of its day, so it counts for today
+    takeOut(open);
+    const { due, time, ...rest } = open.task;
+    state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...rest, done: true }];
+  }
+  if (!done) for (const t of state.todos[TODAY] || []) if (t.step === stepId) t.done = false;
+  save();
+  if (done) { playCheck(); burstFrom(from); }
+  redrawCard(projectId);
+  if (done && open) celebrateIfClear();
+  askAboutGoal(projectId, stepId);
+}
+
+// Where the card stands on the calendar: { day, time, done, task }, or null. It is
+// read from the tasks of the day, so moving or finishing one anywhere shows here.
+// The nearest day to come wins, then one that slipped by, then the last finished.
+function scheduled(p) {
+  let coming = null, missed = null, last = null;
+  for (const d of Object.keys(state.todos).sort()) for (const t of state.todos[d]) {
+    if (t.projectId !== p.id || !(t.id === p.task || findStep(p.id, t.step))) continue;
+    const day = t.due || d, at = { day, time: t.time, done: !!t.done, task: t };
+    if (t.done) last = at;
+    else if (d < TODAY) continue; // its copy was carried on to today
+    else if (day < TODAY) missed = at;
+    else if (!coming || day < coming.day) coming = at;
+  }
+  return coming || missed || last;
 }
 
 // Days since a card in Ideas or Next was touched, or null while it isn't waiting:
@@ -6469,7 +6198,7 @@ function whenText(day, time) {
 function plan(p) { const s = scheduled(p); return s && !s.done && s.day >= TODAY ? s : null; }
 
 function letGo(p, days) {
-  return days >= LET_GO_DAYS ? `<div class="board-letgo">Keep or drop?<button class="quiet-btn" data-letgo="keep" type="button">Keep</button><button class="quiet-btn" data-letgo="drop" type="button">Drop</button></div>` : '';
+  return days >= LET_GO_DAYS ? `<div class="board-letgo"><span>Keep or drop?</span><button class="quiet-btn" data-letgo="keep" type="button">Keep</button><button class="quiet-btn" data-letgo="drop" type="button">Drop</button></div>` : '';
 }
 function wireLetGo(el, id) {
   el.querySelectorAll('[data-letgo]').forEach(b => b.addEventListener('click', () => {
@@ -6485,22 +6214,29 @@ function cardHtml(p, key, i) {
   const days = waiting(p), s = plan(p), when = s && whenText(s.day, s.time), waits = days ? `<span class="nw">${waitText(days)}</span>` : '';
   const status = key === 'next' ? [when ? `<span class="nw">${ICONS.date}${when}</span>` : 'Not scheduled', waits].filter(Boolean).join(' \u00B7 ')
     : key === 'ideas' ? when ? `<span class="nw">${ICONS.date}${when}</span>` : waits : '';
+  const steps = stepsOf(p), left = nextStep(p), n = steps.filter(x => x.done).length;
+  const note = key === 'ideas' && (p.notes || '').trim().replace(/^(\s*)[-*] /gm, '$1\u2022 ');
   return `
     <li class="card board-card${days ? ' waiting' : ''}" data-id="${esc(p.id)}" data-status="${key}">
       <div class="card-handle" title="Drag to move">${DRAG_SVG}</div>
       ${key === 'next' ? `<span class="board-place">${i + 1}</span>` : ''}
       <div class="board-main" role="button" tabindex="0">
         <div class="board-name">${esc(p.text)}</div>
-        ${p.next && (key === 'doing' || key === 'next') ? `<div class="board-step">Next step: ${esc(p.next)}</div>` : ''}
+        ${key === 'doing' ? `</div>${goalOf(p) ? goalHtml(p) : ''}<div class="board-rest">` : ''}
+        ${left && key !== 'done' && !(key === 'doing' && left === goalOf(p)) ? `<div class="board-step">${esc(left.text)}</div>` : ''}
+        ${note ? `<div class="board-note">${esc(note)}</div>` : ''}
+        ${steps.length ? `<div class="board-progress">${barHtml(n, steps.length)}<small>${n} of ${steps.length}</small></div>` : ''}
         ${status ? `<div class="board-when">${status}</div>` : ''}
       </div>
       <div class="board-tools">
-        ${key === 'done' ? '' : `<button class="quiet-btn board-sched" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(p.text)}${when ? `, now ${when}` : ''}">${key === 'doing' ? `${ICONS.date}${when || 'Schedule'}` : 'Schedule'}</button>`}
+        ${key === 'done' || (steps.length && !left) ? '' : `<button class="quiet-btn board-sched" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(p.text)}${when ? `, now ${when}` : ''}">${key === 'doing' ? `${ICONS.date}${when || 'Schedule'}` : 'Schedule'}</button>`}
         <button class="quiet-btn board-move" type="button" aria-haspopup="dialog" aria-label="Move ${esc(p.text)} to">Move${key === 'ideas' ? '' : ' to'}</button>
       </div>
       ${letGo(p, days)}
     </li>`;
 }
+
+function barHtml(n, of) { return `<div class="bar"><i style="width:${of ? Math.round(n / of * 100) : 0}%"></i></div>`; }
 
 function renderProjects() {
   // The lists are rebuilt, so put the keyboard back where it was
@@ -6533,8 +6269,18 @@ function renderProjects() {
   box.querySelectorAll('ul button').forEach(b => b.addEventListener('click', () => restoreProject(b.dataset.id)));
 
   document.querySelectorAll('.board-list .board-card').forEach(el => {
+    wireCard(el);
+    wireDrag(el, el.querySelector('.card-handle'), e => startProjectDrag(e, el, el.dataset.id));
+  });
+  if (spot) focusProject(...spot);
+  renderStrip();
+  renderGoals();
+  renderDoing();
+}
+function wireCard(el) {
     const id = el.dataset.id, main = el.querySelector('.board-main');
     main.addEventListener('click', () => openProjectModal(id, el));
+    el.querySelector('.board-rest')?.addEventListener('click', () => openProjectModal(id, el));
     main.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -6543,46 +6289,29 @@ function renderProjects() {
     el.querySelector('.board-sched')?.addEventListener('click', e => openSchedule(id, e.currentTarget));
     el.querySelector('.board-move').addEventListener('click', e => openMoveMenu(id, e.currentTarget));
     wireLetGo(el, id);
-    wireDrag(el, el.querySelector('.card-handle'), e => startProjectDrag(e, el, id));
-  });
-  if (spot) focusProject(...spot);
-  renderDoingLine();
-  renderStrip();
 }
 
-// Up to three cards without a day coming, the longest untouched first
+// The board's sticky notes on the main page: those waiting longest first, then the
+// newest, and the ones that already have a day last
 function renderStrip() {
   const strip = document.getElementById('ideas-strip'), list = document.getElementById('strip-list');
-  strip.hidden = viewDate !== TODAY;
+  strip.hidden = viewDate !== TODAY || !loadedOnce;
   if (strip.hidden) return;
-  const cards = [...projectsIn('ideas'), ...projectsIn('next')].filter(p => !plan(p))
-    .map(p => ({ p, since: waitingSince(p) })).sort((a, b) => a.since.localeCompare(b.since)).slice(0, 3);
-  list.innerHTML = cards.map(({ p }) => {
-    const days = waiting(p);
-    return `<li class="strip-card${days ? ' waiting' : ''}" data-id="${esc(p.id)}">
-      <button class="strip-name" type="button">${esc(p.text)}${days ? ` <small>${waitText(days)}</small>` : ''}</button>
-      <button class="quiet-btn strip-sched" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(p.text)}">Schedule</button>${letGo(p, days)}</li>`;
-  }).join('');
-  list.querySelectorAll('.strip-card').forEach(el => {
-    const id = el.dataset.id;
-    el.querySelector('.strip-name').addEventListener('click', () => openProjectModal(id, el));
-    el.querySelector('.strip-sched').addEventListener('click', e => openSchedule(id, e.currentTarget));
-    wireLetGo(el, id);
-  });
+  const at = list.contains(document.activeElement) && document.activeElement, spot = at && [at.closest('.board-card').dataset.id, at.classList[1] || at.classList[0]];
+  const all = projectsIn('ideas').map((p, i) => ({ p, i, days: waiting(p) || 0, set: plan(p) ? 1 : 0 }))
+    .sort((a, b) => a.set - b.set || b.days - a.days || b.i - a.i).map(x => x.p);
+  list.innerHTML = all.slice(0, STRIP_MAX).map((p, i) => cardHtml(p, 'ideas', i)).join('');
+  list.querySelectorAll('.board-card').forEach(el => { el.querySelector('.card-handle').remove(); wireCard(el); });
+  const more = document.getElementById('strip-more');
+  more.hidden = all.length <= STRIP_MAX;
+  more.textContent = `+ ${all.length - STRIP_MAX} more`;
+  if (spot) list.querySelector(`[data-id="${CSS.escape(spot[0])}"] .${CSS.escape(spot[1])}`)?.focus({ preventScroll: true });
 }
 
 function focusProject(id, part) {
   const card = document.querySelector(`.board-list .board-card[data-id="${CSS.escape(id)}"]`);
   const el = card?.querySelector(`.${part || 'board-main'}:not(:disabled)`) || card?.querySelector('.board-main');
   el?.focus({ preventScroll: isMobileViewport() });
-}
-
-function renderDoingLine() {
-  const line = document.getElementById('doing-line'), doing = projectsIn('doing');
-  line.hidden = viewDate !== TODAY || !doing.length;
-  line.innerHTML = '<span>Doing</span>' + doing.map(p =>
-    `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.text)}</b>${p.next ? ` ${esc(p.next)}` : ''}</button>`).join('');
-  line.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openProjectModal(b.dataset.id, b)));
 }
 
 // ── Moving ──
@@ -6685,7 +6414,7 @@ function showMenu(anchor, width) {
 }
 
 const askWhichLeaves = (text, cancel = 'Cancel') => pick('Doing is full', text,
-  projectsIn('doing').map(p => ({ label: p.text, note: p.next, value: p.id })), cancel);
+  projectsIn('doing').map(p => ({ label: p.text, note: nextStep(p)?.text, value: p.id })), cancel);
 
 async function openMoveMenu(id, anchor) {
   const p = findProject(id);
@@ -6711,229 +6440,236 @@ function deleteProject(id) {
   showUndo('Project deleted', () => { undo(); render(); }, () => {});
 }
 
+function projTag(name) { return `<span class="todo-proj-tag">${esc(name.length > 13 ? name.slice(0, 12).trim() + '\u2026' : name)}</span>`; }
+
 // ── Weekly goals ──
-// state.weeks holds up to two goals under each week's Monday. A task made from a
-// part names it in `part`. A part carried into the next week is a new one that
-// names the old in `from`, so last week's record stays as it was.
-function weekGoals(week) { return state.weeks?.[week]?.goals || []; }
-function partsDone(g) { return g.parts.filter(p => p.done).length; }
-const goalId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// A goal is a task of the project, marked in step.goal[monday] with its turn in that
+// week (1, 2 after "Set another"), so checking it off anywhere is checking off the goal.
+// A 0 is a goal taken back: it settles the week without counting as one.
 const weekLabel = week => [week, shiftDate(week, 6)].map(d => shortDay(d).split(', ')[1]).join(' \u2013 ');
-
-// A part and every carried copy of it, newest week first
-function partFamily(id) {
-  const all = Object.keys(state.weeks).sort().reverse()
-    .flatMap(week => weekGoals(week).flatMap(goal => goal.parts.map(part => ({ week, goal, part }))));
-  const ids = new Set([id]);
-  for (let size = 0; size !== ids.size;) {
-    size = ids.size;
-    for (const { part } of all) if (part.from && (ids.has(part.id) || ids.has(part.from))) ids.add(part.id).add(part.from);
-  }
-  return all.filter(x => ids.has(x.part.id));
+function goalsIn(p, week) { return stepsOf(p).filter(x => x.goal?.[week]).sort((a, b) => a.goal[week] - b.goal[week]); }
+function goalOf(p) { // this week's: the open one, or the last finished
+  const all = goalsIn(p, weekStartDate(TODAY));
+  return all.filter(x => !x.done).pop() || all.pop();
 }
-// Ticks count for this week and later. A part nobody carried on is ticked where it was.
-function tickPart(id, done) {
-  const family = partFamily(id), now = family.filter(x => x.week >= weekStartDate(TODAY));
-  for (const { part } of now.length ? now : family.slice(0, 1)) part.done = done;
+// What was left open in the last week that had a goal, until this week settles it
+function goalLeft(p) {
+  const now = weekStartDate(TODAY), weeks = stepsOf(p).flatMap(x => Object.keys(x.goal || {})).sort(), last = weeks.pop();
+  return last < now && p.status !== 'done' ? goalsIn(p, last).filter(x => !x.done).pop() : undefined;
 }
-// Its open task from today on, or in Later
-function partTask(id) {
-  const ids = new Set(partFamily(id).map(x => x.part.id)), ours = t => !t.done && ids.has(t.part);
-  for (const day of Object.keys(state.todos).sort()) {
-    const task = day >= TODAY && state.todos[day].find(ours);
-    if (task) return { day, task };
-  }
-  const task = (state.later || []).find(ours);
-  return task ? { day: null, task } : null;
+function weekOfGoal(step) { // the week a finished task was the goal of, if it was
+  const week = step?.done && weekStartDate(step.done);
+  return week && step.goal?.[week] ? week : null;
 }
-function bringToToday({ day, task }, done) {
-  if (day) state.todos[day] = state.todos[day].filter(t => t.id !== task.id);
-  else {
-    state.later = state.later.filter(t => t.id !== task.id);
-    state.deletedIds = (state.deletedIds || []).filter(x => x !== task.id);
-  }
-  const { due, time, ...rest } = task;
-  state.todos[TODAY] = [...(state.todos[TODAY] || []), { ...rest, done }];
+function setGoal(id, stepId, text) {
+  const p = findProject(id), week = weekStartDate(TODAY);
+  if (!p) return;
+  let step = stepId ? findStep(id, stepId) : stepsOf(p).find(x => !x.done && plainText(x.text) === plainText(text));
+  if (!step && !text) return;
+  if (!step) p.steps = [...stepsOf(p), step = newStep(text)];
+  const before = goalsIn(p, week);
+  for (const x of before) if (!x.done && x !== step) x.goal = { ...x.goal, [week]: 0 }; // one at a time
+  if (!step.goal?.[week]) step.goal = { ...step.goal, [week]: Math.max(0, ...before.map(x => x.goal[week] || 0)) + 1 };
+  touch(p); save();
+  redrawCard(id);
 }
 
-function togglePart(id) {
-  const at = partFamily(id).find(x => x.part.id === id);
-  if (!at) return;
-  const done = !at.part.done, ids = new Set(partFamily(id).map(x => x.part.id)), open = partTask(id);
-  tickPart(id, done);
-  if (done && open?.day === TODAY) open.task.done = true;
-  else if (done && open) bringToToday(open, true);
-  if (!done) for (const t of state.todos[TODAY] || []) if (ids.has(t.part)) t.done = false;
-  save();
-  if (done) {
-    playCheck();
-    burstFrom(document.querySelector(`#goals [data-part="${CSS.escape(id)}"] .check-circle`));
-  }
-  gliding(render);
-  if (done && open) celebrateIfClear();
-}
-function addPartToToday(id) {
-  const at = partFamily(id).find(x => x.part.id === id), open = partTask(id);
-  if (!at || at.part.done || open?.day === TODAY) return;
-  const undo = snapshotDay(['todos', 'later', 'deletedIds']);
-  if (open) bringToToday(open, false);
-  else state.todos[TODAY] = [...(state.todos[TODAY] || []), { id: 'u' + Date.now(), text: at.part.text, done: false, part: id }];
-  save(); gliding(render);
-  showUndo('Added to today', undo, () => {});
+// The same line on the main page, the board and in the open project. Only the main
+// page names the project and has "+ Today".
+function goalHtml(p, main) {
+  const g = goalOf(p), left = !g && goalLeft(p), step = g || left, tag = main ? projTag(p.text) : '';
+  if (!step) return '';
+  const at = `data-project="${esc(p.id)}" data-step="${esc(step.id)}"`, el = main ? 'li' : 'div';
+  if (left) return `<${el} class="goal-line ask" ${at}><span class="goal-text"><small>Not finished:</small> ${esc(left.text)}</span>${tag}
+    <button class="small-btn" type="button" data-goal="keep" aria-label="Keep ${esc(left.text)}">Keep</button><button class="small-btn" type="button" data-goal="clear" aria-label="Clear ${esc(left.text)}">Clear</button></${el}>`;
+  const on = main && !g.done && stepTask(g.id), when = on ? on.day === TODAY ? '' : on.day ? whenText(on.day, on.task.time) : 'Later' : '';
+  return `<${el} class="goal-line${g.done ? ' done' : ''}" ${at}><button class="step-check" type="button" role="checkbox" data-goal="tick" aria-checked="${!!g.done}" aria-label="${esc(g.text)}"><span class="check-circle">${CHECK_SVG}</span></button>
+    <button class="goal-text" type="button" data-goal="pick" aria-haspopup="dialog"><div>${main ? '' : '<small>This week:</small> '}<span>${esc(g.text)}</span>${when ? `<small> \u00B7 ${esc(when)}</small>` : ''}</div></button>${tag}${
+    g.done ? '<button class="quiet-btn" type="button" data-goal="another" aria-haspopup="dialog">Set another</button>'
+    : !main ? '' : on && on.day === TODAY ? '<span class="goal-in">In Today</span>' : `<button class="small-btn" type="button" data-goal="today" aria-label="Add ${esc(g.text)} to today">+ Today</button>`}</${el}>`;
 }
 
+// One line for each project with a goal; one without shows nothing
 function renderGoals() {
-  const box = document.getElementById('goals'), week = weekStartDate(TODAY), next = shiftDate(week, 7), now = new Date();
-  box.hidden = !loadedOnce;
+  const box = document.getElementById('goals'), list = document.getElementById('goals-list');
+  box.hidden = viewDate !== TODAY || !(loadedOnce || state.projects.length); // from the cache too, or the tasks below would jump
   if (box.hidden) return;
-  const goals = weekGoals(week), ahead = weekGoals(next);
-  const nearlyNext = now.getDay() === 0 || (now.getDay() === 6 && now.getHours() >= 17);
-  const partHtml = p => {
-    const open = !p.done && partTask(p.id), here = open?.day === TODAY;
-    return `<li class="goal-part${p.done ? ' done' : ''}" data-part="${esc(p.id)}">
-      <button class="goal-check" type="button" role="checkbox" aria-checked="${!!p.done}" aria-label="${esc(p.text)}"><span class="check-circle">${CHECK_SVG}</span></button>
-      <span>${esc(p.text)}</span>${p.done ? '' : `<button class="quiet-btn goal-add" type="button" aria-label="Add ${esc(p.text)} to today"${here ? ' disabled>In today' : '>Add to today'}</button>`}</li>`;
-  };
-  const prompt = nearlyNext
-    ? ahead.length ? `<div class="goals-prompt"><span>Next week: ${ahead.map(g => esc(g.topic)).join(', ')}</span><button class="quiet-btn" type="button" data-week="${next}">Edit</button></div>`
-      : `<div class="goals-prompt"><button class="quiet-btn" type="button" data-week="${next}">Set next week\u2019s goals</button></div>`
-    : goals.length ? '' : `<div class="goals-prompt"><button class="quiet-btn" type="button" data-week="${week}">Set this week\u2019s goals</button></div>`;
-  const html = `<div class="goals-head"><h2 class="section-label">This week</h2>
-      ${Object.keys(state.weeks).some(w => w < week && weekGoals(w).length) ? '<button class="quiet-btn" type="button" data-past>Past weeks</button>' : ''}
-      ${goals.length ? `<button class="quiet-btn" type="button" data-week="${week}" aria-label="Edit this week\u2019s goals">Edit</button>` : ''}</div>
-    ${goals.map(g => {
-      const n = partsDone(g), all = goalsOpen.has(g.id), first = g.parts.find(p => !p.done);
-      return `<div class="goal" data-goal="${esc(g.id)}">
-        <button class="goal-top" type="button" aria-expanded="${all}"><b>${esc(g.topic)}</b><small>${n} of ${g.parts.length}</small>${ICONS.fold}</button>
-        <div class="goal-bar"><i style="width:${g.parts.length ? Math.round(n / g.parts.length * 100) : 0}%"></i></div>
-        <ul>${(all ? g.parts : first ? [first] : []).map(partHtml).join('')}</ul></div>`;
-    }).join('')}${prompt}`;
-  if (box.dataset.html === html) return; // a redraw would drop the keyboard's place for nothing
-  const at = document.activeElement, spot = box.contains(at) && [at.className, at.closest('[data-part]')?.dataset.part, at.closest('[data-goal]')?.dataset.goal];
-  box.dataset.html = html;
-  box.innerHTML = html;
-  box.querySelectorAll('.goal-top').forEach(b => b.addEventListener('click', () => {
-    const id = b.closest('.goal').dataset.goal;
-    if (!goalsOpen.delete(id)) goalsOpen.add(id);
-    gliding(renderGoals, '#doing-line, #todos-section, #ideas-strip, .later-main, .page > .sep, #cards-section');
-  }));
-  box.querySelectorAll('.goal-check').forEach(b => b.addEventListener('click', () => togglePart(b.closest('[data-part]').dataset.part)));
-  box.querySelectorAll('.goal-add').forEach(b => b.addEventListener('click', () => addPartToToday(b.closest('[data-part]').dataset.part)));
-  box.querySelectorAll('[data-week]').forEach(b => b.addEventListener('click', () => openGoals(b.dataset.week)));
-  box.querySelector('[data-past]')?.addEventListener('click', openPastWeeks);
-  if (spot) {
-    const row = spot[1] && box.querySelector(`[data-part="${CSS.escape(spot[1])}"] .goal-check`);
-    (row || (spot[2] && box.querySelector(`[data-goal="${CSS.escape(spot[2])}"] .goal-top`)))?.focus({ preventScroll: true });
-  }
+  document.getElementById('goals-weeks').textContent = `${doneIn(weekStartDate(TODAY)).length} done`;
+  const html = [...projectsIn('doing'), ...state.projects.filter(p => !p.dropped && p.status !== 'doing')].map(p => goalHtml(p, true)).join('');
+  if (list.dataset.html === html) return; // a redraw would drop the keyboard's place for nothing
+  const at = list.contains(document.activeElement) && document.activeElement, spot = at && at.closest('li').dataset.project;
+  list.dataset.html = html;
+  list.innerHTML = html;
+  if (!spot) return;
+  const row = list.querySelector(`[data-project="${CSS.escape(spot)}"]`);
+  (row ? row.querySelector(`[data-goal="${at.dataset.goal}"]`) || row.querySelector('button') : document.getElementById('goal-add')).focus({ preventScroll: true });
+}
+async function addGoal(anchor) {
+  const doing = projectsIn('doing'), free = doing.filter(p => !goalOf(p));
+  const id = await pick('Set a goal for\u2026', free.length ? '' : doing.length ? 'Every project in Doing has a goal this week.' : 'Move a project to Doing first.',
+    free.map(p => ({ label: p.text, value: p.id })), free.length ? 'Cancel' : 'Close', anchor);
+  if (id) openGoal(id, anchor);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-goal]');
+  if (!b) return;
+  const { project, step } = b.closest('.goal-line').dataset, what = b.dataset.goal;
+  if (what === 'tick') toggleStep(project, step, b.firstElementChild);
+  else if (what === 'keep') setGoal(project, step);
+  else if (what === 'clear') clearGoal(project, step);
+  else if (what === 'today') scheduleProject(project, TODAY, '', step);
+  else openGoal(project, b);
+});
+
+function clearGoal(id, stepId) {
+  const p = findProject(id), step = findStep(id, stepId);
+  if (!step) return;
+  step.goal = { ...step.goal, [weekStartDate(TODAY)]: 0 };
+  touch(p); save();
+  redrawCard(id);
 }
 
-const goalLine = g => `<li><span>${esc(g.topic)}</span><small>${partsDone(g)} of ${g.parts.length}</small></li>`;
-function openPastWeeks() {
-  const dlg = document.getElementById('goals-dialog'), week = weekStartDate(TODAY);
-  dlg.innerHTML = `<h2 id="goals-dialog-title">Past weeks</h2>${Object.keys(state.weeks).filter(w => w < week && weekGoals(w).length).sort().reverse()
-    .map(w => `<h3>${weekLabel(w)}</h3><ul>${weekGoals(w).map(goalLine).join('')}</ul>`).join('')}
-    <div class="goals-foot"><button class="quiet-btn" type="button" data-close>Close</button></div>`;
+function openGoal(id, anchor) {
+  const p = findProject(id), dlg = document.getElementById('board-menu');
+  if (!p || dlg.open) return;
+  const now = goalOf(p), open = stepsOf(p).filter(x => !x.done);
+  dlg.innerHTML = `<h2 id="board-menu-title" tabindex="-1" autofocus>This week\u2019s goal</h2><p>${esc(p.text)}</p>
+    ${open.length ? `<div class="board-choices">${open.map(x => `<button type="button" data-pick="${esc(x.id)}">${esc(x.text)}${x === now ? ' \u2713' : ''}</button>`).join('')}</div>` : ''}
+    <div class="goal-type"><input class="line-input" placeholder="Type a goal\u2026" aria-label="Type a goal" maxlength="200" autocomplete="off" enterkeyhint="done"><button class="sched-set" type="button" data-set>Set</button></div>
+    <div style="display:flex;justify-content:space-between"><button class="quiet-btn" type="button" data-close>Cancel</button>${now && !now.done ? '<button class="quiet-btn" type="button" data-none>No goal this week</button>' : ''}</div>`;
+  const input = dlg.querySelector('input'), typed = () => {
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    dlg.close();
+    setGoal(id, null, text);
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); typed(); } });
+  dlg.onclose = null;
+  dlg.onclick = e => {
+    const b = e.target.closest('button'), r = dlg.getBoundingClientRect();
+    if (e.target === dlg && e.clientY && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) { dlg.close(); return; }
+    if (!b) return;
+    if ('set' in b.dataset) { typed(); return; }
+    dlg.close();
+    if (b.dataset.pick) setGoal(id, b.dataset.pick);
+    else if ('none' in b.dataset) clearGoal(id, now.id);
+  };
+  showMenu(anchor, 300);
+  dlg.scrollTop = 0;
+}
+
+// Tasks checked off in a week, in every project: { p, step }
+function doneIn(week) {
+  const end = shiftDate(week, 7);
+  return (state.projects || []).flatMap(p => stepsOf(p).filter(x => x.done >= week && x.done < end).map(step => ({ p, step })));
+}
+
+// One card for each project in Doing: its next task, a tap away from today. A goal
+// is on its own line above the day, so it is passed over here.
+function renderDoing() {
+  const box = document.getElementById('doing'), list = document.getElementById('doing-list'), doing = projectsIn('doing');
+  box.hidden = viewDate !== TODAY || !(loadedOnce || state.projects.length) || !doing.length;
+  if (box.hidden) return;
+  const html = doing.map(p => {
+    const all = stepsOf(p), goal = goalOf(p) || goalLeft(p), open = all.filter(x => !x.done), rest = open.filter(x => x !== goal), step = rest.find(x => stepTask(x.id)?.day !== TODAY), at = step && stepTask(step.id);
+    const when = at && (at.day ? whenText(at.day, at.task.time) : 'Later');
+    return `<li data-id="${esc(p.id)}"><button class="doing-open" type="button"><b>${esc(p.text)}</b>${step ? `<span>Next: ${esc(step.text)}${when ? ` \u00B7 ${esc(when)}` : ''}</span>` : ''}${
+      all.length ? `<span class="board-progress">${barHtml(all.length - open.length, all.length)}<small>${all.length - open.length} of ${all.length}</small></span>` : ''}</button>${
+      step ? `<button class="quiet-btn" type="button" data-add="${esc(step.id)}" aria-label="Add ${esc(step.text)} to today">+ Today</button>`
+      : rest.length ? '<span class="doing-all">All in Today</span>' : '<button class="quiet-btn" type="button" data-new>Add a task</button>'}</li>`;
+  }).join('');
+  if (list.dataset.html === html) return; // a redraw would drop the keyboard's place for nothing
+  const at = list.contains(document.activeElement) && document.activeElement, spot = at && at.closest('li').dataset.id;
+  list.dataset.html = html;
+  list.innerHTML = html;
+  if (!spot) return;
+  const row = list.querySelector(`[data-id="${CSS.escape(spot)}"]`);
+  (row?.querySelector(at.matches('.doing-open') ? '.doing-open' : '.quiet-btn') || row?.querySelector('.doing-open'))?.focus({ preventScroll: true });
+}
+
+// Every week with something in it, newest first: each project's goals and whether
+// they were reached, then the other tasks finished
+function openWeeks() {
+  const dlg = document.getElementById('week-dialog'), now = weekStartDate(TODAY);
+  if (dlg.open) return;
+  const steps = (state.projects || []).flatMap(stepsOf);
+  const weeks = [...new Set([now, ...steps.filter(x => x.done).map(x => weekStartDate(x.done)), ...steps.flatMap(x => Object.keys(x.goal || {}).filter(w => x.goal[w]))])].sort().reverse();
+  const note = x => x.learned ? `<q>${esc(x.learned)}</q>` : '';
+  dlg.innerHTML = `<h2 id="week-dialog-title" tabindex="-1" autofocus>My weeks</h2>${weeks.map(w => {
+    const end = shiftDate(w, 7), done = doneIn(w);
+    const rows = (state.projects || []).map(p => {
+      const goals = goalsIn(p, w), rest = done.filter(d => d.p === p && !d.step.goal?.[w]).map(d => d.step).sort((a, b) => a.done.localeCompare(b.done));
+      if (!goals.length && !rest.length) return '';
+      return `<h4>${esc(p.text)}</h4><ul>${goals.map(x => {
+        const hit = x.done && x.done < end;
+        return `<li class="learned${hit ? ' reached' : ''}">Goal: ${esc(x.text)} <small>${hit ? '\u2713 Reached' : w === now ? 'Not yet' : 'Not reached'}</small>${hit ? note(x) : ''}</li>`;
+      }).join('')}${rest.map(x => `<li class="learned">${esc(x.text)}${note(x)}</li>`).join('')}</ul>`;
+    }).join('');
+    return `<h3>${w === now ? 'This week' : weekLabel(w)}<span>${done.length} done</span></h3>${rows || '<p>Nothing yet.</p>'}`;
+  }).join('')}<div class="week-foot"><button class="quiet-btn" type="button" data-close>Close</button></div>`;
   dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); };
   dlg.showModal();
-  dlg.focus();
-}
-
-// Sets or edits a week. Parts are lines of text; a line that still reads the same
-// keeps its tick and its task.
-function openGoals(week) {
-  const dlg = document.getElementById('goals-dialog'), was = JSON.parse(JSON.stringify(weekGoals(week)));
-  if (dlg.open) return;
-  const before = shiftDate(week, -7), last = was.length ? [] : weekGoals(before), current = before === weekStartDate(TODAY);
-  const block = i => {
-    const g = was[i];
-    return `<fieldset data-i="${i}" style="border:none;min-width:0"><h3>${i ? 'Second goal (optional)' : 'Goal'}</h3>
-      <label>Topic<input type="text" maxlength="80" autocomplete="off" value="${esc(g?.topic || '')}"></label>
-      <label>Parts to cover, one per line<textarea rows="${Math.max(3, g?.parts.length || 0)}">${esc(g ? g.parts.map(p => p.text).join('\n') : '')}</textarea></label></fieldset>`;
-  };
-  dlg.innerHTML = `<h2 id="goals-dialog-title">Goals for <span class="nw">${weekLabel(week)}</span></h2>
-    ${last.length ? `<h3>${current ? 'How this week went' : 'How last week went'}</h3><ul>${last.map((g, i) => {
-      const left = g.parts.filter(p => !p.done);
-      return goalLine(g) + (left.length ? `<li class="goal-left"><span>Left: ${left.map(p => esc(p.text)).join(', ')}</span><button class="quiet-btn goals-carry" type="button" data-carry="${i}">Carry over</button></li>` : '');
-    }).join('')}</ul>` : ''}
-    ${Array.from({ length: Math.max(2, was.length) }, (_, i) => block(i)).join('')}
-    <p id="goals-error" role="alert"></p>
-    <div class="goals-foot"><button class="quiet-btn" type="button" data-close>Cancel</button><button class="sched-set" type="button" data-save>Save goals</button></div>`;
-  const blocks = [...dlg.querySelectorAll('fieldset')].map(el => ({ el, topic: el.querySelector('input'), parts: el.querySelector('textarea') }));
-  const error = text => { dlg.querySelector('#goals-error').textContent = text; };
-  const carried = [];
-  dlg.onclick = e => {
-    const b = e.target.closest('button');
-    if (!b) return; // a tap outside would lose what was typed
-    if ('close' in b.dataset) { dlg.close(); return; }
-    if (b.dataset.carry) {
-      const g = last[b.dataset.carry], into = blocks.find(x => !x.topic.value.trim() && !x.parts.value.trim());
-      if (!into) { error('Both goals are filled in. Clear one first.'); return; }
-      const left = g.parts.filter(p => !p.done);
-      into.topic.value = g.topic; into.parts.value = left.map(p => p.text).join('\n');
-      into.parts.rows = Math.max(3, left.length);
-      carried.push(...left);
-      b.disabled = true; b.textContent = 'Carried over';
-      error('');
-      return;
-    }
-    if ('save' in b.dataset) saveGoals();
-  };
-  function saveGoals() {
-    const typed = blocks.map(x => ({ topic: x.topic.value.trim(), lines: x.parts.value.split('\n').map(l => l.replace(/^\s*[-*\u2022]\s+/, '').trim()).filter(Boolean) }));
-    const bad = typed.findIndex(t => !!t.topic !== !!t.lines.length);
-    if (bad >= 0) {
-      error(typed[bad].topic ? 'Add at least one part to cover.' : 'Give this goal a topic.');
-      blocks[bad][typed[bad].topic ? 'parts' : 'topic'].focus();
-      return;
-    }
-    const undo = snapshotDay(['weeks']), now = weekGoals(week); // read again: a sync may have landed since
-    const goals = typed.flatMap((t, i) => {
-      if (!t.topic) return [];
-      const seen = was[i]?.parts || [], cur = now.find(g => g.id === was[i]?.id), pool = [...(cur?.parts || seen)];
-      const take = test => { const k = pool.findIndex(test); return k < 0 ? null : pool.splice(k, 1)[0]; };
-      const same = t.lines.map(l => take(p => p.text === l));
-      const parts = t.lines.map((l, k) => {
-        const old = same[k] || (t.lines.length === seen.length && take(p => p.id === seen[k].id)); // reworded in place
-        if (old) return { ...old, text: l };
-        const from = carried.findIndex(p => p.text === l);
-        return { id: goalId(), text: l, done: false, ...(from >= 0 ? { from: carried.splice(from, 1)[0].id } : {}) };
-      });
-      const arrived = pool.filter(p => !seen.some(x => x.id === p.id)); // added on another device meanwhile
-      return [{ id: was[i]?.id || goalId(), topic: t.topic, parts: [...parts, ...arrived] }];
-    });
-    const others = now.filter(g => !was.some(x => x.id === g.id));
-    state.weeks = { ...state.weeks, [week]: { goals: [...goals, ...others] } };
-    save(); dlg.close(); gliding(render);
-    showUndo('Goals saved', undo, () => {});
-  }
-  dlg.showModal();
   dlg.scrollTop = 0;
-  if (matchMedia('(pointer: coarse)').matches) dlg.focus(); else blocks[0].topic.focus({ preventScroll: true });
 }
 
-// The next step becomes a task as written: no dates or tags are read out of it. A
-// card has one task at a time, so scheduling again moves that one.
-function scheduleProject(id, day, time) {
+// One optional line after a goal is checked off, once its fireworks are under way
+function askAboutGoal(projectId, stepId) {
+  const goal = findStep(projectId, stepId);
+  if (!weekOfGoal(goal) || goal.learned) return;
+  setTimeout(() => {
+    const step = findStep(projectId, stepId), dlg = document.getElementById('week-dialog');
+    if (!step?.done || document.querySelector('dialog[open]')) return;
+    dlg.innerHTML = `<h2 id="week-dialog-title">What did you learn or get done?</h2><p>${esc(step.text)}</p>
+      <input class="line-input" id="learned-line" maxlength="300" placeholder="One line, if you like" aria-labelledby="week-dialog-title" autocomplete="off" enterkeyhint="done" value="${esc(step.learned || '')}">
+      <div class="week-foot"><button class="quiet-btn" type="button" data-close>Skip</button><button class="sched-set" type="button" data-save>Save</button></div>`;
+    const input = dlg.querySelector('input');
+    const keep = () => {
+      const now = findStep(projectId, stepId), text = input.value.trim(); // looked up again: a sync may have replaced it
+      dlg.close();
+      if (!now || text === (now.learned || '')) return;
+      if (text) now.learned = text; else delete now.learned;
+      save(); redrawCard(projectId);
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); keep(); } });
+    dlg.onclick = e => { if (e.target.closest('[data-save]')) keep(); else if (e.target.closest('[data-close]')) dlg.close(); };
+    dlg.showModal();
+    input.focus({ preventScroll: true });
+  }, 700);
+}
+
+// What a card's own Schedule button is about: whatever already has a day, or the
+// next task. A card with no tasks is scheduled by its title.
+function stepToSchedule(p) { const at = plan(p); return at ? findStep(p.id, at.task.step) : nextStep(p); }
+function dayOf(p, step) { // its open task of the day, { day, task }
+  if (step) return stepTask(step.id);
+  const s = p.task && scheduled(p);
+  return s && !s.done && s.task.id === p.task ? { day: Object.keys(state.todos).find(d => d >= TODAY && state.todos[d].includes(s.task)), task: s.task } : null;
+}
+
+// The text goes over as written: no dates or tags are read out of it. Each task has
+// one day at a time, so scheduling again moves it.
+function scheduleProject(id, day, time, stepId) {
   const p = findProject(id);
   if (!p) return;
-  const undoTodos = snapshotDay(['todos']), undoCard = projectUndo([id]), s = scheduled(p);
-  const { time: _, ...old } = s && !s.done ? s.task : {};
-  const task = { ...old, id: old.id || 'u' + Date.now(), text: stepOf(p), done: false, projectId: id, due: day, ...(time ? { time } : {}) };
-  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => t.id !== task.id || t.done);
+  const step = findStep(id, stepId), open = dayOf(p, step);
+  const undoTodos = snapshotDay(['todos', 'later', 'deletedIds']), undoCard = projectUndo([id]);
+  if (open) takeOut(open);
+  const { time: _, ...old } = open?.task || {};
+  const task = { ...old, id: old.id || 'u' + Date.now(), text: step ? step.text : p.text, done: false, projectId: id, ...(step ? { step: step.id } : {}), due: day, ...(time ? { time } : {}) };
   state.todos[day] = [...(state.todos[day] || []), task];
-  p.task = task.id;
+  if (!step) p.task = task.id;
   touch(p); save();
   redrawCard(id);
   calLinkFor = task;
   showUndo(`Scheduled: ${whenText(day, time)}`, () => { calLinkFor = null; undoTodos(); undoCard(); redrawCard(id); }, () => {}, calOff ? calendarLink(task) : null);
 }
-function unscheduleProject(id) {
-  const p = findProject(id), s = p && scheduled(p);
-  if (!s || s.done) return;
-  const undoTodos = snapshotDay(['todos', 'deletedIds']), undoCard = projectUndo([id]);
-  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => t.id !== s.task.id);
-  state.deletedIds = [...(state.deletedIds || []).filter(x => x !== s.task.id), s.task.id]; // or an earlier copy would be carried back
-  delete p.task;
+function unscheduleProject(id, stepId) {
+  const p = findProject(id), open = p && dayOf(p, findStep(id, stepId));
+  if (!open) return;
+  const undoTodos = snapshotDay(['todos', 'later', 'deletedIds']), undoCard = projectUndo([id]);
+  takeOut(open);
+  state.deletedIds = [...(state.deletedIds || []).filter(x => x !== open.task.id), open.task.id]; // or an earlier copy would be carried back
+  if (p.task === open.task.id) delete p.task;
   touch(p); save();
   redrawCard(id);
   showUndo('Date removed', () => { undoTodos(); undoCard(); redrawCard(id); }, () => {});
@@ -6959,13 +6695,14 @@ function offerCalendarLink() {
   calLinkFor = null;
 }
 
-function openSchedule(id, anchor) {
+function openSchedule(id, anchor, stepId) {
   const p = findProject(id), dlg = document.getElementById('board-menu');
   if (!p || dlg.open) return;
-  const now = plan(p), dow = new Date().getDay(), weekend = dow === 6 || dow === 0 ? TODAY : shiftDate(TODAY, 6 - dow), tomorrow = shiftDate(TODAY, 1);
+  const step = findStep(id, stepId) || stepToSchedule(p), at = dayOf(p, step);
+  const now = at && at.day && { day: at.task.due || at.day, time: at.task.time }, dow = new Date().getDay(), weekend = dow === 6 || dow === 0 ? TODAY : shiftDate(TODAY, 6 - dow), tomorrow = shiftDate(TODAY, 1);
   // The heading takes the focus: an iPhone fills a time field in just for being focused
   const long = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
-  dlg.innerHTML = `<h2 id="board-menu-title" tabindex="-1" autofocus>Schedule ${esc(quoted(p))}</h2>
+  dlg.innerHTML = `<h2 id="board-menu-title" tabindex="-1" autofocus>Schedule ${esc(quoted(step || p))}</h2>
     <label class="sched-row">Time (optional)<span class="sched-pick" data-hint="None"><input type="time" id="sched-time" value="${now?.time || ''}"></span></label>
     <div class="board-choices" style="margin-top:4px">${[['Today', TODAY], ['Tomorrow', tomorrow], ['This weekend', weekend]].map(([l, d]) =>
       `<button type="button" data-day="${d}">${l}<small>${long(d)}</small></button>`).join('')}</div>
@@ -6989,8 +6726,8 @@ function openSchedule(id, anchor) {
       if (!day || day < TODAY) { dlg.querySelector('#sched-error').textContent = 'Pick a day from today on.'; return; }
     }
     dlg.close();
-    if (day) scheduleProject(id, day, time);
-    else if ('clear' in b.dataset) unscheduleProject(id);
+    if (day) scheduleProject(id, day, time, step?.id);
+    else if ('clear' in b.dataset) unscheduleProject(id, step?.id);
   };
   showMenu(anchor, 290);
 }
@@ -7017,15 +6754,21 @@ function restoreProject(id) {
 // ── Adding ──
 const newProject = (text, status) => ({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), text, status, touched: TODAY });
 document.getElementById('strip-open').addEventListener('click', () => openBoard());
-document.getElementById('strip-add').addEventListener('keydown', e => {
-  const input = e.target, text = input.value.trim();
-  if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; return; }
-  if (e.key !== 'Enter' || !text) return;
-  const p = newProject(text, 'ideas');
+document.getElementById('goals-weeks').addEventListener('click', openWeeks);
+document.getElementById('goal-add').addEventListener('click', e => addGoal(e.currentTarget));
+document.getElementById('doing-list').addEventListener('click', e => {
+  const row = e.target.closest('li'), add = e.target.closest('[data-add]');
+  if (!row) return;
+  if (add) { scheduleProject(row.dataset.id, TODAY, '', add.dataset.add); return; }
+  openProjectModal(row.dataset.id, row);
+  if (e.target.closest('[data-new]')) document.getElementById('step-new').focus();
+});
+document.getElementById('strip-more').addEventListener('click', () => openBoard());
+document.getElementById('strip-add').addEventListener('click', e => {
+  const p = newProject('', 'ideas');
   state.projects = [...(state.projects || []), p];
-  save(); renderProjects();
-  input.value = '';
-  showUndo('Added to Ideas', () => { state.projects = state.projects.filter(x => x.id !== p.id); save(); renderProjects(); }, () => {});
+  openProjectModal(p.id, e.currentTarget);
+  document.getElementById('project-modal-title').focus();
 });
 document.querySelectorAll('.board-add').forEach(input => input.addEventListener('keydown', async e => {
   if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; return; }
@@ -7099,20 +6842,157 @@ function openProjectModal(id, source) {
   // Nothing behind the pop-up can be tabbed to
   document.querySelectorAll('.page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = true; });
   growFrom(source, document.getElementById('project-modal'));
-  focusOnDesktop('project-modal-next');
+  if (!document.getElementById('project-work').hidden) focusOnDesktop('step-new');
 }
 function fillProjectModal(p) {
-  const title = document.getElementById('project-modal-title'), next = document.getElementById('project-modal-next');
+  const title = document.getElementById('project-modal-title');
   if (title.value.trim() !== p.text) title.value = p.text;
-  if (next.value.trim() !== (p.next || '')) next.value = p.next || '';
   projectModalNotes.sync(p.notes || '');
   document.getElementById('project-modal-move').textContent = `In ${COLUMNS[p.status]}. Move to\u2026`;
   const b = document.getElementById('project-modal-sched'), at = plan(p);
-  b.hidden = p.status === 'done';
+  b.hidden = p.status === 'done' || stepsOf(p).length > 0; // each task has its own
   b.innerHTML = `${ICONS.date}${at ? esc(whenText(at.day, at.time)) : 'Schedule'}`;
+  const work = p.status !== 'ideas' || stepsOf(p).length > 0; // a sticky note is a title and notes
+  document.getElementById('project-work').hidden = !work;
+  document.getElementById('idea-hint').hidden = work;
+  const goal = document.getElementById('project-goal'), html = goalHtml(p)
+    || (p.status === 'doing' ? `<div class="goal-line" data-project="${esc(p.id)}"><button class="quiet-btn" type="button" data-goal="pick" aria-haspopup="dialog">Set a weekly goal</button></div>` : '');
+  if (goal.dataset.html !== html) {
+    const at = goal.contains(document.activeElement) && document.activeElement.dataset.goal;
+    goal.dataset.html = html;
+    goal.innerHTML = html;
+    if (at) (goal.querySelector(`[data-goal="${at}"]`) || goal.querySelector('button'))?.focus({ preventScroll: true });
+  }
+  fillSteps(p);
+}
+
+function fillSteps(p) {
+  const list = document.getElementById('steps'), steps = stepsOf(p), n = steps.filter(x => x.done).length;
+  document.getElementById('steps-count').textContent = steps.length ? `${n} of ${steps.length}` : '';
+  document.getElementById('steps-bar').hidden = !steps.length;
+  document.getElementById('steps-bar').firstElementChild.style.width = `${steps.length ? Math.round(n / steps.length * 100) : 0}%`;
+  if (list.querySelector('.dragging')) return;
+  const at = document.activeElement, spot = list.contains(at) && [at.closest('.step').dataset.step, at.classList[at.classList.length - 1], at.selectionStart];
+  list.innerHTML = steps.map(x => {
+    const open = !x.done && stepTask(x.id), when = open && (open.day ? whenText(open.task.due > TODAY ? open.task.due : open.day, open.task.time) : 'Later');
+    return `<li class="step${x.done ? ' done' : ''}" data-step="${esc(x.id)}">
+      <span class="step-grip" title="Drag to reorder">${DRAG_SVG}</span>
+      <button class="step-check" type="button" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.text)}"><span class="check-circle">${CHECK_SVG}</span></button>
+      <div class="step-main"><textarea class="step-text" rows="1" aria-label="Task" enterkeyhint="done">${esc(x.text)}</textarea>${x.learned ? `<q>${esc(x.learned)}</q>` : ''}</div>
+      ${x.done ? '' : `<button class="quiet-btn step-when" type="button" aria-haspopup="dialog" aria-label="Schedule ${esc(x.text)}${when ? `, now ${esc(when)}` : ''}">${when ? esc(when) : ICONS.date}</button>`}
+      <button class="quiet-btn step-more" type="button" aria-haspopup="dialog" aria-label="More for ${esc(x.text)}">\u22EF</button></li>`;
+  }).join('');
+  list.querySelectorAll('.step').forEach(row => wireStep(row, p.id, row.dataset.step));
+  if (spot) {
+    const el = list.querySelector(`[data-step="${CSS.escape(spot[0])}"] .${CSS.escape(spot[1])}`);
+    el?.focus({ preventScroll: true });
+    if (el?.matches('textarea')) el.setSelectionRange(spot[2], spot[2]);
+  }
+}
+function wireStep(row, id, stepId) {
+  const text = row.querySelector('.step-text');
+  autoGrowTextarea(text);
+  text.addEventListener('input', () => {
+    autoGrowTextarea(text);
+    const p = findProject(id), step = findStep(id, stepId), now = text.value.replace(/\s*\n\s*/g, ' ').trim();
+    if (!step || !now) return; // blanked, the old text stands
+    step.text = now;
+    const goal = document.querySelector(`#project-goal [data-step="${CSS.escape(stepId)}"] .goal-text span`);
+    if (goal) goal.textContent = now;
+    const open = stepTask(stepId);
+    if (open) open.task.text = now;
+    touch(p); scheduleSave();
+  });
+  text.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); text.blur(); } });
+  text.addEventListener('blur', () => { const step = findStep(id, stepId); if (step && text.value !== step.text) { text.value = step.text; autoGrowTextarea(text); } });
+  row.querySelector('.step-check').addEventListener('click', e => toggleStep(id, stepId, e.currentTarget.firstElementChild));
+  row.querySelector('.step-when')?.addEventListener('click', e => openSchedule(id, e.currentTarget, stepId));
+  row.querySelector('.step-more').addEventListener('click', async e => {
+    const steps = stepsOf(findProject(id)), i = steps.findIndex(x => x.id === stepId);
+    const what = await pick(quoted(steps[i]), '', [
+      { value: 'up', label: 'Move up', off: i === 0 },
+      { value: 'down', label: 'Move down', off: i === steps.length - 1 },
+      { value: 'delete', label: 'Delete' },
+    ], 'Cancel', e.currentTarget);
+    if (what === 'delete') deleteStep(id, stepId);
+    else if (what) placeStep(id, stepId, i + (what === 'up' ? -1 : 1));
+  });
+  row.querySelector('.step-grip').addEventListener('pointerdown', e => startStepDrag(e, row, id, stepId));
+}
+function addStep(id, text) {
+  const p = findProject(id);
+  if (!p || !text.trim()) return;
+  p.steps = [...stepsOf(p), newStep(text.trim())];
+  touch(p); save();
+}
+function placeStep(id, stepId, to) {
+  const p = findProject(id), step = findStep(id, stepId);
+  if (!step) return;
+  const rest = stepsOf(p).filter(x => x !== step);
+  rest.splice(Math.max(0, to), 0, step);
+  p.steps = rest;
+  touch(p); save();
+  gliding(() => fillSteps(p), '#steps > .step');
+}
+function deleteStep(id, stepId) {
+  const p = findProject(id), i = p ? stepsOf(p).findIndex(x => x.id === stepId) : -1;
+  if (i < 0) return;
+  const step = p.steps[i], open = stepTask(stepId);
+  const undoTodos = open && snapshotDay(['todos', 'later', 'deletedIds']);
+  if (open) { takeOut(open); state.deletedIds = [...(state.deletedIds || []), open.task.id]; }
+  p.steps = p.steps.filter(x => x !== step);
+  touch(p); save();
+  redrawCard(id);
+  showUndo('Task deleted', () => {
+    const now = findProject(id);
+    if (!now) return;
+    undoTodos?.();
+    now.steps = [...stepsOf(now)];
+    now.steps.splice(i, 0, step);
+    save(); redrawCard(id);
+  }, () => {});
+}
+// The grip works at once for a mouse and a finger alike; it is too small to scroll by
+function startStepDrag(e, row, id, stepId) {
+  if (e.button) return;
+  e.preventDefault();
+  document.activeElement?.blur?.();
+  const list = row.parentNode, scroller = list.closest('.project-scroll');
+  const grab = e.clientY - row.getBoundingClientRect().top;
+  row.classList.add('dragging');
+  const move = m => {
+    const box = scroller.getBoundingClientRect();
+    if (m.clientY < box.top + 40) scroller.scrollTop -= 8; else if (m.clientY > box.bottom - 40) scroller.scrollTop += 8;
+    row.style.transform = '';
+    const y = m.clientY, above = row.previousElementSibling, below = row.nextElementSibling;
+    const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    if (above && y < mid(above)) above.before(row); else if (below && y > mid(below)) below.after(row);
+    row.style.transform = `translateY(${y - grab - row.getBoundingClientRect().top}px)`;
+  };
+  const end = () => {
+    document.removeEventListener('pointermove', move, true);
+    ['pointerup', 'pointercancel'].forEach(t => document.removeEventListener(t, end, true));
+    row.classList.remove('dragging');
+    row.style.transform = '';
+    const p = findProject(id), ids = [...list.children].map(el => el.dataset.step);
+    if (!p) return;
+    const next = reorder(stepsOf(p), ids);
+    if (next.some((x, i) => x !== p.steps[i])) { p.steps = next; touch(p); save(); }
+    fillSteps(p);
+  };
+  document.addEventListener('pointermove', move, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end, true));
 }
 function closeProjectModal() {
-  const id = projectModalId;
+  const id = projectModalId, p = findProject(id), typed = document.getElementById('step-new');
+  if (!document.getElementById('project-work').hidden) addStep(id, typed.value); // typed, but Enter never pressed
+  typed.value = '';
+  if (p && !p.text) { // a new note without a title takes its first line, and a blank one goes
+    const [first, ...rest] = (p.notes || '').trim().split('\n');
+    if (first) { p.text = plainLine(first) || first; p.notes = rest.join('\n').trim(); }
+    else state.projects = state.projects.filter(x => x !== p);
+    save();
+  }
   projectModalId = null;
   document.activeElement?.blur?.(); // puts the phone keyboard away
   document.getElementById('project-modal-title').value = ''; // a blanked title was never stored, so the old name stands
@@ -7120,7 +7000,7 @@ function closeProjectModal() {
   document.querySelectorAll('.page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = false; });
   gliding(() => { renderProjects(); render(); });
   if (document.body.classList.contains('board-open')) focusProject(id);
-  else document.querySelector(`#doing-line [data-id="${CSS.escape(id)}"], #strip-list [data-id="${CSS.escape(id)}"] .strip-name`)?.focus({ preventScroll: true });
+  else document.querySelector(`#strip-list [data-id="${CSS.escape(id)}"] .board-main, #doing-list [data-id="${CSS.escape(id)}"] .doing-open`)?.focus({ preventScroll: true });
 }
 const projectModalNotes = attachRichNotes(document.getElementById('project-modal-notes'), text => {
   const p = findProject(projectModalId);
@@ -7131,13 +7011,18 @@ document.getElementById('project-modal-title').addEventListener('input', e => {
   const p = findProject(projectModalId), text = e.target.value.trim();
   if (p && text) { p.text = text; touch(p); scheduleSave(); }
 });
-document.getElementById('project-modal-next').addEventListener('input', e => {
-  const p = findProject(projectModalId);
-  if (p) { p.next = e.target.value.trim(); touch(p); scheduleSave(); }
-});
-['title', 'next'].forEach(f => document.getElementById(`project-modal-${f}`).addEventListener('keydown', e => {
+document.getElementById('project-modal-title').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
-}));
+});
+document.getElementById('step-new').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; return; }
+  if (e.key !== 'Enter' || e.isComposing || !e.target.value.trim()) return;
+  e.preventDefault();
+  addStep(projectModalId, e.target.value);
+  e.target.value = '';
+  fillProjectModal(findProject(projectModalId));
+  e.target.scrollIntoView({ block: 'nearest' });
+});
 document.getElementById('project-modal-close').addEventListener('click', closeProjectModal);
 closeOnBackdrop('project-modal-backdrop', closeProjectModal);
 document.getElementById('project-modal-sched').addEventListener('click', e => openSchedule(projectModalId, e.currentTarget));
@@ -7145,7 +7030,7 @@ document.getElementById('project-modal-move').addEventListener('click', e => ope
 document.getElementById('project-modal-delete').addEventListener('click', () => {
   const id = projectModalId;
   closeProjectModal();
-  deleteProject(id);
+  if (findProject(id)) deleteProject(id); // a blank new note is gone already
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !projectModalId || document.querySelector('dialog[open]')) return;
@@ -7754,16 +7639,6 @@ document.getElementById('add-input').addEventListener('blur', e => afterPress(()
   commitAddInput();
 }));
 
-// Fade the bottom of a card only while there is more text below the fold
-(() => {
-  const grid = document.getElementById('cards-grid');
-  const mark = () => grid.querySelectorAll('.card-notes').forEach(n =>
-    n.classList.toggle('has-more', n.scrollHeight - n.scrollTop - n.clientHeight > 4));
-  new MutationObserver(mark).observe(grid, { childList: true, subtree: true, characterData: true });
-  grid.addEventListener('scroll', mark, true);
-  window.addEventListener('resize', mark);
-  mark();
-})();
 </script>
 
 </body>
