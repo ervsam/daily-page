@@ -2353,7 +2353,7 @@
     /* Ideas under today's tasks */
     .ideas-strip { margin-top: 36px; }
     .ideas-strip[hidden] { display: none; }
-    .strip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .strip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .strip-head .section-label { margin: 0; }
     .ideas-strip ul { list-style: none; }
     .strip-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 40px; padding: 4px 0 4px 12px; margin-bottom: 4px; }
@@ -2532,7 +2532,6 @@
   <button class="projects-trigger" id="groceries-trigger">Groceries</button>
   <div id="groceries-sidebar-list"></div>
   <div class="sidebar-more">
-    <button class="sidebar-more-btn" id="projects-trigger">Projects</button>
     <button class="sidebar-more-btn" id="recipes-trigger">Can cook</button>
   </div>
   <div id="recipes-sidebar-list" hidden></div>
@@ -2662,7 +2661,7 @@
   </div>
 
   <section class="ideas-strip" id="ideas-strip" aria-labelledby="strip-title" hidden>
-    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="quiet-btn" id="strip-open" type="button">Open board</button></div>
+    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="sched-set" id="strip-open" type="button">Open board</button></div>
     <ul id="strip-list"></ul>
     <input class="strip-add" id="strip-add" placeholder="Add an idea…" aria-label="Add an idea" autocomplete="off" enterkeyhint="done">
   </section>
@@ -7073,12 +7072,11 @@ function closeBoard() {
   render();
   scrollTo(0, boardFrom);
   riseIn(document.querySelector('.page'));
-  document.getElementById('projects-trigger').focus({ preventScroll: true });
+  document.getElementById('strip-open').focus({ preventScroll: true });
 }
 function riseIn(el) {
   if (!REDUCED_MOTION.matches) el.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: GLIDE_EASE });
 }
-document.getElementById('projects-trigger').addEventListener('click', openBoard);
 document.getElementById('mob-proj-btn').addEventListener('click', openBoard);
 document.getElementById('board-close').addEventListener('click', closeBoard);
 document.getElementById('board-more').addEventListener('click', () => {
