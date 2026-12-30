@@ -2528,6 +2528,7 @@
       .gm-tools .quiet-btn { min-height: 44px; }
     }
     @media (max-width: 420px) { .gm-tools .quiet-btn { padding: 0 8px; } }
+    @media (max-width: 360px) { .mobile-bar { padding: 10px 8px; gap: 2px; } .mobile-bar .mob-tab-btn { min-width: 38px; padding: 6px 8px; } }
     .gm-empty { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 16px; color: var(--soft); pointer-events: none; }
     .gm-tools p .quiet-btn { font-size: 12px; min-height: 0; padding: 4px 0 4px 8px; text-decoration: underline; text-decoration-color: var(--faint); }
   </style>
@@ -2726,7 +2727,7 @@
   <p class="gm-empty" id="gm-empty" hidden>Start with one big goal</p>
   <div class="gm-tools" id="gm-tools" hidden></div>
   <div class="gm-head"><h1 id="gm-title" tabindex="-1">Goals</h1><button class="board-close" id="gm-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button></div>
-  <div class="gm-foot"><button class="sched-set" id="gm-new" type="button">+ Tree</button><div><button class="sched-set sq" id="gm-out" type="button" aria-label="Zoom out">−</button><button class="sched-set sq" id="gm-in" type="button" aria-label="Zoom in">+</button><button class="sched-set" id="gm-fit" type="button">Fit all</button></div></div>
+  <div class="gm-foot"><button class="sched-set" id="gm-new" type="button">+ Big goal</button><div><button class="sched-set sq" id="gm-out" type="button" aria-label="Zoom out">−</button><button class="sched-set sq" id="gm-in" type="button" aria-label="Zoom in">+</button><button class="sched-set" id="gm-fit" type="button">Fit all</button></div></div>
 </main>
 <dialog class="day-close board-menu gm-menu" id="gm-menu" aria-labelledby="gm-menu-title"></dialog>
 
@@ -3499,6 +3500,13 @@ function formatTimeLeft(todos) {
   return ` · ~${h}h ${m}m`;
 }
 
+// Where a task from the Goals board belongs: its project there, or else its big goal
+function goalName(t) {
+  const up = [];
+  for (let n = state.goalTree?.[t.goalTask]; n && up.length < 50; n = state.goalTree[n.parent]) up.unshift(n);
+  if (up[0]?.big && up.length > 2) up.shift();
+  return up.length > 1 ? up[0].text : '';
+}
 function getProjectName(projectId) {
   return (state.projects || []).find(p => p.id === projectId)?.text || '';
 }
@@ -3951,7 +3959,7 @@ function render() {
   // so unticking a task puts it back where it was.
   const ordered = [...todos].sort((a, b) => Number(!!a.done) - Number(!!b.done));
   list.innerHTML = ordered.map(t => {
-    const projName = t.projectId ? getProjectName(t.projectId) : '';
+    const projName = t.projectId ? getProjectName(t.projectId) : goalName(t);
     return `
     <li class="todo-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
       ${!locked ? `<div class="todo-drag-handle" title="Drag to reorder, or drop on the bin to complete">${DRAG_SVG}</div>` : ''}
@@ -7822,18 +7830,18 @@ function onTrack(n) {
 const dueLabel = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 
 // ── Saving, undo, and the link to Today ──
-function gmStore() { try { localStorage.setItem(GM_KEY, JSON.stringify(GM.view)); } catch {} }
+function gmStore() { if (Object.keys(GM.nodes).length) try { localStorage.setItem(GM_KEY, JSON.stringify(GM.view)); } catch {} }
 const gmSnap = () => JSON.stringify(GM.nodes);
 const gmHistory = [];
 function gmRestore(snap) {
   GM.nodes = merge3(JSON.parse(snap.after), JSON.parse(snap.before), GM.nodes); healGoals(GM.nodes); GM.edit = null;
   if (GM.sel && !node(GM.sel)) GM.sel = null;
-  goalsToToday(); gmPaint();
+  goalsToToday(snap.gone); gmPaint();
 }
 function gmChanged(label, snap) {
   snap = { before: snap, after: gmSnap() };
   gmHistory.push(snap); if (gmHistory.length > 50) gmHistory.shift();
-  goalsToToday(); gmPaint();
+  snap.gone = goalsToToday(); gmPaint();
   if (label) showUndo(label, () => { if (gmHistory.at(-1) === snap) gmHistory.pop(); gmRestore(snap); }, () => {});
 }
 // A goal task's copy on the day list, today or on a coming day
@@ -7844,27 +7852,75 @@ function dayCopy(id) {
   }
   return null;
 }
-// Makes the day list match the trees, after a change made on the board
-function goalsToToday() {
-  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => {
-    if (!t.goalTask || node(t.goalTask)?.today) return true;
-    if (!state.deletedIds.includes(t.id)) state.deletedIds.push(t.id); // or an earlier copy would be carried over
+const EXTRAS = ({ id, goalTask, text, done, ...rest }) => rest; // its note, time, minutes and focus count
+const buried = id => { state.deletedIds = [...(state.deletedIds || []).filter(x => x !== id), id]; }; // or an earlier copy would be carried over
+const unburied = id => { state.deletedIds = (state.deletedIds || []).filter(x => x !== id); };
+// Makes the day list match the trees, after a change made on the board. Returns the
+// copies it took off, for an undo to hand back as `put`.
+function goalsToToday(put = []) {
+  const out = [];
+  const takeOff = (t, day, i) => {
+    const n = node(t.goalTask), rest = EXTRAS(t);
+    out.push({ t: { ...t }, day, i }); buried(t.id);
+    if (n && Object.keys(rest).length) n.kept = { ...rest, on: day === TODAY ? day : '' }; // for when it goes on Today again
     return false;
+  };
+  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter((t, i) => !t.goalTask || node(t.goalTask)?.today || takeOff(t, d, i));
+  state.later = (state.later || []).filter((t, i) => {
+    const n = t.goalTask && node(t.goalTask);
+    if (!t.goalTask || (n && !finished(n))) { if (n) t.text = n.text; return true; }
+    return takeOff(t, 'later', i);
   });
   for (const n of Object.values(GM.nodes)) if (n.today) {
     if (isGoal(n)) { delete n.today; continue; }
     const copy = dayCopy(n.id), done = finished(n);
-    if (!copy) (state.todos[TODAY] ||= []).push({ id: 'u' + Date.now() + '-' + n.id, goalTask: n.id, text: n.text, done });
-    else { copy.t.done = done; copy.t.text = n.text; }
+    if (copy) { copy.t.done = done; copy.t.text = n.text; delete n.kept; continue; }
+    const back = put.find(g => g.t.goalTask === n.id && g.day !== 'later' && g.day >= TODAY), l = state.later.findIndex(t => t.goalTask === n.id);
+    let t;
+    if (back) t = back.t;
+    else if (l >= 0) { [t] = state.later.splice(l, 1); out.push({ t: { ...t }, day: 'later', i: l }); }
+    else {
+      const { on, ...rest } = n.kept || {};
+      if (on !== TODAY) { delete rest.time; delete rest.due; delete rest.pomoCount; } // those belonged to that day
+      t = { ...rest, id: `g-${n.id}-${TODAY}`, goalTask: n.id }; // the same id on every device, so two of them add one task
+    }
+    delete n.kept; unburied(t.id);
+    const list = state.todos[back?.day || TODAY] ||= [];
+    list.splice(back ? back.i : list.length, 0, { ...t, text: n.text, done });
+  }
+  for (const { t, day, i } of put) { // an undo of taking it out of Later
+    const n = node(t.goalTask);
+    if (day !== 'later' || !n || n.today || state.later.some(x => x.goalTask === n.id)) continue;
+    const was = out.find(g => g.t.goalTask === n.id);
+    state.later.splice(i, 0, { ...t, ...(was?.t.next ? { next: was.t.next } : {}), text: n.text });
+    delete n.kept; buried(t.id);
   }
   save(); render();
+  return out;
+}
+// Two copies of one goal task (added on two devices, or brought back from Later)
+// become one, with the notes of both
+function oneCopyEach() {
+  const first = new Map(); let found = false;
+  for (const d of Object.keys(state.todos).sort()) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => {
+    if (!t.goalTask) return true;
+    const a = first.get(t.goalTask);
+    if (!a) { first.set(t.goalTask, t); return true; }
+    const next = [...new Set([a.next, t.next].filter(Boolean))].join('\n');
+    Object.assign(a, { ...EXTRAS(t), ...EXTRAS(a), done: !!(a.done || t.done) });
+    if (next) a.next = next;
+    if (t.id !== a.id) buried(t.id);
+    return !(found = true);
+  });
+  return found;
 }
 // Makes the trees match the day list. Runs after every redraw of the day page, so
 // a tick, rename, delete or move there lands here.
 function todayToGoals() {
   try { GM; } catch { return; } // the page's first draw comes before this code has run
   if (!loadedOnce) return;
-  let changed = false;
+  const doubles = oneCopyEach();
+  let changed = doubles;
   for (const d of Object.keys(state.todos)) if (d >= TODAY) for (const t of state.todos[d]) {
     const n = t.goalTask && node(t.goalTask);
     if (n && !n.today && !isGoal(n)) { n.today = true; changed = true; } // back from Later, or a delete undone
@@ -7872,20 +7928,32 @@ function todayToGoals() {
   for (const n of Object.values(GM.nodes)) if (n.today) {
     const t = dayCopy(n.id)?.t;
     if (!t) { delete n.today; changed = true; }
-    else if (finished(n) !== !!t.done || n.text !== t.text) { setDone(n.id, !!t.done); n.text = t.text; changed = true; }
+    else if (finished(n) !== !!t.done || n.text !== t.text) { if (finished(n) !== !!t.done) toggleDone(n.id, !!t.done); n.text = t.text; changed = true; }
   }
   if (changed) { save(); goalsRepaint(); }
+  if (doubles) render(); // the list above was drawn with both
 }
 function goalsRepaint() {
   try { GM; } catch { return; }
-  if (document.body.classList.contains('goals-open') && !GM.edit && !GM.drag) gmPaint();
+  if (document.body.classList.contains('goals-open') && !GM.edit && !GM.drag) {
+    const empty = !$g('gm-empty').hidden;
+    gmPaint();
+    if (empty) gmFitAll(true); // the first trees have come from another device
+  }
 }
 function goalsEditing() { try { return GM.edit?.id; } catch { return null; } }
 function goalsBusy() { try { return !!(GM.edit || GM.drag); } catch { return false; } }
-function setDone(id, on) {
+function setDone(id, on, by) { // `by`: the goal that was ticked, for the tasks that weren't done yet
   const n = node(id);
-  if (!n.kids.length) { if (on) n.done = true; else delete n.done; }
-  n.kids.forEach(k => setDone(k, on));
+  if (!n.kids.length) {
+    if (!on) { delete n.done; delete n.by; }
+    else if (!n.done) { n.done = true; if (by && by !== id) n.by = by; }
+  }
+  n.kids.forEach(k => setDone(k, on, by));
+}
+function toggleDone(id, on) {
+  const mine = on ? [] : under(id).filter(k => k !== id && node(k).by === id && node(k).done && !node(k).kids.length);
+  if (mine.length) mine.forEach(k => setDone(k, false)); else setDone(id, on, id);
 }
 
 // ── Drawing ──
@@ -7914,7 +7982,7 @@ const GAP_X = 14, GAP_Y = { big: 58, project: 40, goal: 38, task: 28 };
 // Positions of a branch, measured from its own top center
 function layBranch(id) {
   const n = node(id), { w, h } = GM.size[id], at = { [id]: [0, 0] };
-  const on = shown(n);
+  const on = shown(n).filter(k => GM.size[k]); // one that has just come from another device isn't drawn yet
   if (!on.length) return { l: -w / 2, r: w / 2, at };
   const spread = n.big ? GAP_X + 22 : GAP_X, y = h + GAP_Y[level(n)];
   let edge = 0; const kids = [];
@@ -7927,9 +7995,20 @@ function layBranch(id) {
   }
   return { l, r, at };
 }
+// A tree that would lie over another is moved to its right
 function gmGoalPositions() {
-  const out = {};
-  for (const n of roots()) for (const [id, p] of Object.entries(layBranch(n.id).at)) out[id] = [p[0] + n.x, p[1] + n.y];
+  const out = {}, taken = [], X = 28, Y = 14;
+  for (const n of roots().filter(n => GM.size[n.id]).sort((a, b) => a.x - b.x || (a.id < b.id ? -1 : 1))) {
+    const at = Object.entries(layBranch(n.id).at), boxes = at.map(([id, p]) => { const { w, h } = GM.size[id]; return { l: n.x + p[0] - w / 2, r: n.x + p[0] + w / 2, t: n.y + p[1], b: n.y + p[1] + h }; });
+    let dx = 0;
+    for (let more = true; more;) {
+      let by = 0;
+      for (const a of taken) for (const b of boxes) if (b.t < a.b + Y && a.t < b.b + Y && b.l + dx < a.r + X && a.l < b.r + dx + X) by = Math.max(by, a.r + X - b.l - dx);
+      dx += by; more = by > 0.01;
+    }
+    for (const b of boxes) taken.push({ ...b, l: b.l + dx, r: b.r + dx });
+    for (const [id, p] of at) out[id] = [p[0] + n.x + dx, p[1] + n.y];
+  }
   return out;
 }
 let gmAnim = 0;
@@ -7966,23 +8045,27 @@ function gmMeasure(still) {
   step(t0);
 }
 const curve = (x, y, X, Y) => { const b = Math.max(16, (Y - y) * 0.6); return `M${x} ${y}C${x} ${y + b} ${X} ${Y - b} ${X} ${Y}`; };
+const bigs = () => roots().filter(n => n.big && GM.size[n.id]);
+const isFar = s => s < FAR && bigs().length > 0;
+function gmLabel(s, at) { // how large the names can be without touching
+  const big = bigs().filter(n => at[n.id]);
+  let label = 0.92;
+  big.forEach((a, i) => big.slice(i + 1).forEach(b => {
+    const [p, q] = [at[a.id], at[b.id]], [m, k] = [GM.size[a.id], GM.size[b.id]];
+    label = Math.min(label, Math.max(Math.abs(p[0] - q[0]) * s * 2 / (m.w + k.w), Math.abs(p[1] - q[1]) * s / Math.max(m.h, k.h)));
+  }));
+  return Math.max(label, 0.5);
+}
 function gmDraw() {
-  const { x, y, s } = GM.view, far = s < FAR;
+  const { x, y, s } = GM.view, far = isFar(s);
   gmWorld.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
   gmEl.classList.toggle('far', far);
   // The way up from what you point at, or else from what is on today's list
   const lit = new Set(), focus = GM.drag ? null : GM.hover || GM.sel;
   if (focus && node(focus)) above(focus).forEach(id => lit.add(id));
   else for (const n of Object.values(GM.nodes)) if (n.today && !finished(n)) above(n.id).forEach(id => lit.add(id));
-  let plain = '', top = '', label = 0.92;
-  if (far) {
-    const big = roots().filter(n => n.big && GM.pos[n.id]);
-    big.forEach((a, i) => big.slice(i + 1).forEach(b => {
-      const [p, q] = [GM.pos[a.id], GM.pos[b.id]], [m, k] = [GM.size[a.id], GM.size[b.id]];
-      label = Math.min(label, Math.max(Math.abs(p[0] - q[0]) * s * 2 / (m.w + k.w), Math.abs(p[1] - q[1]) * s / Math.max(m.h, k.h)));
-    }));
-    label = Math.max(label, 0.5);
-  }
+  let plain = '', top = '';
+  const label = far ? gmLabel(s, GM.pos) : 1;
   for (const id in GM.pos) {
     const n = node(id), el = GM.els[id]; if (!n || !el) continue;
     let [px, py] = GM.pos[id];
@@ -7990,6 +8073,7 @@ function gmDraw() {
     el.style.transform = `translate(${px - GM.size[id].w / 2}px, ${py}px)`;
     if (n.big) el.firstElementChild.style.transform = far ? `scale(${label / s})` : '';
     if (!n.parent || (GM.drag && GM.drag.id === id && !GM.drag.root)) continue;
+    if (!GM.pos[n.parent]) continue;
     let [qx, qy] = GM.pos[n.parent];
     if (GM.drag?.set.has(n.parent)) { qx += GM.drag.dx; qy += GM.drag.dy; }
     const path = `d="${curve(qx, qy + GM.size[n.parent].h, px, py)}"`;
@@ -8061,11 +8145,26 @@ function gmFrame(b, max = 1, min = 0) {
   const s = Math.max(min, Math.min(max, W / (b.r - b.l), H / (b.b - b.t)));
   return { s, x: innerWidth / 2 - (b.l + b.r) / 2 * s, y: p.t + Math.max(0, (H - (b.b - b.t) * s) / 2) - b.t * s };
 }
-function gmFitAll(still) { if (Object.keys(GM.nodes).length) gmGo(gmFrame(gmBounds(Object.keys(GM.nodes))), still); }
+function gmFitAll(still) {
+  if (!Object.keys(GM.nodes).length) return;
+  let v = gmFrame(gmBounds(Object.keys(GM.nodes)));
+  if (isFar(v.s)) { // only the big goals' names show, and they shrink less than the trees
+    const p = gmPad(), at = GM.to || GM.pos, big = bigs();
+    for (let s = FAR * 0.98; ; s *= 0.97) {
+      const k = gmLabel(s, at);
+      let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+      for (const n of big) { const [x, y] = at[n.id], z = GM.size[n.id]; l = Math.min(l, x * s - z.w * k / 2); r = Math.max(r, x * s + z.w * k / 2); t = Math.min(t, y * s); b = Math.max(b, y * s + z.h * k); }
+      if (s > 0.12 && (r - l > innerWidth - 2 * p.x || b - t > innerHeight - p.t - p.b)) continue;
+      v = { s, x: innerWidth / 2 - (l + r) / 2, y: p.t + Math.max(0, (innerHeight - p.t - p.b - (b - t)) / 2) - t };
+      break;
+    }
+  }
+  gmGo(v, still);
+}
 function gmToTree(id) {
   const v = gmFrame(gmBounds(under(id)), 1.15, 0.8), n = node(id);
   // Too wide for a phone: keep the big goal in the middle
-  if ((gmBounds(under(id)).r - gmBounds(under(id)).l) * v.s > innerWidth) v.x = innerWidth / 2 - n.x * v.s;
+  if ((gmBounds(under(id)).r - gmBounds(under(id)).l) * v.s > innerWidth) v.x = innerWidth / 2 - (GM.to[id]?.[0] ?? n.x) * v.s;
   gmGo(v);
 }
 function gmZoom(f, cx = innerWidth / 2, cy = innerHeight / 2, fly) {
@@ -8129,7 +8228,12 @@ function gmCommit(cancel) {
   const n = node(e.id); if (!n) { GM.edit = null; gmPaint(); return; }
   const text = GM.els[e.id].querySelector('textarea').value.trim().replace(/\s+/g, ' ');
   GM.edit = null;
-  if (e.fresh && (cancel || !text)) { GM.sel = n.parent; gmDetach(e.id); delete GM.nodes[e.id]; gmPaint(); return; }
+  if (e.fresh && (cancel || !text)) {
+    const up = node(n.parent);
+    GM.sel = n.parent; gmDetach(e.id); delete GM.nodes[e.id];
+    if (up && JSON.parse(e.snap)[up.id]?.done) up.done = true;
+    gmPaint(); return;
+  }
   if (cancel || !text || text === n.text) { gmPaint(); return; }
   const before = JSON.parse(gmSnap());
   if (e.fresh) {
@@ -8143,7 +8247,7 @@ function gmCommit(cancel) {
 function gmDetach(id) { const p = node(node(id).parent); if (p) p.kids = p.kids.filter(k => k !== id); node(id).parent = null; }
 function gmTick(id) {
   const snap = gmSnap(), n = node(id), on = !finished(n);
-  setDone(id, on);
+  toggleDone(id, on);
   if (on) { playCheck(); const c = GM.els[id].querySelector('.check-circle'); if (c) burstFrom(c); }
   gmChanged(on ? 'Ticked off' : 'Back on the list', snap);
 }
@@ -8211,11 +8315,13 @@ gmTools.addEventListener('change', e => {
 
 // ── Fingers and mouse ──
 const pts = new Map();
-let press = null, pinch = null, moved = false;
+let press = null, pinch = null, moved = false, used = false;
 const HOLD_MS = 350;
 gmView.addEventListener('pointerdown', e => {
   if (e.button > 0 || e.target.closest('textarea')) return;
-  if (GM.edit) gmCommit();
+  const aimed = GM.edit && { id: e.target.closest('.gn')?.dataset.id, act: e.target.closest('[data-act]')?.dataset.act };
+  if (GM.edit) gmCommit(); // draws the board again, so the browser's own click would miss
+  used = false;
   cancelAnimationFrame(gmFly);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 1) moved = false;
@@ -8225,7 +8331,7 @@ gmView.addEventListener('pointerdown', e => {
     return;
   }
   const id = e.target.closest('[data-act="add"]') ? null : e.target.closest('.gn')?.dataset.id;
-  press = { id, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', v: { ...GM.view } };
+  press = { id, aimed, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', v: { ...GM.view } };
   if (id && press.touch) press.timer = setTimeout(() => { if (press) { moved = true; navigator.vibrate?.(10); gmLift(press.id, press.x, press.y); } }, HOLD_MS);
 });
 addEventListener('pointermove', e => {
@@ -8257,21 +8363,26 @@ function gmUp(e) {
     if (pts.size === 1) { const [p] = pts.values(); press = { id: null, x: p[0], y: p[1], touch: true, v: { ...GM.view } }; return; }
   }
   if (pts.size) return;
+  const aimed = !moved && e.type === 'pointerup' && press?.aimed;
   press = null; gmView.classList.remove('panning');
   if (moved) gmStore();
+  if (aimed) { used = true; gmTap(aimed.id, aimed.act); }
 }
 addEventListener('pointerup', gmUp); addEventListener('pointercancel', gmUp);
 gmView.addEventListener('contextmenu', e => { if (e.target.closest('.gn')) e.preventDefault(); });
 gmView.addEventListener('click', e => {
   if (moved) { moved = false; return; } // that was a drag
-  const el = e.target.closest('.gn'), id = el?.dataset.id, act = e.target.closest('[data-act]')?.dataset.act;
+  if (used && e.detail) { used = false; return; }
   if (e.target.closest('textarea')) return;
-  if (!id) { gmPick(null); return; }
+  gmTap(e.target.closest('.gn')?.dataset.id, e.target.closest('[data-act]')?.dataset.act);
+});
+function gmTap(id, act) {
+  if (!id || !node(id)) { gmPick(null); return; }
   if (act === 'add') return gmAdd(id);
   if (act === 'tick') return gmTick(id);
   if (node(id).big && (GM.sel !== id || GM.view.s < 0.8)) { gmPick(id); gmToTree(id); return; }
   if (GM.sel === id) gmEdit(id); else gmPick(id);
-});
+}
 gmView.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse' || GM.drag || press) return;
   const id = e.target.closest('.gn')?.dataset.id || null;
@@ -8284,9 +8395,13 @@ gmView.addEventListener('wheel', e => {
   gmZoom(Math.exp(-Math.max(-120, Math.min(120, step)) * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY);
 }, { passive: false });
 
+let spread = 0;
+gmView.addEventListener('gesturestart', e => { e.preventDefault(); spread = matchMedia('(pointer: fine)').matches ? e.scale : 0; }); // on a phone the fingers above do it
+gmView.addEventListener('gesturechange', e => { e.preventDefault(); if (spread && !GM.drag) { gmZoom(e.scale / spread, e.clientX, e.clientY); spread = e.scale; } });
+
 function gmLift(id, x, y) {
   const n = node(id); if (!n) return;
-  if (GM.view.s < FAR && !n.big) return;
+  if (isFar(GM.view.s) && !n.big) return;
   cancelAnimationFrame(gmAnim); GM.pos = GM.to;
   GM.hover = null;
   GM.drag = { id, set: new Set(under(id)), root: !!n.big, sx: x, sy: y, vx: GM.view.x, vy: GM.view.y, dx: 0, dy: 0, aim: null, px: x, py: y };
@@ -8304,7 +8419,7 @@ function gmDragTo(x, y) {
     const wx = (x - v.x) / v.s, wy = (y - v.y) / v.s, reach = Math.max(40, 34 / v.s);
     let best = null, gap = reach;
     for (const k in GM.pos) {
-      if (d.set.has(k)) continue;
+      if (d.set.has(k) || !node(k)) continue;
       const [cx, cy] = GM.pos[k], z = GM.size[k], ox = Math.max(0, Math.abs(wx - cx) - z.w / 2), oy = Math.max(0, cy - wy, wy - cy - z.h), g = Math.hypot(ox, oy);
       if (g >= gap) continue;
       // Beside a task means beside it; only right on top of it means under it
@@ -8328,6 +8443,8 @@ function gmEdge() {
 function gmDrop(cancel) {
   const d = GM.drag, n = node(d.id); GM.drag = null;
   gmEl.classList.remove('dragging');
+  if (!n) { gmPaint(); return; } // deleted on another device meanwhile
+  if (d.aim && !node(d.aim)) d.aim = null;
   const at = [GM.pos[d.id][0] + d.dx, GM.pos[d.id][1] + d.dy];
   GM.pos = { ...GM.pos };
   if (!cancel) for (const k of d.set) if (GM.pos[k]) GM.pos[k] = [GM.pos[k][0] + d.dx, GM.pos[k][1] + d.dy];
@@ -8342,7 +8459,7 @@ function openGoals() {
   document.body.classList.remove('board-open');
   document.body.classList.add('goals-open');
   todayToGoals();
-  const first = !GM.view;
+  const first = !GM.view || (!GM.view.x && !GM.view.y); // or left when there was nothing on the board
   GM.view ||= { x: 0, y: 0, s: 1 };
   gmPaint(true);
   if (first) gmFitAll(true);
