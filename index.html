@@ -2435,6 +2435,101 @@
       .card-handle { display: none; }
       .card-title, .card-notes { -webkit-user-select: none; user-select: none; }
     }
+    /* ── Goals: a board of goal trees ────────────────────────────────
+       Same type, colors, check circles and hairlines as the day page. */
+    .gm, .gm-tools, .gm-menu { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
+    .gm { display: none; position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    body.goals-open { overflow: hidden; }
+    body.goals-open .gm { display: block; }
+    body.goals-open :is(.page, .board, .projects-sidebar, .pomo, .mobile-bar, .focus-exit-btn, .projects-panel) { display: none !important; }
+    .gm-view { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+    .gm-view.panning, .gm.dragging .gm-view, .gm.dragging .gn { cursor: grabbing; }
+    .gm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .gm-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; transition: opacity 0.2s; }
+    .gm-lines .full { stroke: var(--accent); }
+    .gm-lines .up { stroke: var(--text); }
+    .gm-lines .aim { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 1 6; }
+
+    .gm-head { position: absolute; top: 44px; left: 40px; right: 28px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+    .gm-head h1 { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; outline: none; background: var(--bg); padding: 6px 8px; margin: -6px -8px; border-radius: 8px; }
+    .gm-head button { pointer-events: auto; margin: 0; }
+    .gm-foot { position: absolute; left: 40px; right: 40px; bottom: 24px; display: flex; justify-content: space-between; pointer-events: none; }
+    .gm-foot > div { display: flex; gap: 8px; }
+    .gm-foot button { pointer-events: auto; background: var(--bg); }
+    .gm-foot .sq { width: 40px; padding: 0; font-size: 16px; }
+    .gm-foot button:hover { border-color: var(--muted); }
+
+    .gn { position: absolute; left: 0; top: 0; width: max-content; text-align: center; cursor: pointer; transition: opacity 0.2s; }
+    .gn-in { position: relative; border-radius: 8px; transform-origin: 50% 0; }
+    .gn button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: inherit; -webkit-user-select: none; user-select: none; }
+    .gn-text { display: block; margin: 0 auto; line-height: 1.35; overflow-wrap: anywhere; }
+    .gn small { display: block; font-size: 12px; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .gn.big .gn-in { padding: 6px 14px 8px; }
+    .gn.big .gn-text { font-size: 20px; font-weight: 500; max-width: 230px; }
+    .gn-pct { display: block; font-size: 32px; font-weight: 300; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; margin: 10px 0 12px; }
+    .gn.big .progress-wrap { width: 150px; margin: 0 auto 10px; }
+    .gn.big small { font-size: 13px; }
+    .gn .late { color: var(--wait); }
+    .gn.project .gn-in, .gn.goal .gn-in { padding: 3px 10px 5px; }
+    .gn.project .gn-text { font-size: 16px; font-weight: 500; max-width: 170px; }
+    .gn.project small { font-size: 15px; font-weight: 300; color: var(--text); }
+    .gn.goal .gn-text { font-size: 14px; max-width: 150px; }
+    .gn.task .gn-in { padding: 4px 4px 5px; }
+    .gn.task .gn-text { font-size: 14px; max-width: 88px; }
+    .gn .gn-check { position: relative; display: block; width: 20px; height: 20px; margin: 0 auto 6px; cursor: pointer; }
+    .gn .gn-check::after { content: ''; position: absolute; inset: -8px -12px; }
+    .gn .check-circle { background: var(--bg); border-color: color-mix(in srgb, var(--text) 42%, transparent); }
+    .gn.done .check-circle { background: var(--accent); border-color: var(--accent); }
+    .gn.done .check-icon { display: block; }
+    .gn.done .gn-text { color: var(--soft); text-decoration: line-through; }
+    .gn.today small { color: var(--accent); }
+    .gn textarea { display: block; font: inherit; font-size: 16px; line-height: 1.35; text-align: center; color: var(--text); background: none; border: none; border-bottom: 1.5px solid var(--accent); border-radius: 0; outline: none; resize: none; overflow: hidden; padding: 1px 0; margin: 0 auto; width: 150px; -webkit-user-select: text; user-select: text; }
+    .gn.big textarea { font-size: 20px; width: 220px; }
+    .gn textarea::placeholder { color: var(--soft); }
+    .gn :focus-visible, .gm-foot :focus-visible, .gm-head button:focus-visible, .gm-tools :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+    .gn textarea:focus-visible { outline: none; }
+
+    /* + on a node */
+    .gn .gn-add { position: absolute; left: 50%; top: 100%; width: 20px; height: 20px; margin: 2px 0 0 -10px; border-radius: 50%; border: 1.5px dashed var(--muted); background: var(--bg); color: var(--soft); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; cursor: pointer; z-index: 2; }
+    .gn .gn-add::after { content: ''; position: absolute; inset: -6px -12px -10px; }
+    .gn .gn-add:hover { border-color: var(--accent); color: var(--accent); }
+    .gn .gn-add:focus-visible { opacity: 1; pointer-events: auto; }
+    @media (hover: hover) and (pointer: fine) { .gn:hover:not(.sel) .gn-add { opacity: 1; pointer-events: auto; } }
+    .gm.dragging .gn-add, .gn.editing .gn-add, .gm.far .gn-add { opacity: 0 !important; pointer-events: none !important; }
+    .gn:hover, .gn.sel { z-index: 3; }
+
+    /* Picking up and dropping */
+    .gn.can .gn-in { outline: 1px dashed var(--faint); outline-offset: 2px; }
+    .gn.aim .gn-in { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+    .gn.held { z-index: 5; pointer-events: none; }
+    .gn.held .gn-in { background: var(--bg); }
+
+    /* From far away: only the big goals */
+    .gm.far .gn:not(.big), .gm.far .gm-lines { opacity: 0; pointer-events: none; }
+
+    .gm-tools { position: absolute; left: 0; top: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; }
+    .gm-tools[hidden] { display: none; }
+    .gm-tools > div { display: flex; }
+    .gm-tools .quiet-btn { font-size: 13px; text-decoration: none; padding: 0 9px; min-height: 36px; white-space: nowrap; }
+    .gm-tools .quiet-btn:hover { color: var(--accent); }
+    .gm-tools p { font-size: 12px; color: var(--soft); padding: 0 9px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .gm-date { position: relative; display: flex; align-items: center; }
+    .gm-date input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+    .gm-date:focus-within { outline: 2px solid var(--accent); border-radius: 8px; }
+    .gm-menu .board-choices { max-height: 52vh; overflow-y: auto; }
+    .gm-menu .board-choices button small { white-space: normal; }
+
+    @media (max-width: 960px) {
+      .gm-head { top: 16px; left: 20px; right: 72px; }
+      .gm-head button { width: 44px; height: 44px; }
+      .gm-foot { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .gm-foot button { min-height: 44px; }
+      .gm-foot .sq { width: 44px; }
+      .gm-tools .quiet-btn { min-height: 44px; }
+    }
+    @media (max-width: 420px) { .gm-tools .quiet-btn { padding: 0 8px; } }
+    .gm-empty { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 16px; color: var(--soft); pointer-events: none; }
+    .gm-tools p .quiet-btn { font-size: 12px; min-height: 0; padding: 4px 0 4px 8px; text-decoration: underline; text-decoration-color: var(--faint); }
   </style>
   <script>
     // Applied before first paint so a chosen theme doesn't flash the other one.
@@ -2473,6 +2568,7 @@
   <div id="groceries-sidebar-list"></div>
   <div class="sidebar-more">
     <button class="sidebar-more-btn" id="recipes-trigger">Can cook</button>
+    <button class="sidebar-more-btn" id="goals-open">Goals</button>
   </div>
   <div id="recipes-sidebar-list" hidden></div>
 </div>
@@ -2624,6 +2720,16 @@
   <div class="board-cols" id="board-cols"></div>
 </main>
 
+<!-- Goals: a board of goal trees. Takes the page's place while open. -->
+<main class="gm" id="gm" aria-labelledby="gm-title">
+  <div class="gm-view" id="gm-view"><div class="gm-world" id="gm-world"><svg class="gm-lines" id="gm-lines" aria-hidden="true"></svg><div id="gm-nodes"></div></div></div>
+  <p class="gm-empty" id="gm-empty" hidden>Start with one big goal</p>
+  <div class="gm-tools" id="gm-tools" hidden></div>
+  <div class="gm-head"><h1 id="gm-title" tabindex="-1">Goals</h1><button class="board-close" id="gm-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button></div>
+  <div class="gm-foot"><button class="sched-set" id="gm-new" type="button">+ Tree</button><div><button class="sched-set sq" id="gm-out" type="button" aria-label="Zoom out">−</button><button class="sched-set sq" id="gm-in" type="button" aria-label="Zoom in">+</button><button class="sched-set" id="gm-fit" type="button">Fit all</button></div></div>
+</main>
+<dialog class="day-close board-menu gm-menu" id="gm-menu" aria-labelledby="gm-menu-title"></dialog>
+
 <!-- Mobile bottom bar -->
 <div class="mobile-bar">
   <button class="mob-tab-btn" id="mob-proj-btn" title="Projects" aria-label="Projects">
@@ -2637,6 +2743,9 @@
   </button>
   <button class="mob-tab-btn" id="mob-recipes-btn" title="Can Cook" aria-label="Can Cook">
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2v6a1.5 1.5 0 0 0 1.5 1.5V16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 2v4M7 2v4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M13 2c-1.4 0-2.5 1.7-2.5 4.5S11.6 10 13 10v6" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="mob-tab-btn" id="mob-goals-btn" title="Goals" aria-label="Goals">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6c0 4-5 2.500-5 6M9 6c0 4 5 2.500 5 6"/></svg>
   </button>
   <div class="mob-pomo-wrap">
     <button class="mob-pomo-time" id="mob-pomo-time" aria-label="Open focus view">25:00</button>
@@ -3107,7 +3216,7 @@ const DEFAULTS = { todos: {}, habitLog: {}, habits: [
   { id: 'h-exercise', name: 'Exercise', freq: 'daily' },
   { id: 'h-read',     name: 'Read',     freq: 'daily' },
   { id: 'h-meditate', name: 'Meditate', freq: 'daily' },
-], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {}, weeks: {} };
+], deletedIds: [], projects: [], cards: [], whyLog: {}, pomoLog: {}, groceries: { walmart: [], tt: [], costco: [] }, recipes: [], later: [], closed: {}, calSynced: {}, weeks: {}, goalTree: {} };
 const state = { ...DEFAULTS, deletedIds: [] };
 
 // The board's columns. A project saved before the board has no column: a finished
@@ -3145,7 +3254,31 @@ function normalise(incoming) {
   merged.projects = Array.isArray(merged.projects) ? merged.projects.map(withColumn) : [];
   stepsFromNext(merged);
   projectsFromCards(merged);
+  healGoals(merged.goalTree);
   return merged;
+}
+// Two devices can change the same tree at once, and merging can then leave a node
+// listed twice, under two parents, or under one that was deleted. Every node ends
+// up in one place, and nothing is lost: one without a parent becomes loose.
+function healGoals(tree, keep) {
+  for (const id of Object.keys(tree)) if (!tree[id]?.id || (!tree[id].text && id !== keep)) delete tree[id];
+  const placed = new Set(), ids = Object.keys(tree).sort();
+  for (const id of ids) {
+    const n = tree[id];
+    n.kids = (n.kids || []).filter(k => k !== id && tree[k] && tree[k].parent === id && !placed.has(k) && placed.add(k));
+  }
+  for (const id of ids) {
+    const n = tree[id];
+    if (n.parent && !placed.has(id)) { if (tree[n.parent] && n.parent !== id) tree[n.parent].kids.push(id); else n.parent = null; }
+  }
+  for (const id of ids) { // two moves can make a ring, which no top goal reaches
+    const met = new Set();
+    for (let n = tree[id]; n?.parent; n = tree[n.parent]) {
+      if (met.has(n.id)) { tree[n.parent].kids = tree[n.parent].kids.filter(k => k !== n.id); n.parent = null; break; }
+      met.add(n.id);
+    }
+  }
+  ids.forEach((id, i) => { const n = tree[id]; if (!n.parent) { n.parent = null; n.x ??= 240 * i; n.y ??= -160; } });
 }
 
 // ── Lists saved before projects had tasks ──
@@ -3971,6 +4104,7 @@ function render() {
   if (syntaxPanelEl) syntaxPanelEl.style.display = isPast ? 'none' : '';
   renderSparkline();
   updateTabTitle();
+  todayToGoals();
 }
 
 // ── "NEXT" follow-up task ─────────────────────────────────────────
@@ -5362,7 +5496,7 @@ document.getElementById('board-cols').innerHTML = ['doing', 'ideas', 'next', 'do
 
 function paintAll() {
   paintLater = false;
-  render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderRecipesPreview(); renderAllHabits();
+  goalsRepaint(); render(); renderWhy(); renderProjects(); renderGroceries(); renderGroceriesPreview(); renderRecipesPreview(); renderAllHabits();
 }
 
 // A redraw the user didn't ask for (a refresh, a timer running out) must not
@@ -5371,7 +5505,7 @@ function paintAll() {
 let paintLater = false;
 function busyEditing() {
   const a = document.activeElement;
-  return pressing
+  return pressing || goalsBusy()
     || !!document.querySelector('.dragging, .settling, .completing, .habit-dragging')
     || !!(a && a.matches('input, textarea, [contenteditable="true"]')
           && a.closest('#todo-list, #grocery-list, #sidebar-habits, #mob-habits-content'));
@@ -5411,7 +5545,10 @@ function takeRemote({ record, rev }) {
       try { if (!localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, JSON.stringify(remote)); } catch {}
       const theirs = normalise(remote), mine = JSON.parse(before);
       // A tab still on the version before weekly goals drops them when it saves. That is not a delete.
-      const merged = merge3(base, mine, remote.weeks || !base?.weeks ? theirs : { ...theirs, weeks: base.weeks });
+      // The same goes for the goal trees.
+      const kept = Object.fromEntries(['weeks', 'goalTree'].filter(k => !remote[k] && base?.[k]).map(k => [k, base[k]]));
+      const merged = merge3(base, mine, { ...theirs, ...kept });
+      healGoals(merged.goalTree, goalsEditing());
       merged.projects = mergeProjects(base?.projects, mine.projects, theirs.projects, merged.projects);
       setState(merged);
       setBase(JSON.stringify(theirs));
@@ -7639,6 +7776,607 @@ document.getElementById('add-input').addEventListener('blur', e => afterPress(()
   commitAddInput();
 }));
 
+
+// ══ Goals ═════════════════════════════════════════════════════════
+// Trees of goals on a board you can move and zoom. A node is a goal or a task;
+// what a goal looks like comes from where it sits: a big goal on top, projects
+// under it, this week's goal under those, tasks as the leaves.
+// The trees live in state.goalTree, a map of nodes by id, and sync like the rest
+// of the list. Where the board was left is kept per device.
+const GM_KEY = 'daily-goals-view';
+const GM = { get nodes() { return state.goalTree; }, set nodes(v) { state.goalTree = v; }, view: null, past: new Set(), sel: null, edit: null, hover: null, drag: null, pos: {}, size: {} };
+const $g = id => document.getElementById(id);
+const gmEl = $g('gm'), gmView = $g('gm-view'), gmWorld = $g('gm-world'), gmLines = $g('gm-lines'), gmNodes = $g('gm-nodes'), gmTools = $g('gm-tools');
+const PLUS_SVG = '<svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0V10M0 5H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const FAR = 0.56; // below this only the big goals show
+
+// A goal under a project belongs to a week. One added on the weekend is for the
+// week ahead. Once its week is over and it is finished it leaves the board, but
+// still counts.
+const planWeek = () => { const [y, m, d] = TODAY.split('-').map(Number), day = new Date(y, m - 1, d).getDay(); return weekStartDate(day === 6 ? dateStr(-2) : day === 0 ? dateStr(-1) : TODAY); };
+const node  = id => GM.nodes[id];
+const isGoal = n => n.kind === 'goal';
+const roots = () => Object.values(GM.nodes).filter(n => !n.parent);
+const gone = n => isGoal(n) && n.week && level(n) === 'goal' && n.week < weekStartDate(TODAY) && finished(n);
+const shown = n => GM.past.has(n.id) ? n.kids : n.kids.filter(k => !gone(node(k)));
+const seen = (id, out = []) => { out.push(id); for (const k of shown(node(id))) seen(k, out); return out; };
+const under = (id, out = []) => { out.push(id); for (const k of node(id).kids) under(k, out); return out; };
+const above = id => { const out = []; for (let n = node(id); n; n = node(n.parent)) out.push(n.id); return out; };
+const rootOf = id => above(id).pop();
+const level = n => n.big ? 'big' : !isGoal(n) ? 'task' : !n.parent || node(n.parent).big ? 'project' : 'goal';
+
+// ── Progress: tasks finished out of all tasks underneath ──
+function tally(id) {
+  const n = node(id);
+  let done = 0, all = 0;
+  if (!n.kids.length) { if (!isGoal(n) || n.done) { done += n.done ? 1 : 0; all++; } }
+  for (const k of n.kids) { const t = tally(k); done += t.done; all += t.all; }
+  return { done, all, pct: all ? Math.round(done / all * 100) : 0 };
+}
+const finished = n => { if (!n.kids.length) return !!n.done; const t = tally(n.id); return t.all > 0 && t.done === t.all; };
+function onTrack(n) {
+  const day = d => Date.parse(d), span = day(n.due) - day(n.start);
+  const spent = span > 0 ? Math.min(1, Math.max(0, (day(TODAY) - day(n.start)) / span)) : 1;
+  return tally(n.id).pct >= spent * 100 - 5;
+}
+const dueLabel = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+
+// ── Saving, undo, and the link to Today ──
+function gmStore() { try { localStorage.setItem(GM_KEY, JSON.stringify(GM.view)); } catch {} }
+const gmSnap = () => JSON.stringify(GM.nodes);
+const gmHistory = [];
+function gmRestore(snap) {
+  GM.nodes = merge3(JSON.parse(snap.after), JSON.parse(snap.before), GM.nodes); healGoals(GM.nodes); GM.edit = null;
+  if (GM.sel && !node(GM.sel)) GM.sel = null;
+  goalsToToday(); gmPaint();
+}
+function gmChanged(label, snap) {
+  snap = { before: snap, after: gmSnap() };
+  gmHistory.push(snap); if (gmHistory.length > 50) gmHistory.shift();
+  goalsToToday(); gmPaint();
+  if (label) showUndo(label, () => { if (gmHistory.at(-1) === snap) gmHistory.pop(); gmRestore(snap); }, () => {});
+}
+// A goal task's copy on the day list, today or on a coming day
+function dayCopy(id) {
+  for (const day of Object.keys(state.todos).sort()) if (day >= TODAY) {
+    const t = state.todos[day].find(x => x.goalTask === id);
+    if (t) return { t, day };
+  }
+  return null;
+}
+// Makes the day list match the trees, after a change made on the board
+function goalsToToday() {
+  for (const d of Object.keys(state.todos)) if (d >= TODAY) state.todos[d] = state.todos[d].filter(t => {
+    if (!t.goalTask || node(t.goalTask)?.today) return true;
+    if (!state.deletedIds.includes(t.id)) state.deletedIds.push(t.id); // or an earlier copy would be carried over
+    return false;
+  });
+  for (const n of Object.values(GM.nodes)) if (n.today) {
+    if (isGoal(n)) { delete n.today; continue; }
+    const copy = dayCopy(n.id), done = finished(n);
+    if (!copy) (state.todos[TODAY] ||= []).push({ id: 'u' + Date.now() + '-' + n.id, goalTask: n.id, text: n.text, done });
+    else { copy.t.done = done; copy.t.text = n.text; }
+  }
+  save(); render();
+}
+// Makes the trees match the day list. Runs after every redraw of the day page, so
+// a tick, rename, delete or move there lands here.
+function todayToGoals() {
+  try { GM; } catch { return; } // the page's first draw comes before this code has run
+  if (!loadedOnce) return;
+  let changed = false;
+  for (const d of Object.keys(state.todos)) if (d >= TODAY) for (const t of state.todos[d]) {
+    const n = t.goalTask && node(t.goalTask);
+    if (n && !n.today && !isGoal(n)) { n.today = true; changed = true; } // back from Later, or a delete undone
+  }
+  for (const n of Object.values(GM.nodes)) if (n.today) {
+    const t = dayCopy(n.id)?.t;
+    if (!t) { delete n.today; changed = true; }
+    else if (finished(n) !== !!t.done || n.text !== t.text) { setDone(n.id, !!t.done); n.text = t.text; changed = true; }
+  }
+  if (changed) { save(); goalsRepaint(); }
+}
+function goalsRepaint() {
+  try { GM; } catch { return; }
+  if (document.body.classList.contains('goals-open') && !GM.edit && !GM.drag) gmPaint();
+}
+function goalsEditing() { try { return GM.edit?.id; } catch { return null; } }
+function goalsBusy() { try { return !!(GM.edit || GM.drag); } catch { return false; } }
+function setDone(id, on) {
+  const n = node(id);
+  if (!n.kids.length) { if (on) n.done = true; else delete n.done; }
+  n.kids.forEach(k => setDone(k, on));
+}
+
+// ── Drawing ──
+const todayLabel = n => { const d = dayCopy(n.id)?.day; return !d || d === TODAY ? 'Today' : shortDay(d); };
+function goalWeek(n, t) {
+  const now = weekStartDate(TODAY), when = !n.week || n.week < now ? '' : n.week === now ? 'this week' : 'next week', count = t.all ? `${t.done}/${t.all}` : '';
+  return count ? `${count} ${when}` : when.replace(/^./, c => c.toUpperCase()) || '0/0';
+}
+function gmNodeHtml(n) {
+  const lv = level(n), done = finished(n), t = isGoal(n) ? tally(n.id) : null, edit = GM.edit?.id === n.id;
+  const text = edit
+    ? `<textarea rows="1" aria-label="Name" placeholder="${isGoal(n) ? 'Goal' : 'Task'}" maxlength="120">${esc(n.text)}</textarea>`
+    : `<button class="gn-text" type="button" data-act="pick">${esc(n.text)}</button>`;
+  let inner;
+  if (lv === 'big') {
+    const ok = onTrack(n);
+    inner = `${text}<span class="gn-pct">${t.pct}%</span><div class="progress-wrap"><div class="progress-bar" style="width:${t.pct}%"></div></div><small>${dueLabel(n.due)} · ${t.pct === 100 ? 'Done' : ok ? 'On track' : '<span class="late">Behind</span>'}</small>`;
+  } else if (lv === 'project') inner = `${text}<small>${t.pct}%</small>`;
+  else if (lv === 'goal') inner = `${text}<small>${goalWeek(n, t)}</small>`;
+  else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${n.today ? `<small>${todayLabel(n)}</small>` : ''}`;
+  const cls = ['gn', lv, !isGoal(n) && done && 'done', n.today && 'today', GM.sel === n.id && 'sel', edit && 'editing'].filter(Boolean).join(' ');
+  return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div></div>`;
+}
+
+const GAP_X = 14, GAP_Y = { big: 58, project: 40, goal: 38, task: 28 };
+// Positions of a branch, measured from its own top center
+function layBranch(id) {
+  const n = node(id), { w, h } = GM.size[id], at = { [id]: [0, 0] };
+  const on = shown(n);
+  if (!on.length) return { l: -w / 2, r: w / 2, at };
+  const spread = n.big ? GAP_X + 22 : GAP_X, y = h + GAP_Y[level(n)];
+  let edge = 0; const kids = [];
+  on.forEach((k, i) => { const b = layBranch(k), x = i ? edge + spread - b.l : 0; kids.push([x, b]); edge = x + b.r; });
+  const mid = (kids[0][0] + kids.at(-1)[0]) / 2;
+  let l = -w / 2, r = w / 2;
+  for (const [x, b] of kids) {
+    for (const [k, p] of Object.entries(b.at)) at[k] = [p[0] + x - mid, p[1] + y];
+    l = Math.min(l, x - mid + b.l); r = Math.max(r, x - mid + b.r);
+  }
+  return { l, r, at };
+}
+function gmGoalPositions() {
+  const out = {};
+  for (const n of roots()) for (const [id, p] of Object.entries(layBranch(n.id).at)) out[id] = [p[0] + n.x, p[1] + n.y];
+  return out;
+}
+let gmAnim = 0;
+function gmPaint(still) {
+  const focus = document.activeElement?.closest?.('.gn') && !GM.edit ? [document.activeElement.closest('.gn').dataset.id, document.activeElement.dataset.act] : null;
+  const order = roots().sort((a, b) => a.x - b.x).flatMap(n => seen(n.id));
+  $g('gm-empty').hidden = order.length > 0;
+  gmNodes.innerHTML = order.map(id => gmNodeHtml(node(id))).join('');
+  gmMeasure(still);
+  if (focus) gmNodes.querySelector(`[data-id="${focus[0]}"] [data-act="${focus[1]}"]`)?.focus({ preventScroll: true });
+  gmToolbar();
+}
+function gmMeasure(still) {
+  GM.els = {};
+  for (const el of gmNodes.children) {
+    const id = el.dataset.id; GM.els[id] = el;
+    const ta = el.querySelector('textarea');
+    if (ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
+    GM.size[id] = { w: el.offsetWidth, h: el.offsetHeight };
+  }
+  const to = gmGoalPositions(), from = {};
+  for (const id in to) from[id] = GM.pos[id] || GM.pos[node(id).parent] || to[id];
+  cancelAnimationFrame(gmAnim);
+  GM.to = to;
+  if (still || REDUCED_MOTION.matches) { GM.pos = to; gmDraw(); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const u = Math.min(1, Math.max(0, (now - t0) / 300)), e = 1 - (1 - u) ** 3;
+    GM.pos = {};
+    for (const id in to) GM.pos[id] = [from[id][0] + (to[id][0] - from[id][0]) * e, from[id][1] + (to[id][1] - from[id][1]) * e];
+    gmDraw();
+    if (u < 1) gmAnim = requestAnimationFrame(step);
+  };
+  step(t0);
+}
+const curve = (x, y, X, Y) => { const b = Math.max(16, (Y - y) * 0.6); return `M${x} ${y}C${x} ${y + b} ${X} ${Y - b} ${X} ${Y}`; };
+function gmDraw() {
+  const { x, y, s } = GM.view, far = s < FAR;
+  gmWorld.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+  gmEl.classList.toggle('far', far);
+  // The way up from what you point at, or else from what is on today's list
+  const lit = new Set(), focus = GM.drag ? null : GM.hover || GM.sel;
+  if (focus && node(focus)) above(focus).forEach(id => lit.add(id));
+  else for (const n of Object.values(GM.nodes)) if (n.today && !finished(n)) above(n.id).forEach(id => lit.add(id));
+  let plain = '', top = '', label = 0.92;
+  if (far) {
+    const big = roots().filter(n => n.big && GM.pos[n.id]);
+    big.forEach((a, i) => big.slice(i + 1).forEach(b => {
+      const [p, q] = [GM.pos[a.id], GM.pos[b.id]], [m, k] = [GM.size[a.id], GM.size[b.id]];
+      label = Math.min(label, Math.max(Math.abs(p[0] - q[0]) * s * 2 / (m.w + k.w), Math.abs(p[1] - q[1]) * s / Math.max(m.h, k.h)));
+    }));
+    label = Math.max(label, 0.5);
+  }
+  for (const id in GM.pos) {
+    const n = node(id), el = GM.els[id]; if (!n || !el) continue;
+    let [px, py] = GM.pos[id];
+    if (GM.drag?.set.has(id)) { px += GM.drag.dx; py += GM.drag.dy; }
+    el.style.transform = `translate(${px - GM.size[id].w / 2}px, ${py}px)`;
+    if (n.big) el.firstElementChild.style.transform = far ? `scale(${label / s})` : '';
+    if (!n.parent || (GM.drag && GM.drag.id === id && !GM.drag.root)) continue;
+    let [qx, qy] = GM.pos[n.parent];
+    if (GM.drag?.set.has(n.parent)) { qx += GM.drag.dx; qy += GM.drag.dy; }
+    const path = `d="${curve(qx, qy + GM.size[n.parent].h, px, py)}"`;
+    if (lit.has(id)) top += `<path class="up" ${path}/>`;
+    else plain += `<path ${finished(n) ? 'class="full" ' : ''}${path}/>`;
+  }
+  if (GM.drag?.aim) {
+    const [ax, ay] = GM.pos[GM.drag.aim], [bx, by] = GM.pos[GM.drag.id];
+    top += `<path class="aim" d="${curve(ax, ay + GM.size[GM.drag.aim].h, bx + GM.drag.dx, by + GM.drag.dy)}"/>`;
+  }
+  gmLines.innerHTML = plain + top;
+  gmPlaceTools();
+}
+
+// ── The small toolbar over the picked node ──
+function gmToolbar() {
+  const n = GM.sel && node(GM.sel);
+  if (!n || GM.drag) { gmTools.hidden = true; return; }
+  const b = (act, label) => `<button class="quiet-btn" type="button" data-tool="${act}">${label}</button>`;
+  if (GM.edit) {
+    const swap = GM.edit.fresh && n.parent && isGoal(node(n.parent));
+    gmTools.hidden = !swap;
+    gmTools.innerHTML = swap ? `<div>${b('swap', isGoal(n) ? 'Make it a task' : 'Make it a goal')}</div>` : '';
+    gmPlaceTools(); return;
+  }
+  const t = tally(n.id);
+  gmTools.innerHTML = `<div>${b('add', '+ Add')}${b('rename', 'Rename')}${
+    n.big ? `<label class="quiet-btn gm-date">Deadline<input type="date" id="gm-due" value="${n.due}"></label>` :
+    isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Off list' : 'Today')}${
+    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}</p>` : ''}`;
+  gmTools.hidden = false;
+  gmPlaceTools();
+}
+function gmPlaceTools() {
+  if (gmTools.hidden || !GM.pos[GM.sel]) return;
+  const { x, y, s } = GM.view, [px, py] = GM.pos[GM.sel], w = gmTools.offsetWidth, h = gmTools.offsetHeight;
+  const tx = Math.max(8, Math.min(innerWidth - w - 8, x + px * s - w / 2));
+  // Under a leaf, above anything with branches
+  const leaf = !node(GM.sel).kids.length && !GM.edit, want = y + py * s + (leaf ? GM.size[GM.sel].h * s + 8 : -h - 8);
+  const ty = Math.max(64, Math.min(innerHeight - h - 84, want));
+  gmTools.style.transform = `translate(${tx}px, ${ty}px)`;
+}
+function gmPick(id) { if (GM.sel === id) return; GM.sel = id; for (const k in GM.els) GM.els[k].classList.toggle('sel', k === id); gmToolbar(); gmDraw(); }
+
+// ── View ──
+function gmBounds(ids) {
+  let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const at = GM.to || GM.pos;
+  for (const id of ids) { const p = at[id], z = GM.size[id]; if (!p) continue; l = Math.min(l, p[0] - z.w / 2); r = Math.max(r, p[0] + z.w / 2); t = Math.min(t, p[1]); b = Math.max(b, p[1] + z.h); }
+  return { l, t, r, b };
+}
+let gmFly = 0;
+function gmGo(to, still) {
+  cancelAnimationFrame(gmFly);
+  if (still || REDUCED_MOTION.matches) { GM.view = to; gmDraw(); gmStore(); return; }
+  const a = { ...GM.view }, t0 = performance.now(), cx = innerWidth / 2, cy = innerHeight / 2;
+  const wa = [(cx - a.x) / a.s, (cy - a.y) / a.s], wb = [(cx - to.x) / to.s, (cy - to.y) / to.s];
+  const step = now => {
+    const u = Math.min(1, Math.max(0, (now - t0) / 380)), e = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
+    const s = a.s * (to.s / a.s) ** e, X = wa[0] + (wb[0] - wa[0]) * e, Y = wa[1] + (wb[1] - wa[1]) * e;
+    GM.view = u < 1 ? { s, x: cx - X * s, y: cy - Y * s } : to;
+    gmDraw();
+    if (u < 1) gmFly = requestAnimationFrame(step); else gmStore();
+  };
+  step(t0);
+}
+const gmPad = () => innerWidth < 700 ? { t: 84, b: 84, x: 14 } : { t: 96, b: 92, x: 48 };
+function gmFrame(b, max = 1, min = 0) {
+  const p = gmPad(), W = innerWidth - 2 * p.x, H = innerHeight - p.t - p.b;
+  const s = Math.max(min, Math.min(max, W / (b.r - b.l), H / (b.b - b.t)));
+  return { s, x: innerWidth / 2 - (b.l + b.r) / 2 * s, y: p.t + Math.max(0, (H - (b.b - b.t) * s) / 2) - b.t * s };
+}
+function gmFitAll(still) { if (Object.keys(GM.nodes).length) gmGo(gmFrame(gmBounds(Object.keys(GM.nodes))), still); }
+function gmToTree(id) {
+  const v = gmFrame(gmBounds(under(id)), 1.15, 0.8), n = node(id);
+  // Too wide for a phone: keep the big goal in the middle
+  if ((gmBounds(under(id)).r - gmBounds(under(id)).l) * v.s > innerWidth) v.x = innerWidth / 2 - n.x * v.s;
+  gmGo(v);
+}
+function gmZoom(f, cx = innerWidth / 2, cy = innerHeight / 2, fly) {
+  const v = GM.view, s = Math.max(0.12, Math.min(2.5, v.s * f)), k = s / v.s;
+  const to = { s, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k };
+  if (fly) gmGo(to); else { cancelAnimationFrame(gmFly); GM.view = to; gmDraw(); clearTimeout(gmZoom.t); gmZoom.t = setTimeout(gmStore, 200); }
+}
+// Keeps what you are typing in clear space above a phone's keyboard
+function gmReveal(id) {
+  const [px, py] = GM.to[id], z = GM.size[id], v = GM.view, h = window.visualViewport?.height || innerHeight;
+  const touch = matchMedia('(pointer: coarse)').matches, low = touch ? Math.min(h, innerHeight * 0.5) - 20 : innerHeight - 100;
+  const s = Math.max(v.s, 0.8), k = s / v.s, cx = v.x + px * v.s, cy = v.y + py * v.s;
+  let X = cx, Y = cy;
+  X = Math.max(z.w * s / 2 + 16, Math.min(innerWidth - z.w * s / 2 - 16, X));
+  Y = Math.max(120, Math.min(low - z.h * s, Y));
+  if (k !== 1 || X !== cx || Y !== cy) gmGo({ s, x: X - px * s, y: Y - py * s });
+}
+
+// ── Changes ──
+const gmId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const dayPlus = n => dateStr(-n);
+function gmAdd(parent) {
+  if (GM.edit) gmCommit();
+  const p = node(parent); if (!p) return;
+  const snap = gmSnap(), id = gmId();
+  GM.nodes[id] = { id, kind: isGoal(p) && level(p) !== 'goal' ? 'goal' : 'task', text: '', parent, kids: [] };
+  if (level(GM.nodes[id]) === 'goal') GM.nodes[id].week = planWeek();
+  if (!p.kids.length) delete p.done;
+  p.kids.push(id);
+  gmEdit(id, snap);
+}
+function gmNewTree() {
+  if (GM.edit) gmCommit();
+  const snap = gmSnap(), id = gmId(), v = GM.view, s = Math.max(v.s, 0.8);
+  // Beside the other trees when the middle of the screen is taken
+  let x = (innerWidth / 2 - v.x) / v.s, y = (innerHeight * 0.3 - v.y) / v.s;
+  const boxes = roots().map(n => gmBounds(under(n.id)));
+  const hit = () => boxes.some(b => x + 140 > b.l && x - 140 < b.r && y + 150 > b.t && y < b.b);
+  if (hit()) { x = Math.max(...boxes.map(b => b.r)) + 190; y = Math.min(...boxes.map(b => b.t)); }
+  GM.nodes[id] = { id, kind: 'goal', big: true, text: '', parent: null, kids: [], x, y, start: TODAY, due: dayPlus(90) };
+  gmEdit(id, snap);
+}
+function gmEdit(id, snap) {
+  GM.edit = { id, fresh: !!snap, snap: snap || gmSnap() };
+  GM.sel = id; GM.hover = null;
+  gmPaint();
+  const ta = GM.els[id].querySelector('textarea');
+  GM.edit.ta = ta; // redrawing removes the old field, and that blur is not a finish
+  ta.focus({ preventScroll: true }); ta.select();
+  ta.addEventListener('input', () => gmMeasure(true));
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); gmCommit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); gmCommit(true); }
+  });
+  ta.addEventListener('blur', () => { if (GM.edit?.ta === ta && ta.isConnected && document.hasFocus()) gmCommit(); });
+  gmReveal(id);
+}
+function gmCommit(cancel) {
+  const e = GM.edit; if (!e) return;
+  const n = node(e.id); if (!n) { GM.edit = null; gmPaint(); return; }
+  const text = GM.els[e.id].querySelector('textarea').value.trim().replace(/\s+/g, ' ');
+  GM.edit = null;
+  if (e.fresh && (cancel || !text)) { GM.sel = n.parent; gmDetach(e.id); delete GM.nodes[e.id]; gmPaint(); return; }
+  if (cancel || !text || text === n.text) { gmPaint(); return; }
+  const before = JSON.parse(gmSnap());
+  if (e.fresh) {
+    const p = before[n.parent];
+    if (p) { p.kids = p.kids.filter(k => k !== e.id); if (JSON.parse(e.snap)[n.parent]?.done) p.done = true; }
+    delete before[e.id];
+  }
+  n.text = text;
+  gmChanged(e.fresh ? `Added ${quoted(n)}` : 'Renamed', JSON.stringify(before));
+}
+function gmDetach(id) { const p = node(node(id).parent); if (p) p.kids = p.kids.filter(k => k !== id); node(id).parent = null; }
+function gmTick(id) {
+  const snap = gmSnap(), n = node(id), on = !finished(n);
+  setDone(id, on);
+  if (on) { playCheck(); const c = GM.els[id].querySelector('.check-circle'); if (c) burstFrom(c); }
+  gmChanged(on ? 'Ticked off' : 'Back on the list', snap);
+}
+function gmDelete(id) {
+  const snap = gmSnap(), ids = under(id), name = quoted(node(id));
+  gmDetach(id); ids.forEach(k => delete GM.nodes[k]);
+  GM.sel = GM.hover = null;
+  gmChanged(ids.length > 1 ? `Deleted ${name} and ${ids.length - 1} under it` : `Deleted ${name}`, snap);
+}
+const gmTakes = (to, id) => to !== id && (isGoal(node(to)) || !isGoal(node(id))) && !above(to).includes(id);
+function gmAttach(id, to, x) {
+  const snap = gmSnap(), n = node(id), p = node(to), same = n.parent === to;
+  const before = p.kids.join();
+  gmDetach(id); delete n.x; delete n.y;
+  if (n.big) { delete n.big; delete n.start; delete n.due; }
+  n.parent = to;
+  let i = x === undefined ? p.kids.length : p.kids.filter(k => (GM.pos[k]?.[0] ?? -1e9) < x).length;
+  p.kids.splice(i, 0, id);
+  if (same && p.kids.join() === before) { gmPaint(); return; }
+  gmChanged(same ? '' : `Moved to ${quoted(p)}`, snap);
+}
+function gmLoose(id, x, y) {
+  const snap = gmSnap(), n = node(id), was = n.parent;
+  gmDetach(id); n.x = x; n.y = y;
+  gmChanged(was ? `${quoted(n)} is loose` : '', snap);
+}
+function gmMoveMenu(id) {
+  const dlg = $g('gm-menu'), n = node(id);
+  const opts = roots().sort((a, b) => a.x - b.x).flatMap(r => seen(r.id)).filter(k => k !== n.parent && gmTakes(k, id) && (isGoal(node(k)) || isGoal(n) === false));
+  dlg.innerHTML = `<h2 id="gm-menu-title">Move ${esc(quoted(n))} to</h2><div class="board-choices">${opts.map(k => {
+    const up = above(k).slice(1).reverse().map(a => node(a).text).join(' › ');
+    return `<button type="button" data-to="${k}">${esc(node(k).text)}${up ? `<small>${esc(up)}</small>` : ''}</button>`; }).join('')}${n.parent ? '<button type="button" data-to="">Keep it loose</button>' : ''}</div><button class="quiet-btn" type="button" data-to="cancel">Cancel</button>`;
+  dlg.onclick = e => {
+    const b = e.target.closest('[data-to]');
+    if (!b) { if (e.target === dlg) dlg.close(); return; }
+    dlg.close();
+    if (b.dataset.to === 'cancel') return;
+    if (b.dataset.to) gmAttach(id, b.dataset.to);
+    else { const t = gmBounds(under(rootOf(id))); gmLoose(id, GM.pos[id][0], t.b + 40); }
+    if (GM.to[id]) gmReveal(id);
+  };
+  dlg.showModal();
+}
+gmTools.addEventListener('pointerdown', e => { if (!e.target.closest('input')) e.preventDefault(); }); // keeps the text field open
+gmTools.addEventListener('click', e => {
+  const act = e.target.closest('[data-tool]')?.dataset.tool, id = GM.sel; if (!act) return;
+  if (act === 'add') gmAdd(id);
+  if (act === 'past') { if (!GM.past.delete(id)) GM.past.add(id); gmPaint(); }
+  if (act === 'rename') gmEdit(id);
+  if (act === 'tick') gmTick(id);
+  if (act === 'move') gmMoveMenu(id);
+  if (act === 'delete') gmDelete(id);
+  if (act === 'today') { const snap = gmSnap(), n = node(id); if (n.today) delete n.today; else n.today = true; gmChanged(n.today ? 'Added to Today' : 'Taken off Today', snap); }
+  if (act === 'swap') {
+    const n = node(id), v = GM.els[id].querySelector('textarea').value, { snap } = GM.edit;
+    GM.edit = null; n.kind = isGoal(n) ? 'task' : 'goal'; if (level(n) === 'goal') n.week = planWeek(); else delete n.week; n.text = v; gmEdit(id, snap);
+    const ta = GM.els[id].querySelector('textarea'); ta.setSelectionRange(v.length, v.length);
+  }
+});
+gmTools.addEventListener('click', e => { if (e.target.id === 'gm-due') try { e.target.showPicker(); } catch {} });
+gmTools.addEventListener('change', e => {
+  if (e.target.id !== 'gm-due' || !e.target.value) return;
+  const snap = gmSnap(); node(GM.sel).due = e.target.value; gmChanged('Deadline changed', snap);
+});
+
+// ── Fingers and mouse ──
+const pts = new Map();
+let press = null, pinch = null, moved = false;
+const HOLD_MS = 350;
+gmView.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target.closest('textarea')) return;
+  if (GM.edit) gmCommit();
+  cancelAnimationFrame(gmFly);
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 1) moved = false;
+  if (pts.size === 2) {
+    clearTimeout(press?.timer); if (GM.drag) gmDrop(true); press = null; moved = true;
+    const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+    return;
+  }
+  const id = e.target.closest('[data-act="add"]') ? null : e.target.closest('.gn')?.dataset.id;
+  press = { id, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', v: { ...GM.view } };
+  if (id && press.touch) press.timer = setTimeout(() => { if (press) { moved = true; navigator.vibrate?.(10); gmLift(press.id, press.x, press.y); } }, HOLD_MS);
+});
+addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && pts.size >= 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    GM.view.x += x - pinch.x; GM.view.y += y - pinch.y;
+    gmZoom(d / pinch.d, x, y); pinch = { d, x, y }; return;
+  }
+  if (GM.drag) { gmDragTo(e.clientX, e.clientY); return; }
+  if (!press) return;
+  const dx = e.clientX - press.x, dy = e.clientY - press.y;
+  if (!moved && Math.hypot(dx, dy) < (press.touch ? 9 : 5)) return;
+  clearTimeout(press.timer);
+  if (!moved && press.id && !press.touch) { moved = true; gmLift(press.id, press.x, press.y); gmDragTo(e.clientX, e.clientY); return; }
+  moved = true;
+  gmView.classList.add('panning');
+  GM.view = { s: GM.view.s, x: press.v.x + dx, y: press.v.y + dy };
+  gmDraw();
+});
+function gmUp(e) {
+  if (!pts.delete(e.pointerId)) return;
+  clearTimeout(press?.timer);
+  if (GM.drag) gmDrop(e.type === 'pointercancel');
+  if (pinch) {
+    pinch = null;
+    // One finger left after a pinch goes on moving the board
+    if (pts.size === 1) { const [p] = pts.values(); press = { id: null, x: p[0], y: p[1], touch: true, v: { ...GM.view } }; return; }
+  }
+  if (pts.size) return;
+  press = null; gmView.classList.remove('panning');
+  if (moved) gmStore();
+}
+addEventListener('pointerup', gmUp); addEventListener('pointercancel', gmUp);
+gmView.addEventListener('contextmenu', e => { if (e.target.closest('.gn')) e.preventDefault(); });
+gmView.addEventListener('click', e => {
+  if (moved) { moved = false; return; } // that was a drag
+  const el = e.target.closest('.gn'), id = el?.dataset.id, act = e.target.closest('[data-act]')?.dataset.act;
+  if (e.target.closest('textarea')) return;
+  if (!id) { gmPick(null); return; }
+  if (act === 'add') return gmAdd(id);
+  if (act === 'tick') return gmTick(id);
+  if (node(id).big && (GM.sel !== id || GM.view.s < 0.8)) { gmPick(id); gmToTree(id); return; }
+  if (GM.sel === id) gmEdit(id); else gmPick(id);
+});
+gmView.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse' || GM.drag || press) return;
+  const id = e.target.closest('.gn')?.dataset.id || null;
+  if (id !== GM.hover) { GM.hover = id; gmDraw(); }
+});
+gmView.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (GM.drag) return;
+  const step = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+  gmZoom(Math.exp(-Math.max(-120, Math.min(120, step)) * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY);
+}, { passive: false });
+
+function gmLift(id, x, y) {
+  const n = node(id); if (!n) return;
+  if (GM.view.s < FAR && !n.big) return;
+  cancelAnimationFrame(gmAnim); GM.pos = GM.to;
+  GM.hover = null;
+  GM.drag = { id, set: new Set(under(id)), root: !!n.big, sx: x, sy: y, vx: GM.view.x, vy: GM.view.y, dx: 0, dy: 0, aim: null, px: x, py: y };
+  gmEl.classList.add('dragging'); gmTools.hidden = true;
+  for (const k in GM.els) {
+    GM.els[k].classList.remove('sel');
+    if (GM.drag.set.has(k)) GM.els[k].classList.add('held');
+    else if (!n.big && isGoal(node(k)) && gmTakes(k, id)) GM.els[k].classList.add('can');
+  }
+  gmEdge(); gmDragTo(x, y);
+}
+function gmDragTo(x, y) {
+  const d = GM.drag, v = GM.view; d.px = x; d.py = y;
+  if (!d.root) {
+    const wx = (x - v.x) / v.s, wy = (y - v.y) / v.s, reach = Math.max(40, 34 / v.s);
+    let best = null, gap = reach;
+    for (const k in GM.pos) {
+      if (d.set.has(k)) continue;
+      const [cx, cy] = GM.pos[k], z = GM.size[k], ox = Math.max(0, Math.abs(wx - cx) - z.w / 2), oy = Math.max(0, cy - wy, wy - cy - z.h), g = Math.hypot(ox, oy);
+      if (g >= gap) continue;
+      // Beside a task means beside it; only right on top of it means under it
+      const to = isGoal(node(k)) || (g === 0 && Math.abs(wx - cx) < 26 && gmTakes(k, d.id)) ? k : node(k).parent;
+      if (to && !d.set.has(to) && gmTakes(to, d.id)) { best = to; gap = g; }
+    }
+    if (best !== d.aim) { d.aim = best; for (const k in GM.els) GM.els[k].classList.toggle('aim', k === best); }
+  }
+  d.dx = (x - d.sx - (v.x - d.vx)) / v.s; d.dy = (y - d.sy - (v.y - d.vy)) / v.s;
+  if (d.aim) d.dy = Math.max(d.dy, GM.pos[d.aim][1] + GM.size[d.aim].h + 24 - GM.pos[d.id][1]); // hangs under its target, which stays readable
+  gmDraw();
+}
+// The board moves along when a node is held at the edge of the screen
+function gmEdge() {
+  const d = GM.drag; if (!d) return;
+  const E = 44, push = (p, max) => p < E ? (E - p) / 5 : p > max - E ? (max - E - p) / 5 : 0;
+  const mx = push(d.px, innerWidth), my = push(d.py, innerHeight);
+  if ((mx || my) && (d.dx || d.dy)) { GM.view.x += mx; GM.view.y += my; gmDragTo(d.px, d.py); }
+  requestAnimationFrame(gmEdge);
+}
+function gmDrop(cancel) {
+  const d = GM.drag, n = node(d.id); GM.drag = null;
+  gmEl.classList.remove('dragging');
+  const at = [GM.pos[d.id][0] + d.dx, GM.pos[d.id][1] + d.dy];
+  GM.pos = { ...GM.pos };
+  if (!cancel) for (const k of d.set) if (GM.pos[k]) GM.pos[k] = [GM.pos[k][0] + d.dx, GM.pos[k][1] + d.dy];
+  if (cancel || Math.hypot(d.dx, d.dy) * GM.view.s < 4) { gmPaint(); return; }
+  if (d.aim) gmAttach(d.id, d.aim, at[0]);
+  else gmLoose(d.id, at[0], at[1]);
+}
+
+// ── Opening and closing ──
+function openGoals() {
+  closeGroceries(); closeRecipes(); closeMobHabits();
+  document.body.classList.remove('board-open');
+  document.body.classList.add('goals-open');
+  todayToGoals();
+  const first = !GM.view;
+  GM.view ||= { x: 0, y: 0, s: 1 };
+  gmPaint(true);
+  if (first) gmFitAll(true);
+  riseIn(gmEl);
+  $g('gm-title').focus({ preventScroll: true });
+}
+function closeGoals() {
+  if (GM.edit) gmCommit();
+  GM.sel = GM.hover = null;
+  gmStore();
+  document.body.classList.remove('goals-open');
+  render();
+  riseIn(document.querySelector('.page'));
+}
+$g('goals-open').addEventListener('click', openGoals);
+$g('mob-goals-btn').addEventListener('click', openGoals);
+$g('gm-close').addEventListener('click', closeGoals);
+$g('gm-fit').addEventListener('click', () => { gmPick(null); gmFitAll(); });
+$g('gm-in').addEventListener('click', () => gmZoom(1.35, undefined, undefined, true));
+$g('gm-out').addEventListener('click', () => gmZoom(1 / 1.35, undefined, undefined, true));
+$g('gm-new').addEventListener('click', gmNewTree);
+addEventListener('resize', () => { if (document.body.classList.contains('goals-open')) gmDraw(); });
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('goals-open') || $g('gm-menu').open) return;
+  const typing = e.target.matches('input, textarea');
+  if (GM.edit && typing) return; // the field has its own Enter and Escape
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.sel) gmPick(null); else closeGoals(); return; }
+  if (typing) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && gmHistory.length) { e.preventDefault(); gmRestore(gmHistory.pop()); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && GM.sel) { e.preventDefault(); gmDelete(GM.sel); }
+  if ('fn'.includes(e.key)) e.stopImmediatePropagation(); // the day page's shortcuts
+}, true);
+try { GM.view = JSON.parse(localStorage.getItem(GM_KEY)); } catch {}
+todayToGoals();
 </script>
 
 </body>
