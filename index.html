@@ -2490,11 +2490,14 @@
     .gn textarea:focus-visible { outline: none; }
 
     /* + on a node */
-    .gn .gn-add { position: absolute; left: 50%; top: 100%; width: 20px; height: 20px; margin: 2px 0 0 -10px; border-radius: 50%; border: 1.5px dashed var(--muted); background: var(--bg); color: var(--soft); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; cursor: pointer; z-index: 2; }
+    .gn .gn-add { position: absolute; left: 50%; top: 100%; width: 20px; height: 20px; margin: 2px 0 0 -10px; border-radius: 50%; background: var(--bg); color: var(--soft); opacity: 0; pointer-events: none; cursor: pointer; z-index: 2; }
     .gn .gn-add::after { content: ''; position: absolute; inset: -6px -12px -10px; }
-    .gn .gn-add:hover { border-color: var(--accent); color: var(--accent); }
+    .gn .gn-add svg { display: block; }
+    .gn .gn-add circle { stroke: var(--muted); }
+    .gn .gn-add:hover { color: var(--accent); }
+    .gn .gn-add:hover circle { stroke: currentColor; }
     .gn .gn-add:focus-visible { opacity: 1; pointer-events: auto; }
-    @media (hover: hover) and (pointer: fine) { .gn:hover:not(.sel) .gn-add { opacity: 1; pointer-events: auto; } }
+    @media (hover: hover) and (pointer: fine) { .gn:hover .gn-add { opacity: 1; pointer-events: auto; } .gm:not(.dragging) .gn .gn-text { cursor: text; } }
     .gm.dragging .gn-add, .gn.editing .gn-add, .gm.far .gn-add { opacity: 0 !important; pointer-events: none !important; }
     .gn:hover, .gn.sel { z-index: 3; }
 
@@ -2507,9 +2510,14 @@
     /* From far away: only the big goals */
     .gm.far .gn:not(.big), .gm.far .gm-lines { opacity: 0; pointer-events: none; }
 
-    .gm-tools { position: absolute; left: 0; top: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; }
+    .gm-tools { position: absolute; left: 0; top: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; width: max-content; max-width: calc(100vw - 16px); }
     .gm-tools[hidden] { display: none; }
-    .gm-tools > div { display: flex; }
+    /* The right-click menu */
+    .gm-tools.ctx { align-items: stretch; min-width: 168px; padding: 5px; box-shadow: 0 8px 24px rgba(0,0,0,0.16); }
+    .gm-tools.ctx .quiet-btn { display: flex; align-items: center; width: 100%; min-height: 32px; padding: 0 10px; border-radius: 5px; text-align: left; }
+    .gm-tools.ctx .quiet-btn:is(:hover, :focus-visible, :focus-within) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); outline: none; }
+    .gm-tools.ctx p { padding: 4px 10px 5px; }
+    .gm-tools > div { display: flex; flex-wrap: wrap; justify-content: center; }
     .gm-tools .quiet-btn { font-size: 13px; text-decoration: none; padding: 0 9px; min-height: 36px; white-space: nowrap; }
     .gm-tools .quiet-btn:hover { color: var(--accent); }
     .gm-tools p { font-size: 12px; color: var(--soft); padding: 0 9px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -7795,7 +7803,9 @@ const GM_KEY = 'daily-goals-view';
 const GM = { get nodes() { return state.goalTree; }, set nodes(v) { state.goalTree = v; }, view: null, past: new Set(), sel: null, edit: null, hover: null, drag: null, pos: {}, size: {} };
 const $g = id => document.getElementById(id);
 const gmEl = $g('gm'), gmView = $g('gm-view'), gmWorld = $g('gm-world'), gmLines = $g('gm-lines'), gmNodes = $g('gm-nodes'), gmTools = $g('gm-tools');
-const PLUS_SVG = '<svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0V10M0 5H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+// The ring and the plus are one drawing: as a border and an icon they are rounded to
+// the screen's pixels apart from each other, which leaves the plus off center
+const PLUS_SVG = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="9.2" stroke-dasharray="2.2 2.617" stroke-linecap="butt"/><path d="M10 6V14M6 10H14"/></svg>';
 const FAR = 0.56; // below this only the big goals show
 
 // A goal under a project belongs to a week. One added on the weekend is for the
@@ -7958,10 +7968,7 @@ function toggleDone(id, on) {
 
 // ── Drawing ──
 const todayLabel = n => { const d = dayCopy(n.id)?.day; return !d || d === TODAY ? 'Today' : shortDay(d); };
-function goalWeek(n, t) {
-  const now = weekStartDate(TODAY), when = !n.week || n.week < now ? '' : n.week === now ? 'this week' : 'next week', count = t.all ? `${t.done}/${t.all}` : '';
-  return count ? `${count} ${when}` : when.replace(/^./, c => c.toUpperCase()) || '0/0';
-}
+const goalCount = (n, t) => n.kids.length && t.all ? `${t.done}/${t.all}` : n.done ? 'Done' : '';
 function gmNodeHtml(n) {
   const lv = level(n), done = finished(n), t = isGoal(n) ? tally(n.id) : null, edit = GM.edit?.id === n.id;
   const text = edit
@@ -7971,8 +7978,8 @@ function gmNodeHtml(n) {
   if (lv === 'big') {
     const ok = onTrack(n);
     inner = `${text}<span class="gn-pct">${t.pct}%</span><div class="progress-wrap"><div class="progress-bar" style="width:${t.pct}%"></div></div><small>${dueLabel(n.due)} · ${t.pct === 100 ? 'Done' : ok ? 'On track' : '<span class="late">Behind</span>'}</small>`;
-  } else if (lv === 'project') inner = `${text}<small>${t.pct}%</small>`;
-  else if (lv === 'goal') inner = `${text}<small>${goalWeek(n, t)}</small>`;
+  } else if (lv === 'project') inner = `${text}<small>${t.pct}%${n.due ? ` \u00B7 <span${n.due < TODAY && !done ? ' class="late"' : ''}>${dueLabel(n.due)}</span>` : ''}</small>`;
+  else if (lv === 'goal') inner = `${text}${goalCount(n, t) ? `<small>${goalCount(n, t)}</small>` : ''}`;
   else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${n.today ? `<small>${todayLabel(n)}</small>` : ''}`;
   const cls = ['gn', lv, !isGoal(n) && done && 'done', n.today && 'today', GM.sel === n.id && 'sel', edit && 'editing'].filter(Boolean).join(' ');
   return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div></div>`;
@@ -8088,10 +8095,46 @@ function gmDraw() {
   gmPlaceTools();
 }
 
-// ── The small toolbar over the picked node ──
+// ── The menu of a node ──
+// With a mouse: right-click for the menu, click a name to rename it, hover for the +.
+// A finger has neither, so there a tap brings up a small toolbar with all of it.
+GM.touch = matchMedia('(pointer: coarse)').matches; // what was used last
+GM.ctx = null; // where the right-click menu is open
+// A big goal always has a deadline; a project can have one
+const dueField = n => n.big || level(n) === 'project' ? `<label class="quiet-btn gm-date">${n.due || n.big ? 'Deadline' : 'Set a deadline'}<input type="date" id="gm-due" aria-label="Deadline" value="${n.due || ''}"></label>` : '';
+const canClearDue = n => !n.big && !!n.due && level(n) === 'project';
+function setDue(id, due) {
+  const snap = gmSnap(), n = node(id);
+  if (due) n.due = due; else if (!n.big) delete n.due; else return;
+  gmCloseMenu(); gmChanged(due ? 'Deadline changed' : 'Deadline removed', snap);
+}
+function gmMenuHtml(n) {
+  const t = tally(n.id), b = (act, label) => `<button class="quiet-btn" type="button" role="menuitem" data-tool="${act}">${label}</button>`;
+  return `${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done</p>` : ''}${
+    dueField(n)}${canClearDue(n) ? b('nodue', 'Remove deadline') : ''}${
+    n.big ? '' : isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Take off Today' : 'Add to Today')}${
+    n.kids.some(k => gone(node(k))) ? b('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
+    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}`;
+}
+function gmOpenMenu(id, x, y) {
+  GM.sel = id; GM.hover = null; GM.ctx = { x, y };
+  gmToolbar(); gmDraw();
+  gmTools.querySelector('button, input')?.focus({ preventScroll: true });
+}
+function gmCloseMenu() {
+  if (!GM.ctx) return;
+  const id = GM.sel, inside = gmTools.contains(document.activeElement);
+  GM.ctx = GM.sel = null;
+  gmToolbar(); gmDraw();
+  if (inside) GM.els[id]?.querySelector('.gn-text')?.focus({ preventScroll: true });
+}
 function gmToolbar() {
   const n = GM.sel && node(GM.sel);
-  if (!n || GM.drag) { gmTools.hidden = true; return; }
+  if (!n || GM.edit) GM.ctx = null;
+  gmTools.classList.toggle('ctx', !!GM.ctx);
+  if (GM.ctx) gmTools.setAttribute('role', 'menu'); else gmTools.removeAttribute('role');
+  if (!n || GM.drag || !(GM.edit || GM.ctx || GM.touch)) { gmTools.hidden = true; return; }
+  if (GM.ctx) { gmTools.innerHTML = gmMenuHtml(n); gmTools.hidden = false; gmPlaceTools(); return; }
   const b = (act, label) => `<button class="quiet-btn" type="button" data-tool="${act}">${label}</button>`;
   if (GM.edit) {
     const swap = GM.edit.fresh && n.parent && isGoal(node(n.parent));
@@ -8101,14 +8144,19 @@ function gmToolbar() {
   }
   const t = tally(n.id);
   gmTools.innerHTML = `<div>${b('add', '+ Add')}${b('rename', 'Rename')}${
-    n.big ? `<label class="quiet-btn gm-date">Deadline<input type="date" id="gm-due" value="${n.due}"></label>` :
+    dueField(n).replace('Set a deadline', 'Deadline')}${n.big ? '' :
     isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Off list' : 'Today')}${
-    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}</p>` : ''}`;
+    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}${canClearDue(n) ? ' <button class="quiet-btn" type="button" data-tool="nodue">Remove deadline</button>' : ''}</p>` : ''}`;
   gmTools.hidden = false;
   gmPlaceTools();
 }
 function gmPlaceTools() {
   if (gmTools.hidden || !GM.pos[GM.sel]) return;
+  if (GM.ctx) {
+    const fit = (at, size, max) => Math.max(8, at + size > max - 8 ? at - size : at);
+    gmTools.style.transform = `translate(${fit(GM.ctx.x, gmTools.offsetWidth, innerWidth)}px, ${fit(GM.ctx.y, gmTools.offsetHeight, innerHeight)}px)`;
+    return;
+  }
   const { x, y, s } = GM.view, [px, py] = GM.pos[GM.sel], w = gmTools.offsetWidth, h = gmTools.offsetHeight;
   const tx = Math.max(8, Math.min(innerWidth - w - 8, x + px * s - w / 2));
   // Under a leaf, above anything with branches
@@ -8228,9 +8276,11 @@ function gmCommit(cancel) {
   const n = node(e.id); if (!n) { GM.edit = null; gmPaint(); return; }
   const text = GM.els[e.id].querySelector('textarea').value.trim().replace(/\s+/g, ' ');
   GM.edit = null;
+  if (!GM.touch) GM.sel = null; // or a later Backspace would delete it
   if (e.fresh && (cancel || !text)) {
     const up = node(n.parent);
-    GM.sel = n.parent; gmDetach(e.id); delete GM.nodes[e.id];
+    if (GM.touch) GM.sel = n.parent;
+    gmDetach(e.id); delete GM.nodes[e.id];
     if (up && JSON.parse(e.snap)[up.id]?.done) up.done = true;
     gmPaint(); return;
   }
@@ -8291,12 +8341,27 @@ function gmMoveMenu(id) {
   };
   dlg.showModal();
 }
+gmEl.addEventListener('pointerdown', e => {
+  GM.touch = e.pointerType === 'touch';
+  if (!GM.ctx || gmTools.contains(e.target)) return;
+  gmCloseMenu();
+  if (e.button === 0 && gmView.contains(e.target)) { e.stopPropagation(); used = true; } // this click only closes the menu
+}, true);
+gmTools.addEventListener('keydown', e => {
+  if (!GM.ctx || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  const all = [...gmTools.querySelectorAll('button, input')], i = all.indexOf(document.activeElement);
+  all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+});
+gmTools.addEventListener('contextmenu', e => { if (GM.ctx) e.preventDefault(); });
 gmTools.addEventListener('pointerdown', e => { if (!e.target.closest('input')) e.preventDefault(); }); // keeps the text field open
 gmTools.addEventListener('click', e => {
   const act = e.target.closest('[data-tool]')?.dataset.tool, id = GM.sel; if (!act) return;
+  gmCloseMenu();
   if (act === 'add') gmAdd(id);
   if (act === 'past') { if (!GM.past.delete(id)) GM.past.add(id); gmPaint(); }
   if (act === 'rename') gmEdit(id);
+  if (act === 'nodue') setDue(id, '');
   if (act === 'tick') gmTick(id);
   if (act === 'move') gmMoveMenu(id);
   if (act === 'delete') gmDelete(id);
@@ -8309,8 +8374,7 @@ gmTools.addEventListener('click', e => {
 });
 gmTools.addEventListener('click', e => { if (e.target.id === 'gm-due') try { e.target.showPicker(); } catch {} });
 gmTools.addEventListener('change', e => {
-  if (e.target.id !== 'gm-due' || !e.target.value) return;
-  const snap = gmSnap(); node(GM.sel).due = e.target.value; gmChanged('Deadline changed', snap);
+  if (e.target.id === 'gm-due') setDue(GM.sel, e.target.value);
 });
 
 // ── Fingers and mouse ──
@@ -8318,7 +8382,7 @@ const pts = new Map();
 let press = null, pinch = null, moved = false, used = false;
 const HOLD_MS = 350;
 gmView.addEventListener('pointerdown', e => {
-  if (e.button > 0 || e.target.closest('textarea')) return;
+  if (e.button > 0 || (e.ctrlKey && e.pointerType === 'mouse') || e.target.closest('textarea')) return; // Control-click is a right click on a Mac
   const aimed = GM.edit && { id: e.target.closest('.gn')?.dataset.id, act: e.target.closest('[data-act]')?.dataset.act };
   if (GM.edit) gmCommit(); // draws the board again, so the browser's own click would miss
   used = false;
@@ -8369,7 +8433,16 @@ function gmUp(e) {
   if (aimed) { used = true; gmTap(aimed.id, aimed.act); }
 }
 addEventListener('pointerup', gmUp); addEventListener('pointercancel', gmUp);
-gmView.addEventListener('contextmenu', e => { if (e.target.closest('.gn')) e.preventDefault(); });
+gmView.addEventListener('contextmenu', e => {
+  const id = e.target.closest('.gn')?.dataset.id;
+  if (!id || e.target.closest('textarea')) return;
+  e.preventDefault();
+  if (GM.touch || GM.drag) return;
+  if (GM.edit) gmCommit();
+  if (!node(id)) return;
+  const r = GM.els[id].getBoundingClientRect(); // the keyboard's menu key has no place of its own
+  gmOpenMenu(id, e.clientX || r.left + r.width / 2, e.clientY || r.bottom);
+});
 gmView.addEventListener('click', e => {
   if (moved) { moved = false; return; } // that was a drag
   if (used && e.detail) { used = false; return; }
@@ -8380,6 +8453,7 @@ function gmTap(id, act) {
   if (!id || !node(id)) { gmPick(null); return; }
   if (act === 'add') return gmAdd(id);
   if (act === 'tick') return gmTick(id);
+  if (!GM.touch && act === 'pick' && !isFar(GM.view.s)) return gmEdit(id);
   if (node(id).big && (GM.sel !== id || GM.view.s < 0.8)) { gmPick(id); gmToTree(id); return; }
   if (GM.sel === id) gmEdit(id); else gmPick(id);
 }
@@ -8391,6 +8465,7 @@ gmView.addEventListener('pointerover', e => {
 gmView.addEventListener('wheel', e => {
   e.preventDefault();
   if (GM.drag) return;
+  gmCloseMenu();
   const step = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
   gmZoom(Math.exp(-Math.max(-120, Math.min(120, step)) * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY);
 }, { passive: false });
@@ -8468,7 +8543,7 @@ function openGoals() {
 }
 function closeGoals() {
   if (GM.edit) gmCommit();
-  GM.sel = GM.hover = null;
+  GM.sel = GM.hover = GM.ctx = null;
   gmStore();
   document.body.classList.remove('goals-open');
   render();
@@ -8486,10 +8561,10 @@ document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('goals-open') || $g('gm-menu').open) return;
   const typing = e.target.matches('input, textarea');
   if (GM.edit && typing) return; // the field has its own Enter and Escape
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.sel) gmPick(null); else closeGoals(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.ctx) gmCloseMenu(); else if (GM.sel) gmPick(null); else closeGoals(); return; }
   if (typing) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && gmHistory.length) { e.preventDefault(); gmRestore(gmHistory.pop()); }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && GM.sel) { e.preventDefault(); gmDelete(GM.sel); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && GM.sel && !GM.ctx) { e.preventDefault(); gmDelete(GM.sel); }
   if ('fn'.includes(e.key)) e.stopImmediatePropagation(); // the day page's shortcuts
 }, true);
 try { GM.view = JSON.parse(localStorage.getItem(GM_KEY)); } catch {}
