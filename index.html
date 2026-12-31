@@ -1026,7 +1026,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 2px 0 6px 42px;
+      padding: 2px 0 6px 26px;
       border-bottom: 1px solid var(--border);
     }
     .sidebar-habit-dots { display: flex; gap: 3px; }
@@ -1043,7 +1043,7 @@
     .habits-day-header {
       display: flex;
       gap: 3px;
-      padding: 4px 0 4px 42px;
+      padding: 4px 0 4px 26px;
       border-top: 1px solid var(--border);
     }
     .habits-day-header span {
@@ -1095,14 +1095,8 @@
     }
     .sidebar-add-habit::placeholder { color: var(--faint); }
 
-    .habit-drag-handle {
-      color: var(--faint);
-      cursor: grab;
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .habit-drag-handle:hover { color: var(--muted); }
+    .drag-any { cursor: grab; -webkit-user-select: none; user-select: none; }
+    body.dragging-any, body.dragging-any * { cursor: grabbing !important; }
     .habit-item.habit-dragging {
       background: var(--surface);
       border-radius: 6px;
@@ -1189,33 +1183,6 @@
       background: color-mix(in srgb, var(--accent) 6%, transparent);
     }
 
-    .card-handle {
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: grab;
-      color: var(--faint);
-      font-size: 14px;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-user-drag: none;
-      transition: color 0.15s;
-      margin-bottom: 2px;
-      position: relative;
-    }
-    .card:hover .card-handle { color: var(--muted); }
-    .card-handle:active { cursor: grabbing; }
-    /* The 6-dot icon is purely decorative -- keep it out of hit-testing so
-       touches never resolve to the <svg> itself. Safari has its own native
-       drag-image gesture for image-like elements (separate from text
-       selection/callout) that isn't fully suppressed by -webkit-user-drag
-       alone on some versions, causing a visual stutter when a scroll starts
-       right on the icon; routing every touch to the parent div sidesteps it. */
-    .card-handle svg { pointer-events: none; -webkit-user-drag: none; }
-
     /* Notes are edited in a contenteditable that draws list markers itself, so
        "- " lines read as real bullets with a hanging indent while they are
        being typed rather than only after the field loses focus. See
@@ -1258,12 +1225,6 @@
       user-select: none;
     }
     .rn-line[data-list="number"]::before { width: 22px; }
-
-    /* On a pointer device the handle stays out of the way until the card is hovered */
-    @media (hover: hover) and (pointer: fine) {
-      .card-handle { opacity: 0; transition: opacity 0.15s, color 0.15s; }
-      .card:hover .card-handle { opacity: 1; }
-    }
 
     .card-placeholder {
       border: 2px dashed var(--faint);
@@ -2137,8 +2098,6 @@
     .board-progress small { font-size: 13px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .board-card[data-status="doing"] .bar, .board-card[data-status="ideas"] .bar { background: color-mix(in srgb, var(--text) 14%, transparent); }
     .board-note { font-size: 13px; line-height: 1.4; margin-top: 4px; color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
-    .board-card .card-handle { position: absolute; top: 0; left: 0; right: 0; height: 18px; margin: 0; opacity: 0; transition: opacity 0.15s; }
-    .board-card:hover .card-handle { opacity: 1; }
     .board-main { cursor: pointer; border-radius: 4px; }
     .board-name { font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
     .board-step { font-size: 13px; line-height: 1.4; margin-top: 4px; color: var(--soft); overflow-wrap: anywhere; }
@@ -2426,13 +2385,11 @@
     @media (pointer: coarse) {
       body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
-      .todo-drag-handle, .habit-drag-handle, .add-row-spacer { display: none; }
+      .todo-drag-handle, .add-row-spacer { display: none; }
       .add-hint { padding-left: 30px; }
-      .habits-day-header, .sidebar-habit-meta { padding-left: 26px; }
     }
     @media (pointer: coarse) and (max-width: 960px) {
       .card { padding-top: 14px; }
-      .card-handle { display: none; }
       .card-title, .card-notes { -webkit-user-select: none; user-select: none; }
     }
     /* ── Goals: a board of goal trees ────────────────────────────────
@@ -4356,7 +4313,6 @@ function renderHabitsInto(el) {
     return `
       <div class="habit-item" data-habit="${esc(name)}">
         <div class="sidebar-habit-row">
-          <div class="habit-drag-handle">${DRAG_SVG}</div>
           <div class="check-square${todayDone ? ' done' : ''}" data-habit="${esc(name)}">${CHECK_SVG}</div>
           <span class="sidebar-habit-name" title="${esc(name)}">${esc(name)}</span>
           <span class="sidebar-week-rate"${isPerWeek ? ' title="this week"' : ''}>${wr}/${wt}</span>
@@ -4402,7 +4358,7 @@ function renderHabitsInto(el) {
   });
 
   el.querySelectorAll('.habit-item').forEach(item =>
-    wireDrag(item, item.querySelector('.habit-drag-handle'), e => startHabitDrag(e, item)));
+    wireDrag(item, null, e => startHabitDrag(e, item)));
 
   el.querySelectorAll('.sidebar-habit-name').forEach(nameEl => {
     nameEl.addEventListener('click', () => {
@@ -5174,7 +5130,8 @@ function closeOnBackdrop(id, close) {
   vv.addEventListener('scroll', fit);
 })();
 
-// Dragging starts two ways. A mouse drags the six-dot handle at once. A finger
+// Dragging starts two ways. A mouse drags the six-dot handle at once, or where there
+// is none, the item itself once it has moved a little. A finger
 // presses and holds anywhere on the item, so phones need no handle, and a swipe
 // is never intercepted: until the hold completes the browser scrolls as usual.
 const DRAG_HOLD_MS        = 350; // under the ~500ms at which phones start selecting text
@@ -5187,7 +5144,39 @@ function lift(el) {
   if (!REDUCED_MOTION.matches) el.animate([{ transform: 'scale(0.97)' }, {}], { duration: 180, easing: 'ease-out' });
 }
 
+const DRAG_START = 5; // how far a mouse moves before a press is a drag and not a click
+function dragAnywhere(item, startDrag) {
+  item.classList.add('drag-any');
+  item.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.ctrlKey || item.querySelector('input')) return;
+    if (e.target.closest('button:not(.goal-text), .check-square, .dot-toggle')) return;
+    const stop = () => {
+      document.removeEventListener('pointermove', onMove, true);
+      ['pointerup', 'pointercancel'].forEach(t => document.removeEventListener(t, stop, true));
+    };
+    const onMove = me => {
+      if (Math.hypot(me.clientX - e.clientX, me.clientY - e.clientY) < DRAG_START) return;
+      stop();
+      if (!item.isConnected) return;
+      document.body.classList.add('dragging-any');
+      // Letting go must not also count as a click that opens something
+      const swallow = c => { c.preventDefault(); c.stopImmediatePropagation(); };
+      window.addEventListener('click', swallow, true);
+      const end = () => {
+        ['pointerup', 'pointercancel'].forEach(t => window.removeEventListener(t, end, true));
+        document.body.classList.remove('dragging-any');
+        setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+      };
+      ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, end, true));
+      startDrag(e);
+    };
+    document.addEventListener('pointermove', onMove, true);
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, stop, true));
+  });
+}
+
 function wireDrag(item, handle, startDrag, noHold) {
+  if (!handle) dragAnywhere(item, startDrag);
   handle?.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     e.preventDefault();
@@ -6374,7 +6363,6 @@ function cardHtml(p, key, i) {
   const note = key === 'ideas' && (p.notes || '').trim().replace(/^(\s*)[-*] /gm, '$1\u2022 ');
   return `
     <li class="card board-card${days ? ' waiting' : ''}" data-id="${esc(p.id)}" data-status="${key}">
-      <div class="card-handle" title="Drag to move">${DRAG_SVG}</div>
       ${key === 'next' ? `<span class="board-place">${i + 1}</span>` : ''}
       <div class="board-main" role="button" tabindex="0">
         <div class="board-name">${esc(p.text)}</div>
@@ -6426,7 +6414,7 @@ function renderProjects() {
 
   document.querySelectorAll('.board-list .board-card').forEach(el => {
     wireCard(el);
-    wireDrag(el, el.querySelector('.card-handle'), e => startProjectDrag(e, el, el.dataset.id));
+    wireDrag(el, null, e => startProjectDrag(e, el, el.dataset.id));
   });
   if (spot) focusProject(...spot);
   renderStrip();
@@ -6457,7 +6445,7 @@ function renderStrip() {
   const all = projectsIn('ideas').map((p, i) => ({ p, i, days: waiting(p) || 0, set: plan(p) ? 1 : 0 }))
     .sort((a, b) => a.set - b.set || b.days - a.days || b.i - a.i).map(x => x.p);
   list.innerHTML = all.slice(0, STRIP_MAX).map((p, i) => cardHtml(p, 'ideas', i)).join('');
-  list.querySelectorAll('.board-card').forEach(el => { el.querySelector('.card-handle').remove(); wireCard(el); });
+  list.querySelectorAll('.board-card').forEach(wireCard);
   const more = document.getElementById('strip-more');
   more.hidden = all.length <= STRIP_MAX;
   more.textContent = `+ ${all.length - STRIP_MAX} more`;
