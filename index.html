@@ -2464,15 +2464,18 @@
     .gn button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: inherit; -webkit-user-select: none; user-select: none; }
     .gn-text { display: block; margin: 0 auto; line-height: 1.35; overflow-wrap: anywhere; }
     .gn small { display: block; font-size: 12px; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .gn.big .gn-in { padding: 6px 14px 8px; }
+    /* Each level has its own shape: a white card, the blue card projects have
+       on the main page, a pill, a checkbox */
+    .gn.big .gn-in { padding: 14px 22px 13px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: 16px; }
+    .gn.project .gn-in { padding: 10px 14px; min-width: 136px; background: var(--doing-bg); border: 1.5px solid var(--doing); border-radius: 12px; }
+    .gn.goal .gn-in { padding: 6px 16px 7px; background: var(--surface); border: 1px solid var(--faint); border-radius: 22px; }
     .gn.big .gn-text { font-size: 20px; font-weight: 500; max-width: 230px; }
     .gn-pct { display: block; font-size: 32px; font-weight: 300; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; margin: 10px 0 12px; }
     .gn.big .progress-wrap { width: 150px; margin: 0 auto 10px; }
     .gn.big small { font-size: 13px; }
     .gn .late { color: var(--wait); }
-    .gn.project .gn-in, .gn.goal .gn-in { padding: 3px 10px 5px; }
-    .gn.project .gn-text { font-size: 16px; font-weight: 500; max-width: 170px; }
-    .gn.project small { font-size: 15px; font-weight: 300; color: var(--text); }
+    .gn.project .gn-text { font-size: 16px; font-weight: 600; line-height: 1.3; max-width: 170px; }
+    .gn.project .bar { background: color-mix(in srgb, var(--text) 14%, transparent); margin: 7px 0 5px; }
     .gn.goal .gn-text { font-size: 14px; max-width: 150px; }
     .gn.task .gn-in { padding: 4px 4px 5px; }
     .gn.task .gn-text { font-size: 14px; max-width: 88px; }
@@ -2505,7 +2508,7 @@
     .gn.can .gn-in { outline: 1px dashed var(--faint); outline-offset: 2px; }
     .gn.aim .gn-in { outline: 1.5px solid var(--accent); outline-offset: 2px; }
     .gn.held { z-index: 5; pointer-events: none; }
-    .gn.held .gn-in { background: var(--bg); }
+    .gn.task.held .gn-in { background: var(--bg); }
 
     /* From far away: only the big goals */
     .gm.far .gn:not(.big), .gm.far .gm-lines { opacity: 0; pointer-events: none; }
@@ -7815,7 +7818,8 @@ const planWeek = () => { const [y, m, d] = TODAY.split('-').map(Number), day = n
 const node  = id => GM.nodes[id];
 const isGoal = n => n.kind === 'goal';
 const roots = () => Object.values(GM.nodes).filter(n => !n.parent);
-const gone = n => isGoal(n) && n.week && level(n) === 'goal' && n.week < weekStartDate(TODAY) && finished(n);
+const oldStep = n => { const p = n.step && n.parent && node(n.parent); return !!p?.project && finished(n) && (findStep(p.project, n.id)?.done || TODAY) < weekStartDate(TODAY); };
+const gone = n => oldStep(n) || isGoal(n) && n.week && level(n) === 'goal' && n.week < weekStartDate(TODAY) && finished(n);
 const shown = n => GM.past.has(n.id) ? n.kids : n.kids.filter(k => !gone(node(k)));
 const seen = (id, out = []) => { out.push(id); for (const k of shown(node(id))) seen(k, out); return out; };
 const under = (id, out = []) => { out.push(id); for (const k of node(id).kids) under(k, out); return out; };
@@ -7844,12 +7848,15 @@ function gmStore() { if (Object.keys(GM.nodes).length) try { localStorage.setIte
 const gmSnap = () => JSON.stringify(GM.nodes);
 const gmHistory = [];
 function gmRestore(snap) {
+  const was = JSON.parse(gmSnap());
   GM.nodes = merge3(JSON.parse(snap.after), JSON.parse(snap.before), GM.nodes); healGoals(GM.nodes); GM.edit = null;
   if (GM.sel && !node(GM.sel)) GM.sel = null;
-  goalsToToday(snap.gone); gmPaint();
+  if (snap.link) gmUnlink(snap.link);
+  goalsToCards(was); goalsToToday(snap.gone); gmPaint();
 }
-function gmChanged(label, snap) {
-  snap = { before: snap, after: gmSnap() };
+function gmChanged(label, snap, link) {
+  goalsToCards(JSON.parse(snap));
+  snap = { before: snap, after: gmSnap(), link };
   gmHistory.push(snap); if (gmHistory.length > 50) gmHistory.shift();
   snap.gone = goalsToToday(); gmPaint();
   if (label) showUndo(label, () => { if (gmHistory.at(-1) === snap) gmHistory.pop(); gmRestore(snap); }, () => {});
@@ -7862,12 +7869,162 @@ function dayCopy(id) {
   }
   return null;
 }
-const EXTRAS = ({ id, goalTask, text, done, ...rest }) => rest; // its note, time, minutes and focus count
+const EXTRAS = ({ id, goalTask, text, done, ...rest }) => { if (rest.step) { delete rest.step; delete rest.projectId; } return rest; }; // its note, time, minutes and focus count
 const buried = id => { state.deletedIds = [...(state.deletedIds || []).filter(x => x !== id), id]; }; // or an earlier copy would be carried over
 const unburied = id => { state.deletedIds = (state.deletedIds || []).filter(x => x !== id); };
+// ── The link to the projects ──
+// A project in a tree can be one of the project cards: node.project is the card's id.
+// The two then have one name, and every task under it is a task of the card with the
+// same id. `step` marks a task that has its twin, so one without a twin was either
+// deleted there (marked) or is new here (not marked). Neither side ever deletes the
+// other's project: a card outlives its branch, and a branch its card.
+const linkedTo = pid => Object.values(GM.nodes).find(n => n.project === pid);
+const tasksUnder = n => under(n.id).map(node).filter(k => !isGoal(k) && k.text);
+const binned = new Map(); // tasks taken off a card here, whole, for an undo or a move
+const allCopies = () => [...Object.keys(state.todos).filter(d => d >= TODAY).flatMap(d => state.todos[d]), ...(state.later || [])];
+// A copy on the day list belongs to both sides
+function markCopies() {
+  let changed = false;
+  const home = new Map();
+  for (const n of Object.values(GM.nodes)) if (n.project) for (const k of tasksUnder(n)) if (k.step) home.set(k.id, n.project);
+  for (const t of allCopies()) {
+    if (!t.goalTask && t.step && home.get(t.step) === t.projectId) { t.goalTask = t.step; changed = true; }
+    const pid = t.goalTask && home.get(t.goalTask);
+    if (pid && (t.step !== t.goalTask || t.projectId !== pid)) { t.step = t.goalTask; t.projectId = pid; changed = true; }
+    else if (t.goalTask && !pid && t.step === t.goalTask) {
+      if (findStep(t.projectId, t.step)) delete t.goalTask; // its branch is gone, but the card has it
+      else { delete t.step; delete t.projectId; }
+      changed = true;
+    }
+  }
+  return changed;
+}
+// Cards -> trees
+function cardsToGoals() {
+  let changed = false;
+  const met = new Set();
+  for (const id of Object.keys(GM.nodes).sort()) {
+    const n = node(id); if (!n?.project) continue;
+    const p = findProject(n.project);
+    if (!p || met.has(p.id)) { // the card was deleted, or two devices linked it twice
+      delete n.project; tasksUnder(n).forEach(k => delete k.step); changed = true; continue;
+    }
+    met.add(p.id);
+    if (p.text && p.text !== n.text) { n.text = p.text; changed = true; }
+    for (const x of stepsOf(p)) {
+      let k = node(x.id);
+      if (!x.text || (k && !above(k.id).includes(id))) continue;
+      if (!k) {
+        k = GM.nodes[x.id] = { id: x.id, kind: 'task', text: x.text, parent: id, kids: [], step: true };
+        if (x.done) k.done = true;
+        if (!n.kids.length) delete n.done;
+        n.kids.push(k.id); changed = true; continue;
+      }
+      if (!k.step) { k.step = true; changed = true; }
+      if (k.text !== x.text) {
+        k.text = x.text; changed = true;
+        for (const t of allCopies()) if (t.goalTask === k.id || t.step === k.id) t.text = x.text; // a ticked copy too, or its old name would win
+      }
+      if (finished(k) !== !!x.done) { toggleDone(k.id, !!x.done); changed = true; }
+    }
+    for (const k of tasksUnder(n)) if (k.step && !findStep(p.id, k.id)) { // deleted on the card
+      const up = node(k.parent), i = up.kids.indexOf(k.id);
+      k.kids.forEach(c => { node(c).parent = up.id; });
+      up.kids.splice(i, 1, ...k.kids);
+      delete GM.nodes[k.id]; changed = true;
+      for (const t of allCopies()) if (t.goalTask === k.id) delete t.goalTask;
+    }
+  }
+  return changed;
+}
+// Trees -> cards. `before`: the trees as they were, to tell a task deleted here from
+// one that has just arrived on the card.
+function goalsToCards(before = {}) {
+  let changed = false;
+  const linked = Object.values(GM.nodes).filter(n => n.project && findProject(n.project));
+  for (const n of linked) {
+    const p = findProject(n.project), here = new Set(tasksUnder(n).map(k => k.id));
+    for (const [i, x] of [...stepsOf(p)].entries()) if (before[x.id]?.step && !here.has(x.id)) {
+      binned.set(x.id, { x, i });
+      const { goal, learned } = x, k = node(x.id);
+      if (k) { delete k.step; if (goal || learned) k.was = { ...(goal && { goal }), ...(learned && { learned }) }; }
+      p.steps = stepsOf(p).filter(y => y !== x); touch(p); changed = true;
+    }
+  }
+  for (const n of linked) {
+    const p = findProject(n.project);
+    if (n.text && p.text !== n.text) { p.text = n.text; touch(p); changed = true; }
+    for (const k of tasksUnder(n)) {
+      let x = findStep(p.id, k.id);
+      if (!x) {
+        const old = binned.get(k.id), steps = [...stepsOf(p)];
+        x = { ...(old?.x || { id: k.id, ...k.was }), text: k.text };
+        steps.splice(old ? old.i : steps.length, 0, x);
+        p.steps = steps; touch(p); changed = true;
+      }
+      if (!k.step) { k.step = true; changed = true; }
+      delete k.was;
+      if (x.text !== k.text) { x.text = k.text; touch(p); changed = true; }
+      if (!!x.done !== finished(k)) { markStep(p, x, finished(k) ? TODAY : null); changed = true; }
+    }
+  }
+  return changed;
+}
+// Ties a project in a tree to a card. A task both have by the same name becomes one.
+function gmLink(id, pid) {
+  const n = node(id), p = findProject(pid); if (!n || !p || linkedTo(pid)) return null;
+  const card = JSON.parse(JSON.stringify(stepsOf(p))), moved = [];
+  n.project = pid; n.text = p.text || n.text;
+  for (const k of tasksUnder(n)) {
+    const x = !k.kids.length && stepsOf(p).find(x => !node(x.id) && plainText(x.text) === plainText(k.text));
+    if (!x) continue;
+    const up = node(k.parent), was = k.id;
+    up.kids[up.kids.indexOf(was)] = x.id;
+    delete GM.nodes[was]; GM.nodes[x.id] = { ...k, id: x.id, step: true };
+    if (x.done) GM.nodes[x.id].done = true;
+    x.text = k.text;
+    for (const t of allCopies()) if (t.goalTask === was) t.goalTask = x.id;
+    moved.push([was, x.id]);
+  }
+  goalsToCards(); cardsToGoals();
+  return { pid, card, moved };
+}
+// Only a card that this made, and that nothing was written on since, goes with an undo
+function gmUnlink({ pid, card, moved, made }) {
+  const p = findProject(pid); if (!p || linkedTo(pid)) return;
+  for (const [was, now] of moved || []) for (const t of allCopies()) if (t.goalTask === now) { t.goalTask = was; delete t.step; delete t.projectId; }
+  if (made) { if (!stepsOf(p).length && !p.notes) state.projects = state.projects.filter(x => x !== p); return; }
+  p.steps = stepsOf(p).map(x => card.find(c => c.id === x.id) || x).filter(x => card.some(c => c.id === x.id) || !node(x.id));
+}
+const freeCards = () => ['doing', 'next', 'ideas'].flatMap(projectsIn).filter(p => p.text && !linkedTo(p.id));
+async function gmPickCard(id, bring) { // bring: a card becomes a new project under this big goal
+  const n = node(id), cards = freeCards(), same = p => !bring && plainText(p.text) === plainText(n.text);
+  const pid = await pick(bring ? 'Add from Projects' : `Link ${quoted(n)} to`, cards.length || !bring ? '' : 'Every project is already in a tree.',
+    [...cards.sort((a, b) => same(b) - same(a)).map(p => ({ label: p.text, note: COLUMNS[p.status], value: p.id })),
+      ...(bring ? [] : [{ label: 'A new project', note: 'Goes in Next', value: 'new' }])], cards.length || !bring ? 'Cancel' : 'Close');
+  if (!pid || !node(id)) return;
+  const snap = gmSnap(); let at = id, to = pid, made = false;
+  if (bring) {
+    at = gmId(); const p = node(id);
+    GM.nodes[at] = { id: at, kind: 'goal', text: findProject(pid)?.text || '', parent: id, kids: [] };
+    if (!p.kids.length) delete p.done;
+    p.kids.push(at);
+  }
+  if (pid === 'new') { to = gmNewCard(n.text); made = true; }
+  const link = gmLink(at, to);
+  if (!link) { GM.nodes = JSON.parse(snap); gmPaint(); return; }
+  gmChanged(bring ? `Added ${quoted(node(at))}` : `Linked to ${quoted(findProject(to))}`, snap, { ...link, made });
+  if (GM.to[at]) gmReveal(at);
+}
+function gmNewCard(text) {
+  const p = newProject(text, 'next');
+  state.projects = [...(state.projects || []), p];
+  return p.id;
+}
 // Makes the day list match the trees, after a change made on the board. Returns the
 // copies it took off, for an undo to hand back as `put`.
 function goalsToToday(put = []) {
+  markCopies();
   const out = [];
   const takeOff = (t, day, i) => {
     const n = node(t.goalTask), rest = EXTRAS(t);
@@ -7905,6 +8062,7 @@ function goalsToToday(put = []) {
     state.later.splice(i, 0, { ...t, ...(was?.t.next ? { next: was.t.next } : {}), text: n.text });
     delete n.kept; buried(t.id);
   }
+  markCopies();
   save(); render();
   return out;
 }
@@ -7929,8 +8087,10 @@ function oneCopyEach() {
 function todayToGoals() {
   try { GM; } catch { return; } // the page's first draw comes before this code has run
   if (!loadedOnce) return;
+  let changed = cardsToGoals();
+  if (markCopies()) changed = true;
   const doubles = oneCopyEach();
-  let changed = doubles;
+  if (doubles) changed = true;
   for (const d of Object.keys(state.todos)) if (d >= TODAY) for (const t of state.todos[d]) {
     const n = t.goalTask && node(t.goalTask);
     if (n && !n.today && !isGoal(n)) { n.today = true; changed = true; } // back from Later, or a delete undone
@@ -7940,6 +8100,7 @@ function todayToGoals() {
     if (!t) { delete n.today; changed = true; }
     else if (finished(n) !== !!t.done || n.text !== t.text) { if (finished(n) !== !!t.done) toggleDone(n.id, !!t.done); n.text = t.text; changed = true; }
   }
+  if (goalsToCards()) changed = true;
   if (changed) { save(); goalsRepaint(); }
   if (doubles) render(); // the list above was drawn with both
 }
@@ -7978,8 +8139,8 @@ function gmNodeHtml(n) {
   if (lv === 'big') {
     const ok = onTrack(n);
     inner = `${text}<span class="gn-pct">${t.pct}%</span><div class="progress-wrap"><div class="progress-bar" style="width:${t.pct}%"></div></div><small>${dueLabel(n.due)} · ${t.pct === 100 ? 'Done' : ok ? 'On track' : '<span class="late">Behind</span>'}</small>`;
-  } else if (lv === 'project') inner = `${text}<small>${t.pct}%${n.due ? ` \u00B7 <span${n.due < TODAY && !done ? ' class="late"' : ''}>${dueLabel(n.due)}</span>` : ''}</small>`;
-  else if (lv === 'goal') inner = `${text}${goalCount(n, t) ? `<small>${goalCount(n, t)}</small>` : ''}`;
+  } else if (lv === 'project') inner = `${text}<div class="bar"><i style="width:${t.pct}%"></i></div><small>Project \u00B7 ${t.pct}%${n.due ? ` \u00B7 <span${n.due < TODAY && !done ? ' class="late"' : ''}>${dueLabel(n.due)}</span>` : ''}</small>`;
+  else if (lv === 'goal') inner = `${text}<small>${['Goal', goalCount(n, t)].filter(Boolean).join(' \u00B7 ')}</small>`;
   else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${n.today ? `<small>${todayLabel(n)}</small>` : ''}`;
   const cls = ['gn', lv, !isGoal(n) && done && 'done', n.today && 'today', GM.sel === n.id && 'sel', edit && 'editing'].filter(Boolean).join(' ');
   return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div></div>`;
@@ -8059,7 +8220,7 @@ function gmLabel(s, at) { // how large the names can be without touching
   let label = 0.92;
   big.forEach((a, i) => big.slice(i + 1).forEach(b => {
     const [p, q] = [at[a.id], at[b.id]], [m, k] = [GM.size[a.id], GM.size[b.id]];
-    label = Math.min(label, Math.max(Math.abs(p[0] - q[0]) * s * 2 / (m.w + k.w), Math.abs(p[1] - q[1]) * s / Math.max(m.h, k.h)));
+    label = Math.min(label, Math.max(Math.abs(p[0] - q[0]) * s * 2 / (m.w + k.w + 32), Math.abs(p[1] - q[1]) * s / (Math.max(m.h, k.h) + 16)));
   }));
   return Math.max(label, 0.5);
 }
@@ -8102,6 +8263,7 @@ GM.touch = matchMedia('(pointer: coarse)').matches; // what was used last
 GM.ctx = null; // where the right-click menu is open
 // A big goal always has a deadline; a project can have one
 const dueField = n => n.big || level(n) === 'project' ? `<label class="quiet-btn gm-date">${n.due || n.big ? 'Deadline' : 'Set a deadline'}<input type="date" id="gm-due" aria-label="Deadline" value="${n.due || ''}"></label>` : '';
+const cardTools = n => n.big ? [['bring', 'Add from Projects']] : isGoal(n) && level(n) === 'project' && !n.project ? [['link', 'Link to a project']] : [];
 const canClearDue = n => !n.big && !!n.due && level(n) === 'project';
 function setDue(id, due) {
   const snap = gmSnap(), n = node(id);
@@ -8114,7 +8276,7 @@ function gmMenuHtml(n) {
     dueField(n)}${canClearDue(n) ? b('nodue', 'Remove deadline') : ''}${
     n.big ? '' : isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Take off Today' : 'Add to Today')}${
     n.kids.some(k => gone(node(k))) ? b('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
-    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}`;
+    n.big ? '' : b('move', 'Move to')}${cardTools(n).map(x => b(...x)).join('')}${b('delete', n.project ? 'Take off the board' : 'Delete')}`;
 }
 function gmOpenMenu(id, x, y) {
   GM.sel = id; GM.hover = null; GM.ctx = { x, y };
@@ -8146,7 +8308,7 @@ function gmToolbar() {
   gmTools.innerHTML = `<div>${b('add', '+ Add')}${b('rename', 'Rename')}${
     dueField(n).replace('Set a deadline', 'Deadline')}${n.big ? '' :
     isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Off list' : 'Today')}${
-    n.big ? '' : b('move', 'Move to')}${b('delete', 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}${canClearDue(n) ? ' <button class="quiet-btn" type="button" data-tool="nodue">Remove deadline</button>' : ''}</p>` : ''}`;
+    n.big ? '' : b('move', 'Move to')}${cardTools(n).map(x => b(...x)).join('')}${b('delete', n.project ? 'Take off' : 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}${canClearDue(n) ? ' <button class="quiet-btn" type="button" data-tool="nodue">Remove deadline</button>' : ''}</p>` : ''}`;
   gmTools.hidden = false;
   gmPlaceTools();
 }
@@ -8292,7 +8454,12 @@ function gmCommit(cancel) {
     delete before[e.id];
   }
   n.text = text;
-  gmChanged(e.fresh ? `Added ${quoted(n)}` : 'Renamed', JSON.stringify(before));
+  let link, card;
+  if (e.fresh && n.parent && level(n) === 'project') {
+    card = freeCards().find(p => plainText(p.text) === plainText(text));
+    link = { ...gmLink(n.id, card ? card.id : gmNewCard(text)), made: !card };
+  }
+  gmChanged(e.fresh ? `Added ${quoted(n)}${link ? card ? ', linked to its card' : ', also in Projects' : ''}` : 'Renamed', JSON.stringify(before), link);
 }
 function gmDetach(id) { const p = node(node(id).parent); if (p) p.kids = p.kids.filter(k => k !== id); node(id).parent = null; }
 function gmTick(id) {
@@ -8302,12 +8469,13 @@ function gmTick(id) {
   gmChanged(on ? 'Ticked off' : 'Back on the list', snap);
 }
 function gmDelete(id) {
-  const snap = gmSnap(), ids = under(id), name = quoted(node(id));
+  const snap = gmSnap(), ids = under(id), name = quoted(node(id)), cards = ids.filter(k => node(k).project).length, own = !!node(id).project;
   gmDetach(id); ids.forEach(k => delete GM.nodes[k]);
   GM.sel = GM.hover = null;
-  gmChanged(ids.length > 1 ? `Deleted ${name} and ${ids.length - 1} under it` : `Deleted ${name}`, snap);
+  gmChanged(own ? `${name} is off the board, but still in Projects` : cards ? `Deleted ${name}. Its projects are still in Projects` : ids.length > 1 ? `Deleted ${name} and ${ids.length - 1} under it` : `Deleted ${name}`, snap);
 }
-const gmTakes = (to, id) => to !== id && (isGoal(node(to)) || !isGoal(node(id))) && !above(to).includes(id);
+const gmTakes = (to, id) => to !== id && (isGoal(node(to)) || !isGoal(node(id))) && !above(to).includes(id)
+  && !(node(id).project && !node(to).big) && !under(id).slice(1).some(k => node(k).project);
 function gmAttach(id, to, x) {
   const snap = gmSnap(), n = node(id), p = node(to), same = n.parent === to;
   const before = p.kids.join();
@@ -8362,6 +8530,7 @@ gmTools.addEventListener('click', e => {
   if (act === 'past') { if (!GM.past.delete(id)) GM.past.add(id); gmPaint(); }
   if (act === 'rename') gmEdit(id);
   if (act === 'nodue') setDue(id, '');
+  if (act === 'bring' || act === 'link') gmPickCard(id, act === 'bring');
   if (act === 'tick') gmTick(id);
   if (act === 'move') gmMoveMenu(id);
   if (act === 'delete') gmDelete(id);
@@ -8558,7 +8727,7 @@ $g('gm-out').addEventListener('click', () => gmZoom(1 / 1.35, undefined, undefin
 $g('gm-new').addEventListener('click', gmNewTree);
 addEventListener('resize', () => { if (document.body.classList.contains('goals-open')) gmDraw(); });
 document.addEventListener('keydown', e => {
-  if (!document.body.classList.contains('goals-open') || $g('gm-menu').open) return;
+  if (!document.body.classList.contains('goals-open') || document.querySelector('dialog[open]')) return;
   const typing = e.target.matches('input, textarea');
   if (GM.edit && typing) return; // the field has its own Enter and Escape
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.ctx) gmCloseMenu(); else if (GM.sel) gmPick(null); else closeGoals(); return; }
