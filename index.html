@@ -525,6 +525,10 @@
       transform: translateY(-50%);
     }
     .pomo-settings-btn:hover { color: var(--muted); }
+    .pomo-settings-btn.pip-open { right: auto; left: 8px; }
+    .pip-open svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .pomo-fs-btn.pip-open svg { width: 24px; height: 24px; }
+    .pip-open[hidden] { display: none; }
     .pomo-settings {
       overflow: hidden;
       max-height: 0;
@@ -2610,6 +2614,7 @@
 <div class="pomo" id="pomo">
   <div class="pomo-time" id="pomo-time">25:00</div>
   <div class="pomo-controls">
+    <button class="pomo-settings-btn pip-open" type="button" title="Show the small timer window" aria-label="Show the small timer window" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12.500H2.500v-9h11V7"/><path d="M9 9h5v4H9z" fill="currentColor"/></svg></button>
     <button class="pomo-btn primary" id="pomo-toggle">▶</button>
     <button class="pomo-btn" id="pomo-reset">↺</button>
     <button class="pomo-settings-btn" id="pomo-settings-btn" title="Edit duration" aria-label="Edit duration">⚙</button>
@@ -2766,6 +2771,7 @@
     <div class="pomo-fs-controls">
       <button class="pomo-fs-btn primary" id="pomo-fs-toggle"></button>
       <button class="pomo-fs-btn" id="pomo-fs-reset">↺</button>
+      <button class="pomo-fs-btn pip-open" type="button" title="Show the small timer window" aria-label="Show the small timer window" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12.500H2.500v-9h11V7"/><path d="M9 9h5v4H9z" fill="currentColor"/></svg></button>
     </div>
     <div class="pomo-fs-log" id="pomo-fs-log"></div>
     <div class="move-timer-fs" id="move-timer-fs">
@@ -3551,7 +3557,7 @@ function focusPomo(taskId, taskText) {
   if (POMO.currentTaskId !== taskId) calEnd();
   POMO.currentTaskId = taskId;
   POMO.currentTask   = taskText;
-  if (!POMO.running) pomoToggle(); else calStart();
+  if (!POMO.running) pomoToggle(); else { calStart(); openPip(); }
   pomoSaveState();
   pomoRender();
   render();
@@ -5531,6 +5537,7 @@ const POMO = {
   currentTaskId: null,
   cal: null
 };
+let pip = null; // the small always-on-top timer window while it is open, see openPip()
 
 const MOVE_TIMER = {
   duration: 25*60,
@@ -5800,6 +5807,7 @@ function applyTheme(t) {
     document.documentElement.dataset.theme = t;
     localStorage.setItem(THEME_KEY, t);
   }
+  if (pip) pipRender();
   const btn = document.getElementById('theme-btn');
   btn.textContent = THEME_GLYPH[t];
   btn.title = `Theme: ${t} (tap to change)`;
@@ -5902,16 +5910,17 @@ function notify(title, options) {
   } catch (_) {}
 }
 
+const ringEl = x => typeof x === 'string' ? document.getElementById(x) : x;
 function showRing(ids, left, timer) {
   ids.forEach(id => {
-    const btn = document.getElementById(id);
+    const btn = ringEl(id);
     btn.classList.toggle('ringed', timer.running || left < timer.duration);
     btn.style.setProperty('--left', Math.min(1, left / timer.duration).toFixed(4));
   });
 }
 function pulseRing(ids) {
   if (REDUCED_MOTION.matches) return;
-  ids.forEach(id => document.getElementById(id).animate([
+  ids.forEach(id => ringEl(id).animate([
     { boxShadow: '0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent)' },
     { boxShadow: '0 0 0 16px color-mix(in srgb, var(--accent) 0%, transparent)' },
   ], { duration: 1100, iterations: 3, easing: 'ease-out' }));
@@ -5966,7 +5975,75 @@ function pomoRender() {
   if (fsTask) fsTask.textContent = POMO.currentTask || '';
   document.getElementById('pomo-fs-toggle').innerHTML = POMO.running ? POMO_PAUSE_LG : POMO_PLAY_LG;
   if (fsLog) fsLog.textContent = logEl ? logEl.textContent : '';
+  pipRender();
 }
+
+// ── Small timer window ────────────────────────────────────────────
+// Stays above other apps. It is another view of POMO, not a second timer, so
+// both always agree. Browsers without it (Safari, Firefox, phones) skip it all.
+const PIP_CSS = `
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { height: 100vh; display: flex; align-items: center; gap: 10px; padding: 12px 18px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; user-select: none; }
+  main { flex: 1; min-width: 0; }
+  .time { font-size: 32px; font-weight: 300; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .time.running { color: var(--accent); }
+  .task { margin-top: 7px; font-size: 12px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .task:empty { display: none; }
+  button { position: relative; flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border); border-radius: 50%; background: none; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; }
+  button.primary { border-color: var(--text); color: var(--text); }
+  button.ringed { border-color: var(--border); }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ringed::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(var(--accent) calc(var(--left) * 360deg), transparent 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }`;
+let pipOpening = false;
+
+// Only works straight from a click
+async function openPip() {
+  if (!window.documentPictureInPicture || pip || pipOpening) return;
+  pipOpening = true;
+  try {
+    const win = await documentPictureInPicture.requestWindow({ width: 270, height: 96 });
+    const doc = win.document;
+    const palette = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(c => /^:root[^{]*{\s*--bg/.test(c));
+    doc.title = 'Daily';
+    doc.documentElement.lang = 'en';
+    doc.head.appendChild(doc.createElement('style')).textContent = palette.join('\n') + PIP_CSS;
+    doc.body.innerHTML = '<main><div class="time"></div><div class="task"></div></main><button class="primary" type="button"></button><button type="button" title="Reset" aria-label="Reset">↺</button>';
+    const [toggle, reset] = doc.querySelectorAll('button');
+    pip = { win, toggle, time: doc.querySelector('.time'), task: doc.querySelector('.task') };
+    toggle.addEventListener('click', pomoToggle);
+    reset.addEventListener('click', pomoReset);
+    // Chrome slows a covered page's own timers to as little as one a minute.
+    // This window is never covered, so its clock keeps both on time.
+    win.setInterval(() => { if (POMO.running) pomoTick(); }, 500);
+    win.addEventListener('pagehide', () => { if (pip?.win === win) pip = null; pipRender(); });
+  } catch (e) { console.warn('Timer window did not open:', e); }
+  pipOpening = false;
+  pipRender();
+}
+
+function pipRender() {
+  const left = pomoCalcRemaining();
+  const canOpen = !!window.documentPictureInPicture && !pip && !pipOpening && (POMO.running || left < POMO.duration);
+  document.querySelectorAll('.pip-open').forEach(b => { b.hidden = !canOpen; });
+  if (!pip) return;
+  const theme = currentTheme();
+  pip.win.document.documentElement.dataset.theme = theme !== 'system' ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  showRing([pip.toggle], left, POMO);
+  pip.time.textContent = pomoFmt(Math.ceil(left));
+  pip.time.className = 'time' + (POMO.running ? ' running' : '');
+  pip.task.textContent = pip.task.title = POMO.currentTask || '';
+  const label = POMO.running ? 'Pause' : 'Start';
+  if (pip.toggle.title !== label) {
+    pip.toggle.innerHTML = POMO.running ? POMO_PAUSE : POMO_PLAY;
+    pip.toggle.title = label;
+    pip.toggle.setAttribute('aria-label', label);
+  }
+}
+document.querySelectorAll('.pip-open').forEach(b => b.addEventListener('click', openPip));
 
 function pomoTick() {
   if (pomoCalcRemaining() <= 0) { POMO.remaining = 0; pomoAdvance(); }
@@ -5991,7 +6068,7 @@ function pomoAdvance() {
   notify('Pomodoro', { tag: 'pomodoro', body: POMO.currentTask ? `Nice work on "${POMO.currentTask}". Session complete.` : 'Focus session complete.' });
   pomoSaveState();
   pomoRender();
-  pulseRing(POMO_RINGS);
+  pulseRing(pip ? [...POMO_RINGS, pip.toggle] : POMO_RINGS);
   if (busyEditing()) paintLater = true; else render(); // don't close a field mid-sentence
 }
 
@@ -6008,6 +6085,7 @@ function pomoToggle() {
     POMO.running = true;
     POMO.interval = setInterval(pomoTick, 500);
     calStart();
+    openPip();
   }
   pomoSaveState();
   pomoRender();
