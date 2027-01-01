@@ -2447,7 +2447,7 @@
     .gn.big textarea { font-size: 20px; width: 220px; }
     .gn textarea::placeholder { color: var(--soft); }
     .gn :focus-visible, .gm-foot :focus-visible, .gm-head button:focus-visible, .gm-tools :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-    .gn textarea:focus-visible { outline: none; }
+    .gn textarea:focus-visible { outline: none; border-radius: 0; }
 
     /* + on a node */
     .gn .gn-add { position: absolute; left: 50%; top: 100%; width: 20px; height: 20px; margin: 2px 0 0 -10px; border-radius: 50%; background: var(--bg); color: var(--soft); opacity: 0; pointer-events: none; cursor: pointer; z-index: 2; }
@@ -2477,7 +2477,6 @@
     .gm-tools.ctx .quiet-btn { display: flex; align-items: center; width: 100%; min-height: 32px; padding: 0 10px; border-radius: 5px; text-align: left; }
     .gm-tools.ctx .quiet-btn:is(:hover, :focus-visible, :focus-within) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); outline: none; }
     .gm-tools.ctx p { padding: 4px 10px 5px; }
-    .gm-tools > div { display: flex; flex-wrap: wrap; justify-content: center; }
     .gm-tools .quiet-btn { font-size: 13px; text-decoration: none; padding: 0 9px; min-height: 36px; white-space: nowrap; }
     .gm-tools .quiet-btn:hover { color: var(--accent); }
     .gm-tools p { font-size: 12px; color: var(--soft); padding: 0 9px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -2488,17 +2487,42 @@
     .gm-menu .board-choices button small { white-space: normal; }
 
     @media (max-width: 960px) {
-      .gm-head { top: 16px; left: 20px; right: 72px; }
+      .gm-head { top: 0; left: 0; right: 0; --top: calc(env(safe-area-inset-top) + var(--notice-h, 0px)); height: calc(56px + var(--top)); padding: var(--top) 6px 0 20px; background: var(--bg); border-bottom: 1px solid var(--border); pointer-events: auto; }
       .gm-head button { width: 44px; height: 44px; }
+      .goals-open :is(.theme-btn, .sync-dot) { position: fixed; top: calc(16px + env(safe-area-inset-top) + var(--notice-h, 0px)); }
+      .goals-open .sync-dot { right: 54px; }
+      .goals-open .theme-btn { right: 82px; }
       .gm-foot { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
       .gm-foot button { min-height: 44px; }
       .gm-foot .sq { width: 44px; }
-      .gm-tools .quiet-btn { min-height: 44px; }
     }
-    @media (max-width: 420px) { .gm-tools .quiet-btn { padding: 0 8px; } }
     @media (max-width: 360px) { .mobile-bar { padding: 10px 8px; gap: 2px; } .mobile-bar .mob-tab-btn { min-width: 38px; padding: 6px 8px; } }
     .gm-empty { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 16px; color: var(--soft); pointer-events: none; }
-    .gm-tools p .quiet-btn { font-size: 12px; min-height: 0; padding: 4px 0 4px 8px; text-decoration: underline; text-decoration-color: var(--faint); }
+
+    /* Under the name while a new one is typed. Part of the card, so the trees make room for it. */
+    .gn.editing .gn-in { width: max-content; margin: 0 auto; }
+    .gn .gn-swap { position: relative; display: block; margin: 8px auto 0; padding: 0 14px; min-height: 36px; font-size: 13px; white-space: nowrap; color: var(--text); background: var(--surface); border: 1px solid var(--faint); border-radius: 8px; cursor: pointer; }
+    .gn .gn-swap::after { content: ''; position: absolute; inset: -6px; } /* still a full finger wide when zoomed out */
+    @media (pointer: coarse) { .gn .gn-swap { min-height: 44px; font-size: 14px; } }
+
+    /* A finger gets the menu as a sheet at the bottom */
+    .gm-tools.sheet { top: auto; right: 0; bottom: 0; width: auto; max-width: 520px; max-height: calc(100% - 170px); margin: 0 auto; padding: 0 0 calc(8px + env(safe-area-inset-bottom)); align-items: stretch; overflow-y: auto; overscroll-behavior: contain; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,0.14); }
+    .gm-sheet-head { padding: 20px 20px 12px; border-bottom: 1px solid var(--border); }
+    .gm-sheet-head::before { content: ''; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--faint); }
+    .gm-tools h2 { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; outline: none; }
+    .gm-tools.sheet p { padding: 2px 0 0; font-size: 13px; }
+    .gm-tools.sheet .quiet-btn { display: flex; flex-shrink: 0; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 0 20px; font-size: 16px; text-align: left; color: var(--text); }
+    .gm-tools.sheet .quiet-btn:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .gm-tools.sheet .icon { stroke-width: 1.6; color: var(--soft); }
+    .gm-tools.sheet small { margin-left: auto; font-size: 14px; color: var(--soft); }
+    .gm-tools.sheet .out { min-height: 54px; margin-top: 6px; border-top: 1px solid var(--border); }
+    .gm-tools.sheet .out, .gm-tools.sheet .out .icon { color: var(--wait); }
+
+    @media (max-width: 960px) {
+      /* Days change with a swipe, and a page on its way out must not widen the screen */
+      html.swiping, .swiping body { overflow-x: clip; }
+      .page { touch-action: pan-y pinch-zoom; }
+    }
   </style>
   <script>
     // Applied before first paint so a chosen theme doesn't flash the other one.
@@ -5419,10 +5443,11 @@ function startTodoCardDrag(startEvent, handleEl, itemEl, id, viewDate) {
 // ── Navigation ────────────────────────────────────────────────────
 
 // An earlier day slides in from the left and a later one from the right
-function goToDay(day) {
+function goToDay(day, slide = true) {
   if (day === viewDate) return;
   const from = day < viewDate ? -24 : 24;
   viewDate = day;
+  if (!slide) { render(); renderWhy(); return; } // the swipe below moves the page itself
   gliding(() => { render(); renderWhy(); }, '#ideas-strip, .later-main');
   if (REDUCED_MOTION.matches) return;
   document.querySelectorAll('#date-label, .daily-why-wrap, #todos-section').forEach(el => el.animate(
@@ -5430,12 +5455,65 @@ function goToDay(day) {
     { duration: 320, easing: GLIDE_EASE }));
 }
 
-document.getElementById('btn-prev').addEventListener('click', () => {
-  if (viewDate > MIN_DATE) goToDay(shiftDate(viewDate, -1));
-});
-document.getElementById('btn-next').addEventListener('click', () => {
-  if (viewDate < TODAY) goToDay(shiftDate(viewDate, 1));
-});
+const canStep = by => by < 0 ? viewDate > MIN_DATE : viewDate < TODAY;
+function stepDay(by, slide) { if (canStep(by)) goToDay(shiftDate(viewDate, by), slide); }
+document.getElementById('btn-prev').addEventListener('click', () => stepDay(-1));
+document.getElementById('btn-next').addEventListener('click', () => stepDay(1));
+
+// On a phone a swipe does what the arrows do: left for the next day, right for the one before
+(() => {
+  const page = document.querySelector('.page'), EDGE = 28; // the edges are the iPhone's own, to go back
+  let s = null, busy = false;
+  const scrollsSideways = el => { for (; el && el !== page; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+  const typing = () => document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+  const glide = (from, to, ms, easing) => REDUCED_MOTION.matches ? Promise.resolve()
+    : page.animate([{ transform: `translateX(${from}px)` }, { transform: to ? `translateX(${to}px)` : 'none' }], { duration: ms, easing, fill: to ? 'forwards' : 'none' }).finished.catch(() => {});
+  function finish(e) {
+    const g = s; s = null;
+    g.from.removeEventListener('touchend', finish); g.from.removeEventListener('touchcancel', finish);
+    if (!g.on) return;
+    if (e.cancelable) e.preventDefault(); // not also a tap
+    const by = g.dx < 0 ? 1 : -1, far = Math.abs(g.dx), quick = far > 40 && far / (e.timeStamp - g.t) > 0.5;
+    settle(g.shift, e.type === 'touchend' && canStep(by) && (far > innerWidth * 0.3 || quick) ? by : 0);
+  }
+  async function settle(x, by) {
+    busy = true;
+    try {
+      if (by) {
+        await glide(x, -by * innerWidth, 150, 'ease-in');
+        page.getAnimations().forEach(a => a.cancel());
+        stepDay(by, false);
+        x = by * innerWidth;
+      }
+      page.style.transform = '';
+      await glide(x, 0, by ? 260 : 220, GLIDE_EASE);
+    } finally { page.style.transform = ''; document.documentElement.classList.remove('swiping'); busy = false; }
+  }
+  page.addEventListener('touchstart', e => {
+    if (s || busy || e.touches.length > 1 || !isMobileViewport()) { if (s && !s.on) s.off = true; return; }
+    const { clientX: x, clientY: y } = e.touches[0];
+    if (x < EDGE || x > innerWidth - EDGE || typing() || e.target.closest('input, textarea, [contenteditable="true"]') || scrollsSideways(e.target)) return;
+    s = { x, y, t: e.timeStamp, dx: 0, shift: 0, from: e.target };
+    // On the element itself: a redraw may take it off the page before the finger lifts
+    e.target.addEventListener('touchend', finish, { passive: false }); e.target.addEventListener('touchcancel', finish);
+  }, { passive: true });
+  page.addEventListener('touchmove', e => {
+    if (!s || s.off) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.on) {
+      // Scrolling has it, or an item is being held to drag it
+      if (e.defaultPrevented || !e.cancelable || e.touches.length > 1 || e.timeStamp - s.t >= DRAG_HOLD_MS) { s.off = true; return; }
+      if (Math.hypot(dx, dy) < 9) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) { s.off = true; return; }
+      s.on = true;
+      document.documentElement.classList.add('swiping');
+    }
+    e.preventDefault();
+    s.dx = dx;
+    s.shift = canStep(dx < 0 ? 1 : -1) ? dx : dx / 5; // no day there: it gives a little and springs back
+    page.style.transform = `translateX(${s.shift}px)`;
+  }, { passive: false });
+})();
 document.getElementById('date-label').addEventListener('click', () => {
   if (viewDate !== TODAY) goToDay(TODAY);
 });
@@ -8117,6 +8195,7 @@ function toggleDone(id, on) {
 
 // ── Drawing ──
 const todayLabel = n => { const d = dayCopy(n.id)?.day; return !d || d === TODAY ? 'Today' : shortDay(d); };
+const canSwap = n => GM.edit.fresh && n.parent && isGoal(node(n.parent));
 const goalCount = (n, t) => n.kids.length && t.all ? `${t.done}/${t.all}` : n.done ? 'Done' : '';
 function gmNodeHtml(n) {
   const lv = level(n), done = finished(n), t = isGoal(n) ? tally(n.id) : null, edit = GM.edit?.id === n.id;
@@ -8131,7 +8210,7 @@ function gmNodeHtml(n) {
   else if (lv === 'goal') inner = `${text}<small>${['Goal', goalCount(n, t)].filter(Boolean).join(' \u00B7 ')}</small>`;
   else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${n.today ? `<small>${todayLabel(n)}</small>` : ''}`;
   const cls = ['gn', lv, !isGoal(n) && done && 'done', n.today && 'today', GM.sel === n.id && 'sel', edit && 'editing'].filter(Boolean).join(' ');
-  return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div></div>`;
+  return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div>${edit && canSwap(n) ? `<button class="gn-swap" type="button" tabindex="-1">${isGoal(n) ? 'Make it a task' : 'Make it a goal'}</button>` : ''}</div>`;
 }
 
 const GAP_X = 14, GAP_Y = { big: 58, project: 40, goal: 38, task: 28 };
@@ -8246,7 +8325,7 @@ function gmDraw() {
 
 // ── The menu of a node ──
 // With a mouse: right-click for the menu, click a name to rename it, hover for the +.
-// A finger has neither, so there a tap brings up a small toolbar with all of it.
+// A finger has neither, so there a tap brings up a sheet with all of it.
 GM.touch = matchMedia('(pointer: coarse)').matches; // what was used last
 GM.ctx = null; // where the right-click menu is open
 // A big goal always has a deadline; a project can have one
@@ -8266,13 +8345,35 @@ function gmMenuHtml(n) {
     n.kids.some(k => gone(node(k))) ? b('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
     n.big ? '' : b('move', 'Move to')}${cardTools(n).map(x => b(...x)).join('')}${b('delete', n.project ? 'Take off the board' : 'Delete')}`;
 }
+const SHEET_ICONS = {
+  add: 'M12 5v14M5 12h14', rename: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', due: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  nodue: 'M4 6h16v14H4zM4 10h16M10 13l4 4M14 13l-4 4', tick: 'M5 12.5l4.5 4.5L19 7.5', untick: 'M9 14L4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3',
+  today: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M18.400 5.600l-1 1M6.600 17.400l-1 1',
+  past: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', move: 'M5 12h14M13 6l6 6-6 6', link: 'M9 12h6M10 8H8a4 4 0 0 0 0 8h2M14 8h2a4 4 0 0 1 0 8h-2',
+  bring: 'M4 6h6l2 2h8v11H4zM12 11v5M9.500 13.500h5', delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13' };
+function gmSheetHtml(n) {
+  const t = tally(n.id), row = (act, label, pic = act) => `<button class="quiet-btn${act === 'delete' ? ' out' : ''}" type="button" data-tool="${act}">${icon(SHEET_ICONS[pic])}${label}</button>`;
+  return `<div class="gm-sheet-head"><h2 id="gm-sheet-title" tabindex="-1">${esc(n.text)}</h2>${isGoal(n) && t.all ? `<p>${t.done} of ${t.all} tasks done</p>` : ''}</div>${
+    row('add', 'Add')}${row('rename', 'Rename')}${
+    dueField(n).replace('gm-date">', `gm-date">${icon(SHEET_ICONS.due)}`).replace('<input', `${n.due ? `<small>${dueLabel(n.due)}</small>` : ''}<input`)}${canClearDue(n) ? row('nodue', 'Remove deadline') : ''}${
+    n.big ? '' : isGoal(n) ? finished(n) ? row('tick', 'Untick', 'untick') : row('tick', 'Tick') : finished(n) && !n.today ? '' : row('today', n.today ? 'Take off Today' : 'Add to Today')}${
+    n.kids.some(k => gone(node(k))) ? row('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
+    n.big ? '' : row('move', 'Move to')}${cardTools(n).map(x => row(...x)).join('')}${row('delete', n.project ? 'Take off the board' : 'Delete')}`;
+}
+const gmTop = () => document.querySelector('.gm-head').getBoundingClientRect().bottom + 14; // where the clear part of the board starts
+const sheetOpen = () => !gmTools.hidden && gmTools.classList.contains('sheet');
+// The view `v`, moved just enough that the sheet doesn't cover the card it is about
+function gmAboveSheet(id, v) {
+  const top = v.y + GM.to[id][1] * v.s, h = GM.size[id].h * v.s, low = innerHeight - gmTools.offsetHeight - 14;
+  return { ...v, y: v.y + Math.max(gmTop(), Math.min(top, low - h)) - top };
+}
 function gmOpenMenu(id, x, y) {
   GM.sel = id; GM.hover = null; GM.ctx = { x, y };
   gmToolbar(); gmDraw();
   gmTools.querySelector('button, input')?.focus({ preventScroll: true });
 }
 function gmCloseMenu() {
-  if (!GM.ctx) return;
+  if (!GM.ctx) { if (sheetOpen()) gmPick(null); return; }
   const id = GM.sel, inside = gmTools.contains(document.activeElement);
   GM.ctx = GM.sel = null;
   gmToolbar(); gmDraw();
@@ -8281,38 +8382,24 @@ function gmCloseMenu() {
 function gmToolbar() {
   const n = GM.sel && node(GM.sel);
   if (!n || GM.edit) GM.ctx = null;
+  const was = sheetOpen(), sheet = !!n && !GM.ctx && !GM.edit && !GM.drag && GM.touch;
   gmTools.classList.toggle('ctx', !!GM.ctx);
-  if (GM.ctx) gmTools.setAttribute('role', 'menu'); else gmTools.removeAttribute('role');
-  if (!n || GM.drag || !(GM.edit || GM.ctx || GM.touch)) { gmTools.hidden = true; return; }
-  if (GM.ctx) { gmTools.innerHTML = gmMenuHtml(n); gmTools.hidden = false; gmPlaceTools(); return; }
-  const b = (act, label) => `<button class="quiet-btn" type="button" data-tool="${act}">${label}</button>`;
-  if (GM.edit) {
-    const swap = GM.edit.fresh && n.parent && isGoal(node(n.parent));
-    gmTools.hidden = !swap;
-    gmTools.innerHTML = swap ? `<div>${b('swap', isGoal(n) ? 'Make it a task' : 'Make it a goal')}</div>` : '';
-    gmPlaceTools(); return;
-  }
-  const t = tally(n.id);
-  gmTools.innerHTML = `<div>${b('add', '+ Add')}${b('rename', 'Rename')}${
-    dueField(n).replace('Set a deadline', 'Deadline')}${n.big ? '' :
-    isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Off list' : 'Today')}${
-    n.big ? '' : b('move', 'Move to')}${cardTools(n).map(x => b(...x)).join('')}${b('delete', n.project ? 'Take off' : 'Delete')}</div>${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done${n.kids.some(k => gone(node(k))) ? ` <button class="quiet-btn" type="button" data-tool="past">${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks</button>` : ''}${canClearDue(n) ? ' <button class="quiet-btn" type="button" data-tool="nodue">Remove deadline</button>' : ''}</p>` : ''}`;
-  gmTools.hidden = false;
-  gmPlaceTools();
+  gmTools.classList.toggle('sheet', sheet);
+  if (GM.ctx || sheet) gmTools.setAttribute('role', sheet ? 'dialog' : 'menu'); else gmTools.removeAttribute('role');
+  if (sheet) gmTools.setAttribute('aria-labelledby', 'gm-sheet-title'); else gmTools.removeAttribute('aria-labelledby');
+  gmTools.hidden = !GM.ctx && !sheet;
+  if (gmTools.hidden) return;
+  gmTools.innerHTML = sheet ? gmSheetHtml(n) : gmMenuHtml(n);
+  if (!sheet) { gmPlaceTools(); return; }
+  if (was) return;
+  gmTools.style.transform = ''; gmTools.scrollTop = 0;
+  gmTools.querySelector('h2').focus({ preventScroll: true });
+  if (!REDUCED_MOTION.matches) gmTools.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 260, easing: GLIDE_EASE });
 }
 function gmPlaceTools() {
-  if (gmTools.hidden || !GM.pos[GM.sel]) return;
-  if (GM.ctx) {
-    const fit = (at, size, max) => Math.max(8, at + size > max - 8 ? at - size : at);
-    gmTools.style.transform = `translate(${fit(GM.ctx.x, gmTools.offsetWidth, innerWidth)}px, ${fit(GM.ctx.y, gmTools.offsetHeight, innerHeight)}px)`;
-    return;
-  }
-  const { x, y, s } = GM.view, [px, py] = GM.pos[GM.sel], w = gmTools.offsetWidth, h = gmTools.offsetHeight;
-  const tx = Math.max(8, Math.min(innerWidth - w - 8, x + px * s - w / 2));
-  // Under a leaf, above anything with branches
-  const leaf = !node(GM.sel).kids.length && !GM.edit, want = y + py * s + (leaf ? GM.size[GM.sel].h * s + 8 : -h - 8);
-  const ty = Math.max(64, Math.min(innerHeight - h - 84, want));
-  gmTools.style.transform = `translate(${tx}px, ${ty}px)`;
+  if (!GM.ctx || gmTools.hidden) return;
+  const fit = (at, size, max) => Math.max(8, at + size > max - 8 ? at - size : at);
+  gmTools.style.transform = `translate(${fit(GM.ctx.x, gmTools.offsetWidth, innerWidth)}px, ${fit(GM.ctx.y, gmTools.offsetHeight, innerHeight)}px)`;
 }
 function gmPick(id) { if (GM.sel === id) return; GM.sel = id; for (const k in GM.els) GM.els[k].classList.toggle('sel', k === id); gmToolbar(); gmDraw(); }
 
@@ -8363,7 +8450,7 @@ function gmToTree(id) {
   const v = gmFrame(gmBounds(under(id)), 1.15, 0.8), n = node(id);
   // Too wide for a phone: keep the big goal in the middle
   if ((gmBounds(under(id)).r - gmBounds(under(id)).l) * v.s > innerWidth) v.x = innerWidth / 2 - (GM.to[id]?.[0] ?? n.x) * v.s;
-  gmGo(v);
+  gmGo(sheetOpen() ? gmAboveSheet(id, v) : v);
 }
 function gmZoom(f, cx = innerWidth / 2, cy = innerHeight / 2, fly) {
   const v = GM.view, s = Math.max(0.12, Math.min(2.5, v.s * f)), k = s / v.s;
@@ -8373,13 +8460,15 @@ function gmZoom(f, cx = innerWidth / 2, cy = innerHeight / 2, fly) {
 // Keeps what you are typing in clear space above a phone's keyboard
 function gmReveal(id) {
   const [px, py] = GM.to[id], z = GM.size[id], v = GM.view, h = window.visualViewport?.height || innerHeight;
-  const touch = matchMedia('(pointer: coarse)').matches, low = touch ? Math.min(h, innerHeight * 0.5) - 20 : innerHeight - 100;
+  const touch = matchMedia('(pointer: coarse)').matches, low = touch ? Math.min(h + (window.visualViewport?.offsetTop || 0), innerHeight * 0.5) - 20 : innerHeight - 100;
   const s = Math.max(v.s, 0.8), k = s / v.s, cx = v.x + px * v.s, cy = v.y + py * v.s;
   let X = cx, Y = cy;
   X = Math.max(z.w * s / 2 + 16, Math.min(innerWidth - z.w * s / 2 - 16, X));
-  Y = Math.max(120, Math.min(low - z.h * s, Y));
+  Y = Math.max(touch ? gmTop() : 120, Math.min(low - z.h * s, Y));
   if (k !== 1 || X !== cx || Y !== cy) gmGo({ s, x: X - px * s, y: Y - py * s });
 }
+
+window.visualViewport?.addEventListener('resize', () => { if (GM.touch && GM.edit && node(GM.edit.id)) gmReveal(GM.edit.id); }); // the keyboard has come up
 
 // ── Changes ──
 const gmId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -8418,18 +8507,50 @@ function gmEdit(id, snap) {
     if (e.key === 'Enter') { e.preventDefault(); gmCommit(); }
     else if (e.key === 'Escape') { e.preventDefault(); gmCommit(true); }
   });
-  ta.addEventListener('blur', () => { if (GM.edit?.ta === ta && ta.isConnected && document.hasFocus()) gmCommit(); });
+  ta.addEventListener('blur', () => { if (GM.edit?.ta === ta && !GM.edit.hold && ta.isConnected && document.hasFocus()) gmCommit(); });
   gmReveal(id);
 }
+// Goal or task, while its name is being typed. The text field itself stays, and with it
+// what was typed and the phone's keyboard.
+function gmSwap() {
+  const e = GM.edit, n = e && node(e.id); if (!n || !canSwap(n)) return;
+  e.hold = false;
+  n.kind = isGoal(n) ? 'task' : 'goal';
+  if (level(n) === 'goal') n.week = planWeek(); else delete n.week;
+  const ta = e.ta, old = GM.els[n.id], box = ta.parentNode, t = document.createElement('div');
+  t.innerHTML = gmNodeHtml(n);
+  const now = t.firstElementChild, field = now.querySelector('textarea'), all = [...field.parentNode.children], i = all.indexOf(field);
+  old.className = now.className;
+  for (const c of [...box.children]) if (c !== ta) c.remove();
+  ta.before(...all.slice(0, i)); ta.after(...all.slice(i + 1));
+  ta.placeholder = field.placeholder;
+  old.querySelector('.gn-swap').textContent = now.querySelector('.gn-swap').textContent;
+  gmMeasure(true);
+  if (document.activeElement !== ta) ta.focus({ preventScroll: true });
+  gmReveal(n.id);
+}
+// An iPhone takes the focus from the field on a tap, before the click arrives. That
+// counted as done typing, which took an empty goal and this button away. So a touch here
+// is ours from its start, and acts when the finger lifts.
+gmNodes.addEventListener('touchstart', e => {
+  if (!GM.edit || !e.target.closest('.gn-swap')) return;
+  e.preventDefault(); GM.edit.hold = true;
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) gmNodes.addEventListener(type, e => {
+  if (!GM.edit?.hold) return;
+  e.preventDefault(); GM.edit.hold = false;
+  const f = e.changedTouches[0], on = type === 'touchend' && document.elementFromPoint(f.clientX, f.clientY)?.closest('.gn-swap');
+  if (on) gmSwap(); else GM.edit.ta.focus({ preventScroll: true });
+}, { passive: false });
+gmNodes.addEventListener('mousedown', e => { if (e.target.closest('.gn-swap')) e.preventDefault(); }); // keeps the text field open
 function gmCommit(cancel) {
   const e = GM.edit; if (!e) return;
   const n = node(e.id); if (!n) { GM.edit = null; gmPaint(); return; }
   const text = GM.els[e.id].querySelector('textarea').value.trim().replace(/\s+/g, ' ');
   GM.edit = null;
-  if (!GM.touch) GM.sel = null; // or a later Backspace would delete it
+  GM.sel = null; // or a later Backspace would delete it, and a phone would open the sheet
   if (e.fresh && (cancel || !text)) {
     const up = node(n.parent);
-    if (GM.touch) GM.sel = n.parent;
     gmDetach(e.id); delete GM.nodes[e.id];
     if (up && JSON.parse(e.snap)[up.id]?.done) up.done = true;
     gmPaint(); return;
@@ -8499,7 +8620,10 @@ function gmMoveMenu(id) {
 }
 gmEl.addEventListener('pointerdown', e => {
   GM.touch = e.pointerType === 'touch';
-  if (!GM.ctx || gmTools.contains(e.target)) return;
+  shut = false;
+  if (gmTools.contains(e.target)) return;
+  if (sheetOpen()) { gmCloseMenu(); shut = true; return; } // this tap only closes the sheet
+  if (!GM.ctx) return;
   gmCloseMenu();
   if (e.button === 0 && gmView.contains(e.target)) { e.stopPropagation(); used = true; } // this click only closes the menu
 }, true);
@@ -8523,23 +8647,45 @@ gmTools.addEventListener('click', e => {
   if (act === 'move') gmMoveMenu(id);
   if (act === 'delete') gmDelete(id);
   if (act === 'today') { const snap = gmSnap(), n = node(id); if (n.today) delete n.today; else n.today = true; gmChanged(n.today ? 'Added to Today' : 'Taken off Today', snap); }
-  if (act === 'swap') {
-    const n = node(id), v = GM.els[id].querySelector('textarea').value, { snap } = GM.edit;
-    GM.edit = null; n.kind = isGoal(n) ? 'task' : 'goal'; if (level(n) === 'goal') n.week = planWeek(); else delete n.week; n.text = v; gmEdit(id, snap);
-    const ta = GM.els[id].querySelector('textarea'); ta.setSelectionRange(v.length, v.length);
-  }
 });
 gmTools.addEventListener('click', e => { if (e.target.id === 'gm-due') try { e.target.showPicker(); } catch {} });
 gmTools.addEventListener('change', e => {
   if (e.target.id === 'gm-due') setDue(GM.sel, e.target.value);
 });
 
+// The sheet follows a finger down, and closes when let go low or fast enough
+let pull = null;
+gmTools.addEventListener('touchstart', e => {
+  pull = sheetOpen() && e.touches.length === 1 && gmTools.scrollTop <= 0 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, dy: 0 } : null;
+}, { passive: true });
+gmTools.addEventListener('touchmove', e => {
+  if (!pull) return;
+  const dy = e.touches[0].clientY - pull.y;
+  if (!pull.on) {
+    if (dy < -6 || Math.abs(e.touches[0].clientX - pull.x) > Math.abs(dy) + 6 || !e.cancelable) { pull = null; return; }
+    if (dy < 6) return;
+    pull.on = true;
+  }
+  e.preventDefault();
+  pull.dy = Math.max(0, dy);
+  gmTools.style.transform = `translateY(${pull.dy}px)`;
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) gmTools.addEventListener(type, e => {
+  const p = pull; pull = null;
+  if (!p?.on) return;
+  e.preventDefault(); // not a tap on the row under it
+  const go = type === 'touchend' && (p.dy > 90 || (p.dy > 24 && p.dy / (e.timeStamp - p.t) > 0.5));
+  const end = () => { gmTools.style.transform = ''; if (go) gmCloseMenu(); };
+  if (REDUCED_MOTION.matches) return end();
+  gmTools.animate([{ transform: `translateY(${p.dy}px)` }, { transform: go ? 'translateY(100%)' : 'none' }], { duration: 200, easing: 'ease-out' }).finished.then(end, end);
+}, { passive: false });
+
 // ── Fingers and mouse ──
 const pts = new Map();
-let press = null, pinch = null, moved = false, used = false;
+let press = null, pinch = null, moved = false, used = false, shut = false;
 const HOLD_MS = 350;
 gmView.addEventListener('pointerdown', e => {
-  if (e.button > 0 || (e.ctrlKey && e.pointerType === 'mouse') || e.target.closest('textarea')) return; // Control-click is a right click on a Mac
+  if (e.button > 0 || (e.ctrlKey && e.pointerType === 'mouse') || e.target.closest('textarea, .gn-swap')) return; // Control-click is a right click on a Mac
   const aimed = GM.edit && { id: e.target.closest('.gn')?.dataset.id, act: e.target.closest('[data-act]')?.dataset.act };
   if (GM.edit) gmCommit(); // draws the board again, so the browser's own click would miss
   used = false;
@@ -8601,7 +8747,9 @@ gmView.addEventListener('contextmenu', e => {
   gmOpenMenu(id, e.clientX || r.left + r.width / 2, e.clientY || r.bottom);
 });
 gmView.addEventListener('click', e => {
+  if (e.target.closest('.gn-swap')) return gmSwap();
   if (moved) { moved = false; return; } // that was a drag
+  if (shut && e.detail) return;
   if (used && e.detail) { used = false; return; }
   if (e.target.closest('textarea')) return;
   gmTap(e.target.closest('.gn')?.dataset.id, e.target.closest('[data-act]')?.dataset.act);
@@ -8612,7 +8760,8 @@ function gmTap(id, act) {
   if (act === 'tick') return gmTick(id);
   if (!GM.touch && act === 'pick' && !isFar(GM.view.s)) return gmEdit(id);
   if (node(id).big && (GM.sel !== id || GM.view.s < 0.8)) { gmPick(id); gmToTree(id); return; }
-  if (GM.sel === id) gmEdit(id); else gmPick(id);
+  gmPick(id);
+  if (sheetOpen()) { const v = gmAboveSheet(id, GM.view); if (Math.abs(v.y - GM.view.y) > 1) gmGo(v); }
 }
 gmView.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse' || GM.drag || press) return;
