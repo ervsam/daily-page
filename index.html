@@ -57,12 +57,22 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* The bar with the two pages. --bar is all it takes up, under a notice and a notch. */
+    :root { --bar: calc(56px + env(safe-area-inset-top, 0px) + var(--notice-h, 0px)); }
+    html { scroll-padding-top: calc(var(--bar) + 8px); scrollbar-gutter: stable; } /* the tree has no scroll bar, and the tabs stay put */
+    .tabs { position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: var(--bar); padding-top: calc(var(--bar) - 56px); display: flex; justify-content: center; gap: 8px; background: var(--bg); border-bottom: 1px solid var(--border); -webkit-user-select: none; user-select: none; }
+    .tabs button { position: relative; font: inherit; font-size: 17px; padding: 0 18px; color: color-mix(in srgb, var(--text) 68%, transparent); background: none; border: none; cursor: pointer; transition: color 0.15s; }
+    .tabs button:hover { color: var(--text); }
+    .tabs button[aria-current] { color: var(--text); font-weight: 600; }
+    .tabs button[aria-current]::after { content: ''; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 2px; background: var(--text); }
+    .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; border-radius: 12px; }
+
     .page {
       max-width: 560px;
       margin: 0 auto;
-      padding: 64px 28px 96px;
+      padding: calc(104px + env(safe-area-inset-top, 0px)) 28px 96px;
     }
-    @media (max-width: 960px) { .page { padding-bottom: 80px; } }
+    @media (max-width: 960px) { .page { padding-top: calc(88px + env(safe-area-inset-top, 0px)); padding-bottom: 80px; } .tabs { justify-content: flex-start; gap: 0; padding-left: 10px; } }
     @media (min-width: 961px) { .page { max-width: min(720px, calc(100vw - 460px)); } }
 
     .date-label {
@@ -408,7 +418,7 @@
     .pomo {
       position: fixed;
       right: 24px;
-      top: 48px;
+      top: calc(var(--bar) + 24px);
       text-align: center;
       width: 160px;
     }
@@ -671,10 +681,10 @@
     /* Left sidebar */
     .projects-sidebar {
       position: fixed;
-      top: 48px;
+      top: calc(var(--bar) + 24px);
       left: 40px;
       width: 160px;
-      max-height: calc(100vh - 60px);
+      max-height: calc(100vh - var(--bar) - 36px);
       overflow-y: auto;
     }
     @media (max-width: 960px) { .projects-sidebar { display: none; } }
@@ -1272,7 +1282,7 @@
     /* Theme toggle — sits beside the sync dot, cycles system → light → dark */
     .theme-btn {
       position: fixed;
-      top: 12px;
+      top: calc(var(--bar) - 40px);
       right: 40px;
       width: 24px;
       height: 24px;
@@ -1294,7 +1304,7 @@
     /* Sync dot */
     .sync-dot {
       position: fixed;
-      top: 12px;
+      top: calc(var(--bar) - 40px);
       right: 12px;
       width: 24px;
       height: 24px;
@@ -1794,7 +1804,7 @@
     .focus-exit-btn {
       display: none;
       position: fixed;
-      top: 18px;
+      top: calc(var(--bar) + 10px);
       left: 18px;
       background: none;
       border: none;
@@ -2068,13 +2078,17 @@
     /* --muted is too faint to read as words you act on, most of all in dark */
     .board, .board-menu, .board-modal, .ideas-strip, .doing, .goals { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
     .board-card.dragging, .board-card.settling, .board-card.completing { --soft: color-mix(in srgb, var(--text) 68%, transparent); }
-    .board { display: none; max-width: 1180px; margin: 0 auto; padding: 56px 40px 96px; -webkit-user-select: none; user-select: none; }
+    .board { display: none; max-width: 1180px; margin: 0 auto; padding: calc(132px + env(safe-area-inset-top, 0px)) 40px 96px; -webkit-user-select: none; user-select: none; }
     .board-add { -webkit-user-select: text; user-select: text; }
     body.board-open .board { display: block; }
     body.board-open .page, body.board-open .projects-sidebar, body.board-open .pomo, body.board-open .focus-exit-btn { display: none !important; }
-    .board-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .board-head { position: absolute; top: calc(var(--bar) + 12px); left: 40px; width: calc(100vw - 68px); height: 44px; display: flex; align-items: center; justify-content: space-between; } /* where the tree has its own */
     .board-head h1 { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
-    .board-close { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; width: 44px; height: 44px; margin: -12px; transition: color 0.15s; }
+    .view-switch { position: absolute; left: 50%; transform: translateX(-50%); display: flex; padding: 2px; background: var(--bg); border: 1px solid var(--faint); border-radius: 9px; pointer-events: auto; }
+    .view-switch button { font: inherit; font-size: 13px; line-height: 1; width: auto; height: 30px; padding: 0 16px; color: color-mix(in srgb, var(--text) 68%, transparent); background: none; border: none; border-radius: 7px; cursor: pointer; }
+    .view-switch button[aria-pressed="true"] { color: var(--text); font-weight: 500; background: color-mix(in srgb, var(--text) 9%, transparent); }
+    .view-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .board-close { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; width: 44px; height: 44px; transition: color 0.15s; }
     .board-close:hover { color: var(--text); }
     .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
     .quiet-btn .icon, .board-when .icon { width: 15px; height: 15px; vertical-align: -2px; margin-right: 5px; }
@@ -2126,9 +2140,9 @@
     /* Sticky notes. `rotate` leaves transform free for dragging and gliding. */
     .board-col[data-status="ideas"] .board-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
     .board-card[data-status="ideas"] { background: var(--note); border: none; border-radius: 2px; padding: 16px 14px 8px; min-height: 124px; display: flex; flex-direction: column; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(odd)  { rotate: -1.2deg; }
-    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(even) { rotate: 1deg; }
-    :is(.board-list, .notes) > .board-card[data-status="ideas"]:nth-child(3n)   { rotate: 0.7deg; }
+    :is(.board-list, #strip-list) > .board-card[data-status="ideas"]:nth-child(odd)  { rotate: -1.2deg; }
+    :is(.board-list, #strip-list) > .board-card[data-status="ideas"]:nth-child(even) { rotate: 1deg; }
+    :is(.board-list, #strip-list) > .board-card[data-status="ideas"]:nth-child(3n)   { rotate: 0.7deg; }
     .board-card[data-status="ideas"] .board-main { flex: 1; }
     .board-card[data-status="ideas"] .board-tools { justify-content: space-between; gap: 6px; margin-top: 6px; }
     /* Schedule and Move come up under the mouse or the keyboard. A finger can't
@@ -2251,8 +2265,11 @@
     .strip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
     .strip-head .section-label { margin: 0; flex: 1; }
     .ideas-strip .quiet-btn { color: var(--soft); white-space: nowrap; }
-    .notes { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .notes:empty { display: none; }
+    .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    #strip-list { display: contents; list-style: none; }
+    /* Sits where the next note will go */
+    #strip-add { min-height: 124px; border: 1.5px dashed var(--faint); border-radius: 2px; background: none; font: inherit; font-size: 14px; color: var(--soft); padding: 8px; cursor: pointer; }
+    #strip-add:hover { border-color: var(--soft); color: var(--text); }
     #strip-more { margin-top: 14px; }
     #strip-more[hidden] { display: none; }
 
@@ -2310,7 +2327,6 @@
 
     @media (max-width: 960px) {
       .board { max-width: 560px; padding: 56px 28px 96px; }
-      .board-head { margin-bottom: 20px; }
       .board-cols { grid-template-columns: minmax(0, 1fr); gap: 32px; }
       .board-col[data-status="doing"] .board-body { grid-template-columns: minmax(0, 1fr); }
       .board-col[data-status="ideas"] .board-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -2376,8 +2392,6 @@
       .card-modal-backdrop { padding: calc(var(--vv-top, 0px) + var(--notice-h, 0px) + 16px) 16px calc(var(--kb, 0px) + 16px); }
       .kb-up .notice.warn p { display: none; } /* room to see what is being typed */
       .card-modal { max-height: 100%; min-height: min(380px, 100%); }
-      /* Fixed, these two sat on top of whatever task scrolled under them */
-      .theme-btn, .sync-dot { position: absolute; }
       #recipes-detail-view .note-tools { position: sticky; bottom: -20px; padding-bottom: 12px; background: var(--surface); }
 
       /* The page behind an open sheet stays put */
@@ -2411,7 +2425,7 @@
     .gm-lines .up { stroke: var(--text); }
     .gm-lines .aim { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 1 6; }
 
-    .gm-head { position: absolute; top: 44px; left: 40px; right: 28px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+    .gm-head { position: absolute; top: calc(var(--bar) + 12px); left: 40px; right: 28px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
     .gm-head h1 { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; outline: none; background: var(--bg); padding: 6px 8px; margin: -6px -8px; border-radius: 8px; }
     .gm-head button { pointer-events: auto; margin: 0; }
     .gm-foot { position: absolute; left: 40px; right: 40px; bottom: 24px; display: flex; justify-content: space-between; pointer-events: none; }
@@ -2432,6 +2446,18 @@
     .gn.goal .gn-in { padding: 6px 16px 7px; background: var(--surface); border: 1px solid var(--faint); border-radius: 22px; }
     .gn.big .gn-text { font-size: 20px; font-weight: 500; max-width: 230px; }
     .gn-pct { display: block; font-size: 32px; font-weight: 300; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; margin: 10px 0 12px; }
+    .gn-pct i { font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+    .gn-num { display: block; font-size: 14px; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+    .gn .gn-one { position: relative; margin-left: 10px; padding: 0 9px; height: 24px; font-size: 13px; font-weight: 500; line-height: 22px; letter-spacing: 0; vertical-align: middle; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 12px; cursor: pointer; }
+    .gn .gn-one::after { content: ''; position: absolute; inset: -10px; }
+    .gn .gn-one:hover { color: var(--accent); border-color: currentColor; }
+    .gn .gn-ask { display: block; margin: 4px auto 3px; font-weight: 400; border-style: dashed; }
+    .gm.far .gn-one { display: none; }
+    .gm.far .gn.big .gn-in { padding-left: 16px; padding-right: 16px; }
+    .gn small.need { font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; max-width: 240px; margin: 0 auto; }
+    .gn.project small.need { max-width: 180px; }
+    .gm-num input::-webkit-inner-spin-button { display: none; }
+    .gm-num input { appearance: textfield; width: 92px; height: 40px; padding: 0 10px; font: inherit; font-size: 16px; text-align: right; color: var(--text); background: none; border: 1px solid var(--faint); border-radius: 8px; }
     .gn.big .progress-wrap { width: 150px; margin: 0 auto 10px; }
     .gn.big small { font-size: 13px; }
     .gn .late { color: var(--wait); }
@@ -2491,11 +2517,15 @@
     .gm-menu .board-choices button small { white-space: normal; }
 
     @media (max-width: 960px) {
-      .gm-head { top: 0; left: 0; right: 0; --top: calc(env(safe-area-inset-top) + var(--notice-h, 0px)); height: calc(56px + var(--top)); padding: var(--top) 6px 0 20px; background: var(--bg); border-bottom: 1px solid var(--border); pointer-events: auto; }
-      .gm-head button { width: 44px; height: 44px; }
-      .goals-open :is(.theme-btn, .sync-dot) { position: fixed; top: calc(16px + env(safe-area-inset-top) + var(--notice-h, 0px)); }
-      .goals-open .sync-dot { right: 54px; }
-      .goals-open .theme-btn { right: 82px; }
+      .gm-head, .board-head { position: absolute; top: var(--bar); left: 0; right: 0; margin: 0; height: 56px; padding: 0 6px 0 20px; background: var(--bg); border-bottom: 1px solid var(--border); pointer-events: auto; }
+      .board-head { position: fixed; z-index: 5; width: auto; }
+      .board-head .board-close { margin: 0; }
+      .board { padding-top: calc(136px + env(safe-area-inset-top, 0px)); }
+      :is(.gm-head, .board-head) .board-close { width: 44px; height: 44px; margin: 0; }
+      /* No room for the title beside the switch */
+      :is(.gm-head, .board-head) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0; }
+      .view-switch { position: static; transform: none; }
+      .view-switch button { height: 38px; font-size: 14px; }
       .gm-foot { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
       .gm-foot button { min-height: 44px; }
       .gm-foot .sq { width: 44px; }
@@ -2557,6 +2587,9 @@
 </div>
 <button class="focus-exit-btn" id="focus-exit-btn" title="Show sidebars (F)" aria-label="Show sidebars">Show</button>
 
+<!-- The two pages, always at the top -->
+<nav class="tabs" id="tabs" aria-label="Pages"><button type="button" id="tab-today" aria-current="page">Today</button><button type="button" id="tab-projects">Projects</button></nav>
+
 <!-- Left sidebar -->
 <div class="projects-sidebar">
   <div class="sidebar-section-label">Habits</div>
@@ -2565,7 +2598,6 @@
   <div id="groceries-sidebar-list"></div>
   <div class="sidebar-more">
     <button class="sidebar-more-btn" id="recipes-trigger">Can cook</button>
-    <button class="sidebar-more-btn" id="goals-open">Goals</button>
   </div>
   <div id="recipes-sidebar-list" hidden></div>
 </div>
@@ -2700,8 +2732,8 @@
     <ul id="doing-list"></ul></section>
 
   <section class="ideas-strip" id="ideas-strip" aria-labelledby="strip-title" hidden>
-    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2><button class="sched-set" id="strip-add" type="button">+ Add idea</button><button class="sched-set" id="strip-open" type="button">Open board</button></div>
-    <ul class="notes" id="strip-list"></ul>
+    <div class="strip-head"><h2 class="section-label" id="strip-title">Ideas</h2></div>
+    <div class="notes"><ul id="strip-list"></ul><button id="strip-add" type="button">+ Add idea</button></div>
     <button class="quiet-btn" id="strip-more" type="button" hidden></button>
   </section>
   <div class="tomorrow-panel upcoming-host later-main"></div>
@@ -2713,6 +2745,7 @@
 <main class="board" id="board" aria-labelledby="board-title">
   <div class="board-head">
     <h1 id="board-title" tabindex="-1">Projects</h1>
+    <div class="view-switch" role="group" aria-label="View"><button type="button" data-view="tree" aria-pressed="false">Tree</button><button type="button" data-view="board" aria-pressed="true">Board</button></div>
     <button class="board-close" id="board-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button>
   </div>
   <div class="board-cols" id="board-cols"></div>
@@ -2723,16 +2756,13 @@
   <div class="gm-view" id="gm-view"><div class="gm-world" id="gm-world"><svg class="gm-lines" id="gm-lines" aria-hidden="true"></svg><div id="gm-nodes"></div></div></div>
   <p class="gm-empty" id="gm-empty" hidden>Start with one big goal</p>
   <div class="gm-tools" id="gm-tools" hidden></div>
-  <div class="gm-head"><h1 id="gm-title" tabindex="-1">Goals</h1><button class="board-close" id="gm-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button></div>
+  <div class="gm-head"><h1 id="gm-title" tabindex="-1">Projects</h1><div class="view-switch" role="group" aria-label="View"><button type="button" data-view="tree" aria-pressed="true">Tree</button><button type="button" data-view="board" aria-pressed="false">Board</button></div><button class="board-close" id="gm-close" type="button" aria-label="Back to today" title="Back to today (Esc)">×</button></div>
   <div class="gm-foot"><button class="sched-set" id="gm-new" type="button">+ Big goal</button><div><button class="sched-set sq" id="gm-out" type="button" aria-label="Zoom out">−</button><button class="sched-set sq" id="gm-in" type="button" aria-label="Zoom in">+</button><button class="sched-set" id="gm-fit" type="button">Fit all</button></div></div>
 </main>
 <dialog class="day-close board-menu gm-menu" id="gm-menu" aria-labelledby="gm-menu-title"></dialog>
 
 <!-- Mobile bottom bar -->
 <div class="mobile-bar">
-  <button class="mob-tab-btn" id="mob-proj-btn" title="Projects" aria-label="Projects">
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="4" width="14" height="1.5" rx="0.75" fill="currentColor"/><rect x="2" y="8.5" width="14" height="1.5" rx="0.75" fill="currentColor"/><rect x="2" y="13" width="9" height="1.5" rx="0.75" fill="currentColor"/></svg>
-  </button>
   <button class="mob-tab-btn" id="mob-habits-btn" title="Habits" aria-label="Habits">
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M6 9l2 2 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
@@ -2741,9 +2771,6 @@
   </button>
   <button class="mob-tab-btn" id="mob-recipes-btn" title="Can Cook" aria-label="Can Cook">
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2v6a1.5 1.5 0 0 0 1.5 1.5V16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 2v4M7 2v4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M13 2c-1.4 0-2.5 1.7-2.5 4.5S11.6 10 13 10v6" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
-  <button class="mob-tab-btn" id="mob-goals-btn" title="Goals" aria-label="Goals">
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6c0 4-5 2.500-5 6M9 6c0 4 5 2.500 5 6"/></svg>
   </button>
   <div class="mob-pomo-wrap">
     <button class="mob-pomo-time" id="mob-pomo-time" aria-label="Open focus view">25:00</button>
@@ -2896,7 +2923,7 @@ function hideSyncError() {
 // The page moves down to make room, so a notice never sits on a close button or
 // a tab. Someone already scrolled down keeps their place.
 new ResizeObserver(([e]) => {
-  const root = document.scrollingElement, was = root.scrollTop, h = Math.ceil(e.contentRect.height);
+  const root = document.scrollingElement, was = root.scrollTop, h = e.contentRect.height && Math.ceil(e.contentRect.height) + 8;
   const grew = h - (parseFloat(document.body.style.paddingTop) || 0);
   if (!grew) return;
   root.style.overflowAnchor = 'none';
@@ -4141,7 +4168,7 @@ function promptNext(task) {
   }
   input.focus({ preventScroll: true });
   const r = row.getBoundingClientRect();
-  if (r.bottom > innerHeight || r.top < 0) row.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
+  if (r.bottom > innerHeight || r.top < document.getElementById('tabs').offsetHeight) row.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
 }
 
 function endNext() {
@@ -5279,7 +5306,7 @@ function edgeScroll(onScroll) {
   };
   return {
     at(y, blocked) {
-      const top = 70, bottom = innerHeight - (isMobileViewport() ? 120 : 70);
+      const top = document.getElementById('tabs').offsetHeight + 24, bottom = innerHeight - (isMobileViewport() ? 120 : 70);
       speed = blocked ? 0 : y < top ? -Math.ceil((top - y) / 6) : y > bottom ? Math.ceil((y - bottom) / 6) : 0;
       if (speed && !raf) raf = requestAnimationFrame(step);
     },
@@ -6768,7 +6795,7 @@ function setGoal(id, stepId, text) {
   if (!step && !text) return;
   if (!step) p.steps = [...stepsOf(p), step = newStep(text)];
   const before = goalsIn(p, week);
-  for (const x of before) if (!x.done && x !== step) x.goal = { ...x.goal, [week]: 0 }; // one at a time
+  for (const x of before) if (!x.done && x !== step) { x.goal = { ...x.goal, [week]: 0 }; unpick(p, x); } // one at a time
   if (!step.goal?.[week]) step.goal = { ...step.goal, [week]: Math.max(0, ...before.map(x => x.goal[week] || 0)) + 1 };
   touch(p); save();
   redrawCard(id);
@@ -6782,11 +6809,12 @@ function goalHtml(p, main) {
   const at = `data-project="${esc(p.id)}" data-step="${esc(step.id)}"`, el = main ? 'li' : 'div';
   if (left) return `<${el} class="goal-line ask" ${at}><span class="goal-text"><small>Not finished:</small> ${esc(left.text)}</span>${tag}
     <button class="small-btn" type="button" data-goal="keep" aria-label="Keep ${esc(left.text)}">Keep</button><button class="small-btn" type="button" data-goal="clear" aria-label="Clear ${esc(left.text)}">Clear</button></${el}>`;
+  const tree = state.goalTree?.[g.id], num = tree?.kind === 'goal' && tree.num;
   const on = main && !g.done && stepTask(g.id), when = on ? on.day === TODAY ? '' : on.day ? whenText(on.day, on.task.time) : 'Later' : '';
   return `<${el} class="goal-line${g.done ? ' done' : ''}" ${at}><button class="step-check" type="button" role="checkbox" data-goal="tick" aria-checked="${!!g.done}" aria-label="${esc(g.text)}"><span class="check-circle">${CHECK_SVG}</span></button>
-    <button class="goal-text" type="button" data-goal="pick" aria-haspopup="dialog"><div>${main ? '' : '<small>This week:</small> '}<span>${esc(g.text)}</span>${when ? `<small> \u00B7 ${esc(when)}</small>` : ''}</div></button>${tag}${
+    <button class="goal-text" type="button" data-goal="pick" aria-haspopup="dialog"><div>${main ? '' : '<small>This week:</small> '}<span>${esc(g.text)}</span>${num ? `<small> \u00B7 ${standsAt(tree)} of ${num.of}</small>` : ''}${when ? `<small> \u00B7 ${esc(when)}</small>` : ''}</div></button>${tag}${
     g.done ? '<button class="quiet-btn" type="button" data-goal="another" aria-haspopup="dialog">Set another</button>'
-    : !main ? '' : on && on.day === TODAY ? '<span class="goal-in">In Today</span>' : `<button class="small-btn" type="button" data-goal="today" aria-label="Add ${esc(g.text)} to today">+ Today</button>`}</${el}>`;
+    : num ? `<button class="small-btn" type="button" data-goal="one" aria-label="Count one more for ${esc(g.text)}">+1</button>` : !main ? '' : on && on.day === TODAY ? '<span class="goal-in">In Today</span>' : `<button class="small-btn" type="button" data-goal="today" aria-label="Add ${esc(g.text)} to today">+ Today</button>`}</${el}>`;
 }
 
 // One line for each project with a goal; one without shows nothing
@@ -6804,17 +6832,44 @@ function renderGoals() {
   const row = list.querySelector(`[data-project="${CSS.escape(spot)}"]`);
   (row ? row.querySelector(`[data-goal="${at.dataset.goal}"]`) || row.querySelector('button') : document.getElementById('goal-add')).focus({ preventScroll: true });
 }
+// The weekly goals under the projects in the tree that are still to do, this week's first
+function treeGoals(pid) {
+  return Object.values(GM.nodes).filter(n => n.text && level(n) === 'goal' && !finished(n)).map(n => {
+    const top = above(n.id).map(node).find(k => level(k) === 'project'), p = top?.project && findProject(top.project);
+    return { n, top, p, now: p && goalOf(p) };
+  }).filter(x => x.top?.text && !x.p?.dropped && x.now?.id !== x.n.id && (!pid || x.p?.id === pid))
+    .sort((a, b) => (b.n.week === planWeek()) - (a.n.week === planWeek()) || a.top.text.localeCompare(b.top.text));
+}
 async function addGoal(anchor) {
-  const doing = projectsIn('doing'), free = doing.filter(p => !goalOf(p));
-  const id = await pick('Set a goal for\u2026', free.length ? '' : doing.length ? 'Every project in Doing has a goal this week.' : 'Move a project to Doing first.',
-    free.map(p => ({ label: p.text, value: p.id })), free.length ? 'Cancel' : 'Close', anchor);
-  if (id) openGoal(id, anchor);
+  const all = treeGoals();
+  const id = await pick('Pick a goal for this week', all.length ? '' : 'There are no weekly goals to pick yet. Add one under a project in the tree.',
+    all.length ? all.map(({ n, top, now }) => ({ label: n.text, note: `${top.text}${now && !now.done ? ` \u00B7 Replaces \u201C${now.text}\u201D` : ''}`, value: n.id })) : [{ label: 'Open the tree', value: 'tree' }], 'Cancel', anchor);
+  if (id === 'tree') openView('tree'); else if (id) pickTreeGoal(id);
+}
+// The goal gets its twin on the project's card, and from there it is a weekly goal like any other
+function pickTreeGoal(id) {
+  const { n, top, p: card } = treeGoals().find(x => x.n.id === id) || {};
+  if (!n) return;
+  if (!card) gmLink(top.id, gmNewCard(top.text));
+  const p = findProject(top.project);
+  if (!findStep(p.id, id)) p.steps = [...stepsOf(p), { id, text: n.text }];
+  n.step = true;
+  setGoal(p.id, id);
+}
+// One that is no longer the goal goes back to being in the tree only
+function unpick(p, step) {
+  const n = state.goalTree?.[step.id];
+  if (n?.kind !== 'goal' || step.done || Object.values(step.goal || {}).some(Boolean)) return;
+  delete n.step; p.steps = stepsOf(p).filter(x => x !== step);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-goal]');
   if (!b) return;
   const { project, step } = b.closest('.goal-line').dataset, what = b.dataset.goal;
-  if (what === 'tick') toggleStep(project, step, b.firstElementChild);
+  const inTree = node(step);
+  if (what === 'one') countOne(step);
+  else if (what === 'tick' && inTree?.num && finished(inTree) && !canUntick(inTree)) gmCountMenu(step);
+  else if (what === 'tick') toggleStep(project, step, b.firstElementChild);
   else if (what === 'keep') setGoal(project, step);
   else if (what === 'clear') clearGoal(project, step);
   else if (what === 'today') scheduleProject(project, TODAY, '', step);
@@ -6825,6 +6880,7 @@ function clearGoal(id, stepId) {
   const p = findProject(id), step = findStep(id, stepId);
   if (!step) return;
   step.goal = { ...step.goal, [weekStartDate(TODAY)]: 0 };
+  unpick(p, step);
   touch(p); save();
   redrawCard(id);
 }
@@ -6832,7 +6888,7 @@ function clearGoal(id, stepId) {
 function openGoal(id, anchor) {
   const p = findProject(id), dlg = document.getElementById('board-menu');
   if (!p || dlg.open) return;
-  const now = goalOf(p), open = stepsOf(p).filter(x => !x.done);
+  const now = goalOf(p), open = [...treeGoals(id).map(x => x.n).filter(n => !n.step), ...stepsOf(p).filter(x => !x.done)];
   dlg.innerHTML = `<h2 id="board-menu-title" tabindex="-1" autofocus>This week\u2019s goal</h2><p>${esc(p.text)}</p>
     ${open.length ? `<div class="board-choices">${open.map(x => `<button type="button" data-pick="${esc(x.id)}">${esc(x.text)}${x === now ? ' \u2713' : ''}</button>`).join('')}</div>` : ''}
     <div class="goal-type"><input class="line-input" placeholder="Type a goal\u2026" aria-label="Type a goal" maxlength="200" autocomplete="off" enterkeyhint="done"><button class="sched-set" type="button" data-set>Set</button></div>
@@ -6851,7 +6907,8 @@ function openGoal(id, anchor) {
     if (!b) return;
     if ('set' in b.dataset) { typed(); return; }
     dlg.close();
-    if (b.dataset.pick) setGoal(id, b.dataset.pick);
+    if (b.dataset.pick && !findStep(id, b.dataset.pick)) pickTreeGoal(b.dataset.pick);
+    else if (b.dataset.pick) setGoal(id, b.dataset.pick);
     else if ('none' in b.dataset) clearGoal(id, now.id);
   };
   showMenu(anchor, 300);
@@ -7053,7 +7110,6 @@ function restoreProject(id) {
 
 // ── Adding ──
 const newProject = (text, status) => ({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), text, status, touched: TODAY });
-document.getElementById('strip-open').addEventListener('click', () => openBoard());
 document.getElementById('goals-weeks').addEventListener('click', openWeeks);
 document.getElementById('goal-add').addEventListener('click', e => addGoal(e.currentTarget));
 document.getElementById('doing-list').addEventListener('click', e => {
@@ -7063,7 +7119,7 @@ document.getElementById('doing-list').addEventListener('click', e => {
   openProjectModal(row.dataset.id, row);
   if (e.target.closest('[data-new]')) document.getElementById('step-new').focus();
 });
-document.getElementById('strip-more').addEventListener('click', () => openBoard());
+document.getElementById('strip-more').addEventListener('click', () => openView('board'));
 document.getElementById('strip-add').addEventListener('click', e => {
   const p = newProject('', 'ideas');
   state.projects = [...(state.projects || []), p];
@@ -7095,33 +7151,58 @@ document.querySelectorAll('.board-add').forEach(input => input.addEventListener(
 }));
 
 // ── The board itself ──
-let boardFrom = 0; // where the page was scrolled to
+// Projects is one page with two views of the same projects: the tree and
+// the board. It opens in the one used last on this device.
+const VIEW_KEY = 'daily-projects-view';
+const viewNow = () => document.body.classList.contains('board-open') ? 'board' : document.body.classList.contains('goals-open') ? 'tree' : null;
+let pageFrom = 0; // where the day page was scrolled to
+function openView(to) {
+  const was = viewNow();
+  if (to === was) return;
+  if (!was) { pageFrom = scrollY; closeGroceries(); closeRecipes(); closeMobHabits(); }
+  if (was === 'tree') leaveGoals();
+  document.body.classList.remove('board-open');
+  try { localStorage.setItem(VIEW_KEY, to); } catch {}
+  markTab('projects');
+  (to === 'board' ? openBoard : openGoals)();
+  const el = document.getElementById(to === 'board' ? 'board' : 'gm');
+  // The header is the same in both, so only what is under it moves
+  riseIn(document.getElementById(to === 'board' ? 'board-cols' : 'gm-view'));
+  el.querySelector(was ? `[data-view="${to}"]` : 'h1').focus({ preventScroll: true });
+  if (to === 'board') settleDoing();
+}
+function closeView() {
+  const was = viewNow();
+  if (!was) return;
+  if (was === 'tree') leaveGoals();
+  document.body.classList.remove('board-open');
+  markTab('today');
+  render();
+  scrollTo(0, pageFrom);
+  riseIn(document.querySelector('.page'));
+  document.getElementById('tab-today').focus({ preventScroll: true });
+}
+const lastView = () => { try { return localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'tree'; } catch { return 'tree'; } };
+function markTab(on) {
+  document.querySelector('.tabs [aria-current]').removeAttribute('aria-current');
+  document.getElementById('tab-' + on).setAttribute('aria-current', 'page');
+}
+document.getElementById('tab-projects').addEventListener('click', () => { if (!viewNow()) openView(lastView()); });
+document.getElementById('tab-today').addEventListener('click', () => { // today itself, also when another day was showing
+  if (viewNow()) { if (viewDate !== TODAY) { pageFrom = 0; goToDay(TODAY, false); } closeView(); }
+  else goToDay(TODAY);
+});
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => openView(b.dataset.view)));
 function openBoard() {
-  if (document.body.classList.contains('board-open')) { closeBoard(); return; } // the button again goes back
-  closeGroceries(); closeRecipes(); closeMobHabits();
-  boardFrom = scrollY;
   boardAllDone = settleLater = boardDone = boardArchive = false;
   document.body.classList.add('board-open');
-  document.getElementById('mob-proj-btn').setAttribute('aria-pressed', 'true');
   renderProjects();
   scrollTo(0, 0);
-  riseIn(document.getElementById('board'));
-  document.getElementById('board-title').focus({ preventScroll: true });
-  settleDoing();
-}
-function closeBoard() {
-  document.body.classList.remove('board-open');
-  document.getElementById('mob-proj-btn').setAttribute('aria-pressed', 'false');
-  render();
-  scrollTo(0, boardFrom);
-  riseIn(document.querySelector('.page'));
-  document.getElementById('strip-open').focus({ preventScroll: true });
 }
 function riseIn(el) {
   if (!REDUCED_MOTION.matches) el.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: GLIDE_EASE });
 }
-document.getElementById('mob-proj-btn').addEventListener('click', openBoard);
-document.getElementById('board-close').addEventListener('click', closeBoard);
+document.getElementById('board-close').addEventListener('click', closeView);
 document.getElementById('board-more').addEventListener('click', () => {
   const next = projectsIn('done')[DONE_SHOWN]?.id;
   boardAllDone = true;
@@ -7140,7 +7221,7 @@ function openProjectModal(id, source) {
   fillProjectModal(p);
   document.getElementById('project-modal-backdrop').classList.add('open');
   // Nothing behind the pop-up can be tabbed to
-  document.querySelectorAll('.page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = true; });
+  document.querySelectorAll('.tabs, .page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = true; });
   growFrom(source, document.getElementById('project-modal'));
   if (!document.getElementById('project-work').hidden) focusOnDesktop('step-new');
 }
@@ -7297,7 +7378,7 @@ function closeProjectModal() {
   document.activeElement?.blur?.(); // puts the phone keyboard away
   document.getElementById('project-modal-title').value = ''; // a blanked title was never stored, so the old name stands
   document.getElementById('project-modal-backdrop').classList.remove('open');
-  document.querySelectorAll('.page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = false; });
+  document.querySelectorAll('.tabs, .page, .board, .projects-sidebar, .pomo, .mobile-bar').forEach(el => { el.inert = false; });
   gliding(() => { renderProjects(); render(); });
   if (document.body.classList.contains('board-open')) focusProject(id);
   else document.querySelector(`#strip-list [data-id="${CSS.escape(id)}"] .board-main, #doing-list [data-id="${CSS.escape(id)}"] .doing-open`)?.focus({ preventScroll: true });
@@ -7722,7 +7803,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     // One layer at a time: whatever lies over the board closes before the board
     const over = e.defaultPrevented || document.querySelector('dialog[open], .projects-panel.open, .mobile-sheet.open, .pomo-modal-backdrop.open');
-    if (!over && document.body.classList.contains('board-open')) { closeBoard(); return; }
+    if (!over && document.body.classList.contains('board-open')) { closeView(); return; }
     closeMobHabits(); closeGroceries(); closeRecipes(); closePomoModal();
     document.body.classList.remove('focus-mode');
   }
@@ -7972,18 +8053,85 @@ const rootOf = id => above(id).pop();
 const level = n => n.big ? 'big' : !isGoal(n) ? 'task' : !n.parent || node(n.parent).big ? 'project' : 'goal';
 
 // ── Progress: tasks finished out of all tasks underneath ──
+// A goal can count toward a number instead (34 of 200): node.num is { of, done, start,
+// from }, where `done` is what was counted on it by hand and `from` what it stood at on
+// `start`. To the goals above, it weighs as much as the tasks under it, or as one task.
+// A task can stand for a number too (node.adds). What a goal stands at is its own count
+// and everything under it, so each thing is in there once however many goals are above it.
+// Ticking a goal by hand fills it up with `top`, which unticking takes out again.
+// (These two work from the state alone: the page's first draw comes before the rest has run.)
+function allDone(n) { return n.kids.length ? n.kids.every(k => allDone(state.goalTree[k])) : !!n.done; }
+function standsAt(n) {
+  if (n.kind !== 'goal' && n.adds !== undefined) return allDone(n) ? n.adds : 0;
+  return (n.num ? n.num.done + (n.num.top || 0) : 0) + n.kids.reduce((sum, k) => sum + standsAt(state.goalTree[k]), 0);
+}
+const reached = n => standsAt(n) >= n.num.of;
+const share = n => Math.min(1, standsAt(n) / n.num.of);
+const counting = n => above(n.id).slice(1).some(k => node(k).num);
+const numberIn = text => Number((text.match(/(?<![\d.,])\d{1,5}(?![\d.,]*\d)/) || [])[0]) || 0;
 function tally(id) {
   const n = node(id);
-  let done = 0, all = 0;
-  if (!n.kids.length) { if (!isGoal(n) || n.done) { done += n.done ? 1 : 0; all++; } }
-  for (const k of n.kids) { const t = tally(k); done += t.done; all += t.all; }
-  return { done, all, pct: all ? Math.round(done / all * 100) : 0 };
+  let done = 0, all = 0, part = 0;
+  if (!n.kids.length) { if (!isGoal(n) || n.done) { done += n.done ? 1 : 0; all++; } part = done; }
+  for (const k of n.kids) { const t = tally(k); done += t.done; all += t.all; part += t.part; }
+  if (n.num) { all = Math.max(1, all); done = reached(n) ? all : Math.min(done, all - 1); part = all * share(n); }
+  return { done, all, part, pct: all ? Math.min(part < all ? 99 : 100, Math.round(part / all * 100)) : 0 };
 }
-const finished = n => { if (!n.kids.length) return !!n.done; const t = tally(n.id); return t.all > 0 && t.done === t.all; };
+const finished = n => { if (n.num) return reached(n); if (!n.kids.length) return !!n.done; const t = tally(n.id); return t.all > 0 && t.done === t.all; };
+
+// ── What it takes to stay on track ──
+// The plan is an even line from the start to the deadline: this much should be done by
+// the end of `day`. A task follows the nearest deadline above it.
+const dayNo = d => Date.parse(d) / 864e5;
+const lineAt = (day, start, due) => day >= due ? 1 : Math.min(1, Math.max(0, (dayNo(day) - dayNo(start) + 1) / (dayNo(due) - dayNo(start) + 1)));
+const numAt = (m, day, due) => m.from + (m.of - m.from) * lineAt(day, m.start, due);
+const dueOf = n => n.due || (n.num && n.week && level(n) === 'goal' ? shiftDate(n.week, 6) : undefined); // a counted weekly goal is due on Sunday
+const dated = (n, key) => { const of = key === 'due' ? dueOf : n => n[key], id = above(n.id).find(k => of(node(k))); return id && of(node(id)); };
+// Every piece of work under a goal: how much of it is done, and how much should be by `day`
+function pieces(n) {
+  const out = [];
+  const walk = (n, start, due) => {
+    start = n.start || start; due = dueOf(n) || due;
+    if (n.num) { const w = Math.max(1, tally(n.id).all); out.push({ n, due, num: n.num, w, have: w * share(n), want: day => w * Math.min(1, numAt(n.num, day, due) / n.num.of) }); return; }
+    if (!n.kids.length && (!isGoal(n) || n.done)) out.push({ n, due, w: 1, have: n.done ? 1 : 0, want: day => lineAt(day, start, due) });
+    n.kids.forEach(k => walk(node(k), start, due));
+  };
+  walk(n, dated(n, 'start') || TODAY, dated(n, 'due'));
+  return out;
+}
+const total = (list, f) => list.reduce((sum, x) => sum + f(x), 0);
 function onTrack(n) {
-  const day = d => Date.parse(d), span = day(n.due) - day(n.start);
-  const spent = span > 0 ? Math.min(1, Math.max(0, (day(TODAY) - day(n.start)) / span)) : 1;
-  return tally(n.id).pct >= spent * 100 - 5;
+  const all = pieces(n), w = total(all, x => x.w);
+  return total(all, x => x.have) >= total(all, x => x.want(shiftDate(TODAY, -1))) - w * 0.05;
+}
+// { left, today: still to do today, next: the day one more is due, days: until the deadline }
+function pace(n) {
+  const due = dated(n, 'due'); if (!due) return null;
+  let left, by;
+  if (n.num) { const at = standsAt(n); left = n.num.of - at; by = day => numAt(n.num, day, due) - at; }
+  else {
+    const list = pieces(n).filter(x => !x.num), have = total(list, x => x.have);
+    left = list.length - have; by = day => total(list, x => x.want(day)) - have;
+  }
+  if (left <= 0) return null;
+  const whole = day => Math.floor(by(day) + 1e-6), today = Math.max(0, whole(TODAY));
+  let next = TODAY;
+  if (!today) while (next < due && whole(next) < 1) next = shiftDate(next, 1);
+  return { left, today, next, days: dayNo(due) - dayNo(TODAY) + 1 };
+}
+function paceHtml(n) {
+  const out = [], p = pace(n), line = (x, strong) => out.push(`<small${strong ? ' class="need"' : ''}>${x}</small>`);
+  const some = k => n.num ? k : `${k} task${k === 1 ? '' : 's'}`, end = onTrack(n) ? 'to stay on track' : 'to catch up';
+  const parts = n.num ? [] : pieces(n).filter(x => x.num && x.n !== n).map(x => [x.n, pace(x.n)]).filter(x => x[1]?.today);
+  for (const [k, q] of parts) line(`${q.today} today for ${esc(k.text)}`, true);
+  if (p) {
+    if (p.today) line(`${some(p.today)} today${parts.length ? '' : ` ${end}`}`, true);
+    else if (!parts.length) line(`Next ${n.num ? 'one' : 'task'} by ${p.next === shiftDate(TODAY, 1) ? 'tomorrow' : dueLabel(p.next)}`);
+    const week = p.left / (p.days / 7);
+    if (p.days >= 7) line(week >= 0.75 ? `About ${some(Math.max(1, Math.round(week)))} a week` : `About ${some(1)} every ${Math.round(1 / week)} weeks`);
+    else if (p.days > 0) line(`${some(p.left)} left, ${p.days === 1 ? 'last day' : `${p.days} days to go`}`);
+  }
+  return (level(n) === 'goal' ? out.slice(0, 1) : out).join('');
 }
 const dueLabel = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 
@@ -7996,13 +8144,13 @@ function gmRestore(snap) {
   GM.nodes = merge3(JSON.parse(snap.after), JSON.parse(snap.before), GM.nodes); healGoals(GM.nodes); GM.edit = null;
   if (GM.sel && !node(GM.sel)) GM.sel = null;
   if (snap.link) gmUnlink(snap.link);
-  goalsToCards(was); goalsToToday(snap.gone); gmPaint();
+  goalsToCards(was); goalsToToday(snap.gone); if (viewNow() === 'tree') gmPaint();
 }
 function gmChanged(label, snap, link) {
   goalsToCards(JSON.parse(snap));
   snap = { before: snap, after: gmSnap(), link };
   gmHistory.push(snap); if (gmHistory.length > 50) gmHistory.shift();
-  snap.gone = goalsToToday(); gmPaint();
+  snap.gone = goalsToToday(); if (viewNow() === 'tree') gmPaint();
   if (label) showUndo(label, () => { if (gmHistory.at(-1) === snap) gmHistory.pop(); gmRestore(snap); }, () => {});
 }
 // A goal task's copy on the day list, today or on a coming day
@@ -8024,6 +8172,8 @@ const unburied = id => { state.deletedIds = (state.deletedIds || []).filter(x =>
 // other's project: a card outlives its branch, and a branch its card.
 const linkedTo = pid => Object.values(GM.nodes).find(n => n.project === pid);
 const tasksUnder = n => under(n.id).map(node).filter(k => !isGoal(k) && k.text);
+// A weekly goal picked for the main page has a twin on the card as well, marked the same way
+const twins = n => under(n.id).slice(1).map(node).filter(k => k.text && (!isGoal(k) || k.step));
 const binned = new Map(); // tasks taken off a card here, whole, for an undo or a move
 const allCopies = () => [...Object.keys(state.todos).filter(d => d >= TODAY).flatMap(d => state.todos[d]), ...(state.later || [])];
 // A copy on the day list belongs to both sides
@@ -8051,9 +8201,10 @@ function cardsToGoals() {
     const n = node(id); if (!n?.project) continue;
     const p = findProject(n.project);
     if (!p || met.has(p.id)) { // the card was deleted, or two devices linked it twice
-      delete n.project; tasksUnder(n).forEach(k => delete k.step); changed = true; continue;
+      delete n.project; twins(n).forEach(k => delete k.step); changed = true; continue;
     }
     met.add(p.id);
+    const picked = twins(n).filter(isGoal).map(k => [k, finished(k)]); // before its tasks are brought in line below
     if (p.text && p.text !== n.text) { n.text = p.text; changed = true; }
     for (const x of stepsOf(p)) {
       let k = node(x.id);
@@ -8069,9 +8220,12 @@ function cardsToGoals() {
         k.text = x.text; changed = true;
         for (const t of allCopies()) if (t.goalTask === k.id || t.step === k.id) t.text = x.text; // a ticked copy too, or its old name would win
       }
-      if (finished(k) !== !!x.done) { toggleDone(k.id, !!x.done); changed = true; }
+      if (!isGoal(k) && finished(k) !== !!x.done) { toggleDone(k.id, !!x.done); changed = true; }
     }
-    for (const k of tasksUnder(n)) if (k.step && !findStep(p.id, k.id)) { // deleted on the card
+    // Ticked on the card, or finished by its tasks? Only the first is for the tree to follow
+    for (const [k, was] of picked) { const x = findStep(p.id, k.id); if (x && !!x.done !== was) { toggleDone(k.id, !!x.done); changed = true; } }
+    for (const k of twins(n)) if (k.step && !findStep(p.id, k.id)) { // deleted on the card
+      if (isGoal(k)) { delete k.step; changed = true; continue; } // it stays in the tree, just not on the main page
       const up = node(k.parent), i = up.kids.indexOf(k.id);
       k.kids.forEach(c => { node(c).parent = up.id; });
       up.kids.splice(i, 1, ...k.kids);
@@ -8086,19 +8240,20 @@ function cardsToGoals() {
 function goalsToCards(before = {}) {
   let changed = false;
   const linked = Object.values(GM.nodes).filter(n => n.project && findProject(n.project));
+  for (const k of Object.values(GM.nodes)) if (isGoal(k) && k.step && (level(k) !== 'goal' || !above(k.id).some(a => linked.includes(node(a))))) { delete k.step; changed = true; }
   for (const n of linked) {
-    const p = findProject(n.project), here = new Set(tasksUnder(n).map(k => k.id));
+    const p = findProject(n.project), here = new Set(twins(n).map(k => k.id));
     for (const [i, x] of [...stepsOf(p)].entries()) if (before[x.id]?.step && !here.has(x.id)) {
       binned.set(x.id, { x, i });
       const { goal, learned } = x, k = node(x.id);
-      if (k) { delete k.step; if (goal || learned) k.was = { ...(goal && { goal }), ...(learned && { learned }) }; }
+      if (k && !(isGoal(k) && k.step)) { delete k.step; if (!isGoal(k) && (goal || learned)) k.was = { ...(goal && { goal }), ...(learned && { learned }) }; }
       p.steps = stepsOf(p).filter(y => y !== x); touch(p); changed = true;
     }
   }
   for (const n of linked) {
     const p = findProject(n.project);
     if (n.text && p.text !== n.text) { p.text = n.text; touch(p); changed = true; }
-    for (const k of tasksUnder(n)) {
+    for (const k of twins(n)) {
       let x = findStep(p.id, k.id);
       if (!x) {
         const old = binned.get(k.id), steps = [...stepsOf(p)];
@@ -8108,8 +8263,9 @@ function goalsToCards(before = {}) {
       }
       if (!k.step) { k.step = true; changed = true; }
       delete k.was;
-      if (x.text !== k.text) { x.text = k.text; touch(p); changed = true; }
-      if (!!x.done !== finished(k)) { markStep(p, x, finished(k) ? TODAY : null); changed = true; }
+      const mine = f => { if (isGoal(k)) for (const t of allCopies()) if (t.step === k.id) f(t); }; // a goal's copies on the day list go by the card
+      if (x.text !== k.text) { x.text = k.text; mine(t => { t.text = k.text; }); touch(p); changed = true; }
+      if (!!x.done !== finished(k)) { markStep(p, x, finished(k) ? TODAY : null); mine(t => { if (state.todos[TODAY]?.includes(t)) t.done = finished(k); }); changed = true; }
     }
   }
   return changed;
@@ -8245,7 +8401,7 @@ function todayToGoals() {
     else if (finished(n) !== !!t.done || n.text !== t.text) { if (finished(n) !== !!t.done) toggleDone(n.id, !!t.done); n.text = t.text; changed = true; }
   }
   if (goalsToCards()) changed = true;
-  if (changed) { save(); goalsRepaint(); }
+  if (changed) { save(); goalsRepaint(); renderGoals(); renderDoing(); } // a tick in the list above can move a goal's count
   if (doubles) render(); // the list above was drawn with both
 }
 function goalsRepaint() {
@@ -8260,21 +8416,36 @@ function goalsEditing() { try { return GM.edit?.id; } catch { return null; } }
 function goalsBusy() { try { return !!(GM.edit || GM.drag); } catch { return false; } }
 function setDone(id, on, by) { // `by`: the goal that was ticked, for the tasks that weren't done yet
   const n = node(id);
-  if (!n.kids.length) {
+  n.kids.forEach(k => setDone(k, on, by));
+  if (n.num) {
+    const short = n.num.of - standsAt(n);
+    if (!on) { delete n.num.top; delete n.num.by; }
+    else if (short > 0) { n.num.top = (n.num.top || 0) + short; if (by && by !== id) n.num.by = by; }
+  } else if (!n.kids.length) {
     if (!on) { delete n.done; delete n.by; }
     else if (!n.done) { n.done = true; if (by && by !== id) n.by = by; }
   }
-  n.kids.forEach(k => setDone(k, on, by));
 }
 function toggleDone(id, on) {
-  const mine = on ? [] : under(id).filter(k => k !== id && node(k).by === id && node(k).done && !node(k).kids.length);
-  if (mine.length) mine.forEach(k => setDone(k, false)); else setDone(id, on, id);
+  const n = node(id), below = on ? [] : under(id).filter(k => k !== id).map(node);
+  const mine = below.filter(k => k.by === id && k.done && !k.kids.length), tops = below.filter(k => k.num?.by === id);
+  if (on || (!n.num && !mine.length && !tops.length)) { setDone(id, on, id); return; }
+  mine.forEach(k => setDone(k.id, false));
+  for (const k of [...tops, ...(n.num ? [n] : [])]) { delete k.num.top; delete k.num.by; }
 }
+// One that got there by its count can't be unticked, only counted down
+const canUntick = n => !n.num || !!n.num.top || under(n.id).some(k => node(k).by === n.id || node(k).num?.by === n.id);
 
 // ── Drawing ──
 const todayLabel = n => { const d = dayCopy(n.id)?.day; return !d || d === TODAY ? 'Today' : shortDay(d); };
 const canSwap = n => GM.edit.fresh && n.parent && isGoal(node(n.parent));
 const goalCount = (n, t) => n.kids.length && t.all ? `${t.done}/${t.all}` : n.done ? 'Done' : '';
+const PLUS_ONE = '<button class="gn-one" type="button" data-act="one" aria-label="Count one more">+1</button>';
+// Under a goal that counts, a number in a name is offered, never just taken
+function askCount(n, edit) {
+  const x = !edit && !n.num && n.adds === undefined && counting(n) && !finished(n) && numberIn(n.text);
+  return x ? `<button class="gn-one gn-ask" type="button" data-act="ask">${isGoal(n) ? 'Count to' : 'Count'} ${x}?</button>` : '';
+}
 function gmNodeHtml(n) {
   const lv = level(n), done = finished(n), t = isGoal(n) ? tally(n.id) : null, edit = GM.edit?.id === n.id;
   const text = edit
@@ -8283,10 +8454,10 @@ function gmNodeHtml(n) {
   let inner;
   if (lv === 'big') {
     const ok = onTrack(n);
-    inner = `${text}<span class="gn-pct">${t.pct}%</span><div class="progress-wrap"><div class="progress-bar" style="width:${t.pct}%"></div></div><small>${dueLabel(n.due)} · ${t.pct === 100 ? 'Done' : ok ? 'On track' : '<span class="late">Behind</span>'}</small>`;
-  } else if (lv === 'project') inner = `${text}<div class="bar"><i style="width:${t.pct}%"></i></div><small>Project \u00B7 ${t.pct}%${n.due ? ` \u00B7 <span${n.due < TODAY && !done ? ' class="late"' : ''}>${dueLabel(n.due)}</span>` : ''}</small>`;
-  else if (lv === 'goal') inner = `${text}<small>${['Goal', goalCount(n, t)].filter(Boolean).join(' \u00B7 ')}</small>`;
-  else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${n.today ? `<small>${todayLabel(n)}</small>` : ''}`;
+    inner = `${text}${n.num ? `<span class="gn-pct">${standsAt(n)}<i> of ${n.num.of}</i>${PLUS_ONE}</span>` : `<span class="gn-pct">${t.pct}%</span>`}<div class="progress-wrap"><div class="progress-bar" style="width:${t.pct}%"></div></div><small>${dueLabel(n.due)} · ${t.pct === 100 ? 'Done' : ok ? 'On track' : '<span class="late">Behind</span>'}</small>${paceHtml(n)}`;
+  } else if (lv === 'project') inner = `${text}<div class="bar"><i style="width:${t.pct}%"></i></div>${n.num ? `<span class="gn-num">${standsAt(n)} of ${n.num.of}${PLUS_ONE}</span>` : ''}<small>Project \u00B7 ${t.pct}%${n.due ? ` \u00B7 <span${n.due < TODAY && !done ? ' class="late"' : ''}>${dueLabel(n.due)}</span>` : ''}</small>${n.num ? paceHtml(n) : ''}`;
+  else if (lv === 'goal') inner = n.num ? `${text}<span class="gn-num">${standsAt(n)} of ${n.num.of}${PLUS_ONE}</span>${done ? '<small>Goal \u00B7 Done</small>' : paceHtml(n)}` : `${text}${askCount(n, edit)}<small>${['Goal', goalCount(n, t)].filter(Boolean).join(' \u00B7 ')}</small>`;
+  else inner = `<button class="gn-check" type="button" role="checkbox" aria-checked="${done}" aria-label="${esc(n.text || 'New task')}" data-act="tick"><span class="check-circle">${CHECK_SVG}</span></button>${text}${askCount(n, edit)}${n.today || n.adds ? `<small>${[n.adds && `Counts ${n.adds}`, n.today && todayLabel(n)].filter(Boolean).join(' \u00B7 ')}</small>` : ''}`;
   const cls = ['gn', lv, !isGoal(n) && done && 'done', n.today && 'today', GM.sel === n.id && 'sel', edit && 'editing'].filter(Boolean).join(' ');
   return `<div class="${cls}" data-id="${n.id}"><div class="gn-in">${inner}<button class="gn-add" type="button" data-act="add" aria-label="Add under ${esc(n.text)}">${PLUS_SVG}</button></div>${edit && canSwap(n) ? `<button class="gn-swap" type="button" tabindex="-1">${isGoal(n) ? 'Make it a task' : 'Make it a goal'}</button>` : ''}</div>`;
 }
@@ -8409,6 +8580,8 @@ GM.ctx = null; // where the right-click menu is open
 // A big goal always has a deadline; a project can have one
 const dueField = n => n.big || level(n) === 'project' ? `<label class="quiet-btn gm-date">${n.due || n.big ? 'Deadline' : 'Set a deadline'}<input type="date" id="gm-due" aria-label="Deadline" value="${n.due || ''}"></label>` : '';
 const cardTools = n => n.big ? [['bring', 'Add from Projects']] : isGoal(n) && level(n) === 'project' && !n.project ? [['link', 'Link to a project']] : [];
+const canCount = n => isGoal(n) || counting(n);
+const countLabel = n => !isGoal(n) ? 'How much it counts' : n.num ? 'Change the count' : 'Count toward a number';
 const canClearDue = n => !n.big && !!n.due && level(n) === 'project';
 function setDue(id, due) {
   const snap = gmSnap(), n = node(id);
@@ -8417,32 +8590,35 @@ function setDue(id, due) {
 }
 function gmMenuHtml(n) {
   const t = tally(n.id), b = (act, label) => `<button class="quiet-btn" type="button" role="menuitem" data-tool="${act}">${label}</button>`;
-  return `${isGoal(n) ? `<p>${t.done} of ${t.all} tasks done</p>` : ''}${
-    dueField(n)}${canClearDue(n) ? b('nodue', 'Remove deadline') : ''}${
-    n.big ? '' : isGoal(n) ? b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Take off Today' : 'Add to Today')}${
+  return `${isGoal(n) ? `<p>${n.num ? `${standsAt(n)} of ${n.num.of} done` : `${t.done} of ${t.all} tasks done`}</p>` : ''}${
+    dueField(n)}${canClearDue(n) ? b('nodue', 'Remove deadline') : ''}${canCount(n) ? b('count', countLabel(n)) : ''}${
+    n.big ? '' : isGoal(n) ? finished(n) && !canUntick(n) ? '' : b('tick', finished(n) ? 'Untick' : 'Tick') : finished(n) && !n.today ? '' : b('today', n.today ? 'Take off Today' : 'Add to Today')}${
     n.kids.some(k => gone(node(k))) ? b('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
     n.big ? '' : b('move', 'Move to')}${cardTools(n).map(x => b(...x)).join('')}${b('delete', n.project ? 'Take off the board' : 'Delete')}`;
 }
 const SHEET_ICONS = {
   add: 'M12 5v14M5 12h14', rename: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', due: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-  nodue: 'M4 6h16v14H4zM4 10h16M10 13l4 4M14 13l-4 4', tick: 'M5 12.5l4.5 4.5L19 7.5', untick: 'M9 14L4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3',
+  nodue: 'M4 6h16v14H4zM4 10h16M10 13l4 4M14 13l-4 4', count: 'M9 4L7 20M17 4l-2 16M4 9h16M4 15h16', tick: 'M5 12.5l4.5 4.5L19 7.5', untick: 'M9 14L4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3',
   today: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M18.400 5.600l-1 1M6.600 17.400l-1 1',
   past: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', move: 'M5 12h14M13 6l6 6-6 6', link: 'M9 12h6M10 8H8a4 4 0 0 0 0 8h2M14 8h2a4 4 0 0 1 0 8h-2',
   bring: 'M4 6h6l2 2h8v11H4zM12 11v5M9.500 13.500h5', delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13' };
 function gmSheetHtml(n) {
   const t = tally(n.id), row = (act, label, pic = act) => `<button class="quiet-btn${act === 'delete' ? ' out' : ''}" type="button" data-tool="${act}">${icon(SHEET_ICONS[pic])}${label}</button>`;
-  return `<div class="gm-sheet-head"><h2 id="gm-sheet-title" tabindex="-1">${esc(n.text)}</h2>${isGoal(n) && t.all ? `<p>${t.done} of ${t.all} tasks done</p>` : ''}</div>${
+  return `<div class="gm-sheet-head"><h2 id="gm-sheet-title" tabindex="-1">${esc(n.text)}</h2>${isGoal(n) && t.all ? `<p>${n.num ? `${standsAt(n)} of ${n.num.of} done` : `${t.done} of ${t.all} tasks done`}</p>` : ''}</div>${
     row('add', 'Add')}${row('rename', 'Rename')}${
-    dueField(n).replace('gm-date">', `gm-date">${icon(SHEET_ICONS.due)}`).replace('<input', `${n.due ? `<small>${dueLabel(n.due)}</small>` : ''}<input`)}${canClearDue(n) ? row('nodue', 'Remove deadline') : ''}${
-    n.big ? '' : isGoal(n) ? finished(n) ? row('tick', 'Untick', 'untick') : row('tick', 'Tick') : finished(n) && !n.today ? '' : row('today', n.today ? 'Take off Today' : 'Add to Today')}${
+    dueField(n).replace('gm-date">', `gm-date">${icon(SHEET_ICONS.due)}`).replace('<input', `${n.due ? `<small>${dueLabel(n.due)}</small>` : ''}<input`)}${canClearDue(n) ? row('nodue', 'Remove deadline') : ''}${canCount(n) ? row('count', countLabel(n)) : ''}${
+    n.big ? '' : isGoal(n) ? finished(n) ? canUntick(n) ? row('tick', 'Untick', 'untick') : '' : row('tick', 'Tick') : finished(n) && !n.today ? '' : row('today', n.today ? 'Take off Today' : 'Add to Today')}${
     n.kids.some(k => gone(node(k))) ? row('past', `${GM.past.has(n.id) ? 'Hide' : 'Show'} past weeks`) : ''}${
     n.big ? '' : row('move', 'Move to')}${cardTools(n).map(x => row(...x)).join('')}${row('delete', n.project ? 'Take off the board' : 'Delete')}`;
 }
 const gmTop = () => document.querySelector('.gm-head').getBoundingClientRect().bottom + 14; // where the clear part of the board starts
 const sheetOpen = () => !gmTools.hidden && gmTools.classList.contains('sheet');
-// The view `v`, moved just enough that the sheet doesn't cover the card it is about
+// The view `v`, moved just enough that the sheet doesn't cover the card it is about.
+// On a short screen the sheet gives way, and scrolls.
 function gmAboveSheet(id, v) {
-  const top = v.y + GM.to[id][1] * v.s, h = GM.size[id].h * v.s, low = innerHeight - gmTools.offsetHeight - 14;
+  const h = GM.size[id].h * v.s;
+  gmTools.style.maxHeight = `${Math.max(220, innerHeight - gmTop() - h - 14)}px`;
+  const top = v.y + GM.to[id][1] * v.s, low = innerHeight - gmTools.offsetHeight - 14;
   return { ...v, y: v.y + Math.max(gmTop(), Math.min(top, low - h)) - top };
 }
 function gmOpenMenu(id, x, y) {
@@ -8466,6 +8642,7 @@ function gmToolbar() {
   if (GM.ctx || sheet) gmTools.setAttribute('role', sheet ? 'dialog' : 'menu'); else gmTools.removeAttribute('role');
   if (sheet) gmTools.setAttribute('aria-labelledby', 'gm-sheet-title'); else gmTools.removeAttribute('aria-labelledby');
   gmTools.hidden = !GM.ctx && !sheet;
+  if (!sheet) gmTools.style.maxHeight = '';
   if (gmTools.hidden) return;
   gmTools.innerHTML = sheet ? gmSheetHtml(n) : gmMenuHtml(n);
   if (!sheet) { gmPlaceTools(); return; }
@@ -8679,8 +8856,56 @@ function gmLoose(id, x, y) {
   gmDetach(id); n.x = x; n.y = y;
   gmChanged(was ? `${quoted(n)} is loose` : '', snap);
 }
+function gmSetNum(id, num, label) {
+  const snap = gmSnap(), n = node(id);
+  if (num) { n.num = num; delete n.done; delete n.by; } // from now on the count says whether it is done
+  else { const was = finished(n); delete n.num; if (was && !n.kids.length) n.done = true; }
+  gmChanged(label, snap);
+}
+function gmSetAdds(id, x) {
+  const snap = gmSnap();
+  node(id).adds = x;
+  gmChanged(x ? `${quoted(node(id))} counts for ${x}` : `${quoted(node(id))} doesn\u2019t count`, snap);
+}
+function countOne(id) {
+  const n = node(id), m = n.num, was = finished(n);
+  gmSetNum(id, { ...m, done: m.done + 1 }, `Counted ${standsAt(n) + 1} of ${m.of}`);
+  if (!was && finished(n)) playCheck();
+}
+function gmCountMenu(id) {
+  const dlg = $g('gm-menu'), n = node(id), m = n.num, due = dated(n, 'due'), task = !isGoal(n), at = standsAt(n);
+  const below = at - (m ? m.done + (m.top || 0) : 0); // what the tasks and goals under it make up
+  const field = (key, label, value) => `<label class="sched-row gm-num">${label}<input type="number" inputmode="numeric" min="0" max="99999" step="1" id="gm-num-${key}" value="${value}"></label>`;
+  dlg.innerHTML = `<h2 id="gm-menu-title">Count for ${esc(quoted(n))}</h2>${task ? field('of', 'Counts for', n.adds ?? (numberIn(n.text) || '')) : field('of', 'Goal', m?.of ?? (numberIn(n.text) || '')) + field('done', 'Done so far', at)}
+    <p>${task ? 'Added to the goals above when you tick it. 0 adds nothing.' : n.week && level(n) === 'goal' ? `For the week until ${dueLabel(shiftDate(n.week, 6))}.` : due ? `Spread evenly until ${dueLabel(due)}.` : 'Set a deadline too, to see how much to do each day.'}</p><p id="gm-num-error" role="alert"></p>
+    <div style="display:flex;justify-content:space-between"><button class="quiet-btn" type="button" data-to="cancel">Cancel</button>${m ? '<button class="quiet-btn" type="button" data-to="stop">Stop counting</button>' : ''}<button class="quiet-btn" type="button" data-to="save">Save</button></div>`;
+  const save = () => {
+    const of = Number($g('gm-num-of').value), done = Number($g('gm-num-done')?.value || 0), oops = (text, at) => { $g('gm-num-error').textContent = text; $g(at).focus(); };
+    if (task) {
+      if (!Number.isInteger(of) || of < 0) { oops('Use a whole number.', 'gm-num-of'); return; }
+      dlg.close();
+      if (node(id) && of !== n.adds) gmSetAdds(id, of);
+      return;
+    }
+    if (!Number.isInteger(of) || of < 1 || !Number.isInteger(done) || done < 0) { oops('Use whole numbers, with a goal of 1 or more.', 'gm-num-of'); return; }
+    if (done < below) { oops(`What is ticked under it already makes ${below}.`, 'gm-num-done'); return; }
+    dlg.close();
+    if (!node(id) || (m && m.of === of && done === at)) return;
+    // The line starts on the day counting does, from what was already done
+    const now = node(id).num, { top, by, ...rest } = now || {}, fresh = !now || now.start === TODAY && done !== at;
+    gmSetNum(id, { ...(fresh ? { from: Math.min(done, of), start: TODAY } : rest), of, done: done - below }, 'Count changed');
+  };
+  dlg.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); save(); } };
+  dlg.onclick = e => {
+    const to = e.target.closest('[data-to]')?.dataset.to;
+    if (to === 'save') save();
+    else if (to === 'cancel' || e.target === dlg) dlg.close();
+    else if (to === 'stop') { dlg.close(); gmSetNum(id, null, 'Stopped counting'); }
+  };
+  dlg.showModal();
+}
 function gmMoveMenu(id) {
-  const dlg = $g('gm-menu'), n = node(id);
+  const dlg = $g('gm-menu'), n = node(id); dlg.onkeydown = null;
   const opts = roots().sort((a, b) => a.x - b.x).flatMap(r => seen(r.id)).filter(k => k !== n.parent && gmTakes(k, id) && (isGoal(node(k)) || isGoal(n) === false));
   dlg.innerHTML = `<h2 id="gm-menu-title">Move ${esc(quoted(n))} to</h2><div class="board-choices">${opts.map(k => {
     const up = above(k).slice(1).reverse().map(a => node(a).text).join(' › ');
@@ -8720,6 +8945,7 @@ gmTools.addEventListener('click', e => {
   if (act === 'past') { if (!GM.past.delete(id)) GM.past.add(id); gmPaint(); }
   if (act === 'rename') gmEdit(id);
   if (act === 'nodue') setDue(id, '');
+  if (act === 'count') gmCountMenu(id);
   if (act === 'bring' || act === 'link') gmPickCard(id, act === 'bring');
   if (act === 'tick') gmTick(id);
   if (act === 'move') gmMoveMenu(id);
@@ -8836,6 +9062,8 @@ function gmTap(id, act) {
   if (!id || !node(id)) { gmPick(null); return; }
   if (act === 'add') return gmAdd(id);
   if (act === 'tick') return gmTick(id);
+  if (act === 'one' && !isFar(GM.view.s)) return countOne(id);
+  if (act === 'ask' && !isFar(GM.view.s)) { const n = node(id), x = numberIn(n.text); return isGoal(n) ? gmSetNum(id, { of: x, done: 0, from: Math.min(x, standsAt(n)), start: TODAY }, `Counting to ${x}`) : gmSetAdds(id, x); }
   if (!GM.touch && act === 'pick' && !isFar(GM.view.s)) return gmEdit(id);
   if (node(id).big && (GM.sel !== id || GM.view.s < 0.8)) { gmPick(id); gmToTree(id); return; }
   gmPick(id);
@@ -8914,28 +9142,20 @@ function gmDrop(cancel) {
 
 // ── Opening and closing ──
 function openGoals() {
-  closeGroceries(); closeRecipes(); closeMobHabits();
-  document.body.classList.remove('board-open');
-  document.body.classList.add('goals-open');
-  todayToGoals();
   const first = !GM.view || (!GM.view.x && !GM.view.y); // or left when there was nothing on the board
   GM.view ||= { x: 0, y: 0, s: 1 };
+  document.body.classList.add('goals-open');
+  todayToGoals(); // can draw the board, so it needs a view by now
   gmPaint(true);
   if (first) gmFitAll(true);
-  riseIn(gmEl);
-  $g('gm-title').focus({ preventScroll: true });
 }
-function closeGoals() {
+function leaveGoals() {
   if (GM.edit) gmCommit();
   GM.sel = GM.hover = GM.ctx = null;
   gmStore();
   document.body.classList.remove('goals-open');
-  render();
-  riseIn(document.querySelector('.page'));
 }
-$g('goals-open').addEventListener('click', openGoals);
-$g('mob-goals-btn').addEventListener('click', openGoals);
-$g('gm-close').addEventListener('click', closeGoals);
+$g('gm-close').addEventListener('click', closeView);
 $g('gm-fit').addEventListener('click', () => { gmPick(null); gmFitAll(); });
 $g('gm-in').addEventListener('click', () => gmZoom(1.35, undefined, undefined, true));
 $g('gm-out').addEventListener('click', () => gmZoom(1 / 1.35, undefined, undefined, true));
@@ -8945,7 +9165,7 @@ document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('goals-open') || document.querySelector('dialog[open]')) return;
   const typing = e.target.matches('input, textarea');
   if (GM.edit && typing) return; // the field has its own Enter and Escape
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.ctx) gmCloseMenu(); else if (GM.sel) gmPick(null); else closeGoals(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (GM.drag) { pts.clear(); press = null; gmDrop(true); } else if (GM.ctx) gmCloseMenu(); else if (GM.sel) gmPick(null); else closeView(); return; }
   if (typing) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && gmHistory.length) { e.preventDefault(); gmRestore(gmHistory.pop()); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && GM.sel && !GM.ctx) { e.preventDefault(); gmDelete(GM.sel); }
